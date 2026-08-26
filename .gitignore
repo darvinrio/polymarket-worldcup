@@ -3,3 +3,6 @@
 
 # Parquets
 *.parquet
+
+# Scratch
+scratch/
