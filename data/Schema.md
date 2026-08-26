@@ -2,6 +2,7 @@
 
 Locally stored Parquet Datasets. 
 Refer `schema.py` for schema.
+Bulk Files are stored in `raw/`. 
 
 ## Available Datasets:
 
