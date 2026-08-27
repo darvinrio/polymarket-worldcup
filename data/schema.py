@@ -18,7 +18,7 @@ TRADE_TYPE_ENUM = pl.Enum(
 )
 
 EVENTS_SCHEMA = {
-    "block_time": pl.Datetime,
+    "block_time": pl.Datetime(time_unit="ms"),
     "evt_index": pl.Int64,
     "batch_evt_index": pl.Int64,
     "token_index": pl.Int64,
@@ -45,10 +45,10 @@ MARKETS_SCHEMA = {
     "condition_id": pl.String,
     "tags": pl.String,
     "neg_risk": pl.Boolean,
-    "market_start_time": pl.Datetime,
-    "market_end_time": pl.Datetime,
-    "resolved_on_timestamp": pl.Datetime,
-    "orders_end_time": pl.Datetime,
+    "market_start_time": pl.Datetime(time_unit="ms"),
+    "market_end_time": pl.Datetime(time_unit="ms"),
+    "resolved_on_timestamp": pl.Datetime(time_unit="ms"),
+    "orders_end_time": pl.Datetime(time_unit="ms"),
     "final_outcome": pl.String,
     "token_outcome": pl.String,
     "settlement_value": pl.Decimal(scale=6),
