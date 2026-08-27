@@ -26,3 +26,7 @@ models:
     # Config indicated by + and applies to all files under models/example/
     raw:
       +materialized: table
+    staging:
+      +materialized: ephemeral
+    marts:
+      +materialized: table

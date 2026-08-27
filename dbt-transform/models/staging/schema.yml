@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: stg_wc_events
+    description: >
+      World Cup events staged for analytics. Ephemeral: inlined into
+      downstream models and never materialized to the warehouse.
+    columns:
+      - name: block_time
+        description: Raw event timestamp (UTC).
+      - name: metric_date
+        description: UTC calendar day of the event.
+      - name: tx_hash
+        description: Transaction hash.
+      - name: token_id
+        description: Polymarket token id (market outcome asset).
+      - name: trader
+        description: Wallet address acting as taker/trader on the event.
+      - name: trade_type
+        description: Event classification, e.g. clob__buy__full_order, split, merge, convert_to_yes.
+      - name: usd
+        description: USD magnitude of the event (never negative).
+      - name: shares_notional
+        description: Absolute share delta; signed movements normalized to notional volume.
+      - name: is_clob
+        description: True when trade_type is a CLOB variant (clob__ prefix).

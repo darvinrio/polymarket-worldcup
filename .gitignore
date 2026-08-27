@@ -12,3 +12,6 @@ scratch/
 
 # DuckDB
 *.duckdb
+
+# Python Cache
+**__pycache__*

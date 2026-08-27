@@ -1,0 +1,63 @@
+version: 2
+
+models:
+  - name: fct_daily_metrics
+    description: >
+      One row per UTC day with user and notional-volume metrics in two
+      scopes: all activity and CLOB-only (trade_type starting with clob__).
+      User counts are exact distinct addresses; totals are cumulative sums
+      of new users, so addresses are never double counted.
+    columns:
+      - name: metric_date
+        description: UTC calendar day derived from block_time.
+        data_tests:
+          - unique
+          - not_null
+      - name: dau
+        description: Distinct traders with any activity on the day.
+        data_tests:
+          - not_null
+      - name: new_users
+        description: Traders whose first-ever event falls on this day.
+        data_tests:
+          - not_null
+      - name: returning_users
+        description: dau minus new_users; traders active again after their first day.
+        data_tests:
+          - not_null
+      - name: total_users
+        description: Cumulative sum of new_users through this day (exact distinct traders).
+        data_tests:
+          - not_null
+      - name: volume_shares_notional
+        description: Sum of abs(shares_delta) across all trade types.
+        data_tests:
+          - not_null
+      - name: volume_usd
+        description: Sum of usd across all trade types.
+        data_tests:
+          - not_null
+      - name: clob_dau
+        description: Distinct traders with CLOB activity on the day.
+        data_tests:
+          - not_null
+      - name: clob_new_users
+        description: Traders whose first-ever CLOB event falls on this day.
+        data_tests:
+          - not_null
+      - name: clob_returning_users
+        description: clob_dau minus clob_new_users.
+        data_tests:
+          - not_null
+      - name: clob_total_users
+        description: Cumulative sum of clob_new_users through this day.
+        data_tests:
+          - not_null
+      - name: clob_volume_shares_notional
+        description: Sum of abs(shares_delta) restricted to CLOB trades.
+        data_tests:
+          - not_null
+      - name: clob_volume_usd
+        description: Sum of usd restricted to CLOB trades.
+        data_tests:
+          - not_null
