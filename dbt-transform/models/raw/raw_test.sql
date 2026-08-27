@@ -1,2 +1,3 @@
-select * from read_parquet('../data/raw/wc_events.parquet')
+select *
+from {{ source('raw', 'wc_events') }}
 limit 10

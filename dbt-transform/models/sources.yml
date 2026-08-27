@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Raw Polymarket parquet snapshots stored outside the repo-warehouse
+    meta:
+      # Absolute on purpose: paths are used verbatim at query time,
+      # so relative locations break depending on the querying process cwd.
+      external_location: "/Users/darvin/Documents/polymarket-explorer/data/raw/{name}.parquet"
+    tables:
+      - name: wc_events
+      - name: wc_markets
+      - name: best2025_events
+      - name: best2025_markets
