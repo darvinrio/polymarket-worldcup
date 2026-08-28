@@ -22,19 +22,22 @@ def bucket_pl(col: str | pl.Expr, prefix: str | None = None) -> pl.Expr:
     )
     signed_log10 = unsigned_log10.floor().mul(c_sign)
 
-    bucket_low = (
+    raw_bucket_low = (
         pl.when(signed_log10.eq(0))
         .then(pl.lit(-10))
         .otherwise(pl.lit(10).pow(signed_log10.abs()))
         .mul(c_sign)
     )
 
-    bucket_high = (
+    raw_bucket_high = (
         pl.when(signed_log10.eq(0))
         .then(pl.lit(10))
         .otherwise(pl.lit(10).pow(signed_log10.abs().add(1)))
         .mul(c_sign)
     )
+
+    bucket_low = pl.min_horizontal(raw_bucket_low, raw_bucket_high)
+    bucket_high = pl.max_horizontal(raw_bucket_low, raw_bucket_high)
 
     return pl.struct(
         c_sign.alias(f"{prefix}_sign"),
