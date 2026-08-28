@@ -89,6 +89,7 @@ fig = make_subplots(
     cols=2,
     subplot_titles=("PnL", "PnL Post Fee"),
     specs=[[{"secondary_y": True}, {"secondary_y": True}]],
+    horizontal_spacing=0.1,
 )
 fig.add_trace(
     go.Bar(
@@ -210,6 +211,9 @@ fig.update_layout(
         },
         "x": 0,
         "xanchor": "left",
+        "y": 1,
+        "yanchor": "top",
+        "pad": {"b": 20, "t": 10, "l": 10, "r": 10},
     },
     template="seaborn",
     font={
