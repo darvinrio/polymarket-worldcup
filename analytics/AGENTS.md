@@ -24,6 +24,8 @@
 ### Frames Schema
  
 - Every polars `LazyFrame` and `DataFrame` declares a clear schema; define all schemas in `schema.py`
+- Use idiomatic polars style - use built in polars expressions and avoid row loops
+- Never use pandas style - no indexes and no intermediate collect or item
 
 ### Code quality
 
