@@ -16,7 +16,7 @@ def bucket_pl(col: str | pl.Expr, prefix: str | None = None) -> pl.Expr:
     c = pl.col(col) if isinstance(col, str) else col
     prefix = prefix or (col if isinstance(col, str) else "value")
 
-    c_sign = c.sign()
+    c_sign = pl.when(c.eq(0)).then(pl.lit(1)).otherwise(c.sign())
     unsigned_log10 = (
         pl.when(c.is_between(-1, 1)).then(pl.lit(0)).otherwise(c.abs().log10())
     )
