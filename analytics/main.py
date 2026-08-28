@@ -7,8 +7,8 @@ from load import gib_dataset
 from utils.bucket import bucket_pl
 from utils.fmt_number import millify, millify_pl
 
-DATA = "best2025"
-# DATA = "wc"
+# DATA = "best2025"
+DATA = "wc"
 
 events_enhanced_lf, final_positions_lf = gib_dataset(DATA)
 
@@ -63,6 +63,16 @@ pnl_post_fee_buckets_df = (
 
 median_pnl = pnl_df["pnl"].median() or 0.0
 median_pnl_post_fee = pnl_df["pnl_post_fee"].median() or 0.0
+
+total_traders = pnl_df.height
+pct_pnl_lt_neg100 = pnl_df.filter(pl.col("pnl") < -100).height / total_traders * 100
+pct_pnl_gt_100 = pnl_df.filter(pl.col("pnl") > 100).height / total_traders * 100
+pct_post_fee_lt_neg100 = (
+    pnl_df.filter(pl.col("pnl_post_fee") < -100).height / total_traders * 100
+)
+pct_post_fee_gt_100 = (
+    pnl_df.filter(pl.col("pnl_post_fee") > 100).height / total_traders * 100
+)
 
 x_pnl = pnl_buckets_df.select("bucket_range").to_series().to_list()
 y_pnl = pnl_buckets_df.select("count").to_series().to_list()
@@ -122,7 +132,12 @@ fig.add_trace(
     col=2,
 )
 fig.add_annotation(
-    text=f"Median: {millify(median_pnl)}",
+    text=(
+        f"Median: {millify(median_pnl)}<br>"
+        f"Users with PnL< -100: {pct_pnl_lt_neg100:.1f}%<br>"
+        f"Users with PnL> 100: {pct_pnl_gt_100:.1f}%"
+    ),
+    align="left",
     xref="x domain",
     yref="y domain",
     x=0.02,
@@ -130,7 +145,12 @@ fig.add_annotation(
     showarrow=False,
 )
 fig.add_annotation(
-    text=f"Median: {millify(median_pnl_post_fee)}",
+    text=(
+        f"Median: {millify(median_pnl_post_fee)}<br>"
+        f"Users with PnL< -100: {pct_post_fee_lt_neg100:.1f}%<br>"
+        f"Users with PnL> 100: {pct_post_fee_gt_100:.1f}%"
+    ),
+    align="left",
     xref="x2 domain",
     yref="y2 domain",
     x=0.02,
