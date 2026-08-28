@@ -28,10 +28,17 @@ def gib_dataset(data: Literal["wc", "best2025"]) -> tuple[pl.LazyFrame, pl.LazyF
         )
     )
 
+    cols = events_enhanced_lf.collect_schema()
+    if "usd_fee" not in cols:
+        events_enhanced_lf = events_enhanced_lf.with_columns(
+            pl.lit(0.0).alias("usd_fee")
+        )
+
     final_positions_lf = (
         events_enhanced_lf.group_by(["trader", "token_id", "settlement_value"])
         .agg(
             pl.col("shares_delta").sum().alias("final_shares"),
+            pl.col("usd_fee").sum().alias("usd_fee"),
             (pl.col("shares_delta").mul(pl.col("settlement_value")))
             .sum()
             .alias("usd_on_resolution"),
@@ -41,7 +48,13 @@ def gib_dataset(data: Literal["wc", "best2025"]) -> tuple[pl.LazyFrame, pl.LazyF
         .with_columns(
             pl.sum_horizontal(
                 "usd_on_resolution", pl.col("usd_invested").neg(), "usd_realized"
-            ).alias("pnl")
+            ).alias("pnl"),
+            pl.sum_horizontal(
+                "usd_on_resolution",
+                pl.col("usd_invested").neg(),
+                "usd_realized",
+                pl.col("usd_fee").neg(),
+            ).alias("pnl_post_fee"),
         )
     )
 

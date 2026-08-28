@@ -18,18 +18,14 @@ pnl_lf = (
         .agg(pl.col("pnl").sum())
         .sort("pnl", descending=True)
     )
-    .with_columns(bucket_pl("pnl"))
-    .unnest("pnl_bucket")
+    .with_columns(bucket_pl("pnl"), bucket_pl("fee_usd"))
+    .unnest(["pnl_bucket", "fee_usd_bucket"])
 )
-# logger.info(pnl_lf.head().collect())
-# logger.info(pnl_lf.tail().collect())
 
 pnl_buckets_lf = (
     pnl_lf.group_by("pnl_signed_log10", "pnl_bucket_low", "pnl_bucket_high")
     .agg(
         pl.count("trader").alias("count"),
-        # pl.min("pnl").alias("min_pnl"),
-        # pl.max("pnl").alias("max_pnl"),
     )
     .sort("pnl_bucket_low")
 ).with_columns(
