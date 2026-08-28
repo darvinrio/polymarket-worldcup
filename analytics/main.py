@@ -1,10 +1,11 @@
-import plotly.express as px
+import plotly.graph_objects as go
 import polars as pl
 from loguru import logger
+from plotly.subplots import make_subplots
 
 from load import gib_dataset
 from utils.bucket import bucket_pl
-from utils.fmt_number import millify_pl
+from utils.fmt_number import millify, millify_pl
 
 DATA = "best2025"
 # DATA = "wc"
@@ -15,34 +16,145 @@ events_enhanced_lf, final_positions_lf = gib_dataset(DATA)
 pnl_lf = (
     (
         final_positions_lf.group_by("trader")
-        .agg(pl.col("pnl").sum())
+        .agg(pl.col("pnl").sum(), pl.col("pnl_post_fee").sum())
         .sort("pnl", descending=True)
     )
-    .with_columns(bucket_pl("pnl"), bucket_pl("fee_usd"))
-    .unnest(["pnl_bucket", "fee_usd_bucket"])
+    .with_columns(bucket_pl("pnl"), bucket_pl("pnl_post_fee"))
+    .unnest(["pnl_bucket", "pnl_post_fee_bucket"])
 )
 
-pnl_buckets_lf = (
-    pnl_lf.group_by("pnl_signed_log10", "pnl_bucket_low", "pnl_bucket_high")
-    .agg(
-        pl.count("trader").alias("count"),
-    )
+pnl_df = pnl_lf.collect()
+
+pnl_buckets_df = (
+    pnl_df.group_by("pnl_signed_log10", "pnl_bucket_low", "pnl_bucket_high")
+    .agg(pl.count("trader").alias("count"))
     .sort("pnl_bucket_low")
-).with_columns(
-    pl.concat_str(
-        [
-            millify_pl(pl.col("pnl_bucket_low")).cast(pl.Utf8),
-            pl.lit(" to "),
-            millify_pl(pl.col("pnl_bucket_high")).cast(pl.Utf8),
-        ]
-    ).alias("bucket_range"),
-    pl.col("count").cum_sum().alias("cum_count"),
+    .with_columns(pl.cum_sum("count").alias("cum_count"))
+    .with_columns(
+        pl.concat_str(
+            [
+                millify_pl(pl.col("pnl_bucket_low")).cast(pl.Utf8),
+                pl.lit(" to "),
+                millify_pl(pl.col("pnl_bucket_high")).cast(pl.Utf8),
+            ]
+        ).alias("bucket_range"),
+    )
 )
-pnl_buckets_df = pnl_buckets_lf.collect()
 
+pnl_post_fee_buckets_df = (
+    pnl_df.group_by(
+        "pnl_post_fee_signed_log10",
+        "pnl_post_fee_bucket_low",
+        "pnl_post_fee_bucket_high",
+    )
+    .agg(pl.count("trader").alias("count"))
+    .sort("pnl_post_fee_bucket_low")
+    .with_columns(pl.cum_sum("count").alias("cum_count"))
+    .with_columns(
+        pl.concat_str(
+            [
+                millify_pl(pl.col("pnl_post_fee_bucket_low")).cast(pl.Utf8),
+                pl.lit(" to "),
+                millify_pl(pl.col("pnl_post_fee_bucket_high")).cast(pl.Utf8),
+            ]
+        ).alias("bucket_range"),
+    )
+)
 
-fig = px.bar(pnl_buckets_df, x="bucket_range", y="count")
-fig.add_trace(px.line(pnl_buckets_df, x="bucket_range", y="cum_count").data[0])
+median_pnl = pnl_df["pnl"].median() or 0.0
+median_pnl_post_fee = pnl_df["pnl_post_fee"].median() or 0.0
+
+x_pnl = pnl_buckets_df.select("bucket_range").to_series().to_list()
+y_pnl = pnl_buckets_df.select("count").to_series().to_list()
+cdf_pnl = pnl_buckets_df.select("cum_count").to_series().to_list()
+
+x_pnl_post_fee = pnl_post_fee_buckets_df.select("bucket_range").to_series().to_list()
+y_pnl_post_fee = pnl_post_fee_buckets_df.select("count").to_series().to_list()
+cdf_pnl_post_fee = pnl_post_fee_buckets_df.select("cum_count").to_series().to_list()
+
+fig = make_subplots(rows=1, cols=2, subplot_titles=("PnL", "PnL Post Fee"))
+fig.add_trace(
+    go.Bar(
+        x=x_pnl,
+        y=y_pnl,
+        name="Count",
+        legendgroup="pnl",
+        legendgrouptitle_text="PnL",
+        marker_color="royalblue",
+    ),
+    row=1,
+    col=1,
+)
+fig.add_trace(
+    go.Scatter(
+        x=x_pnl,
+        y=cdf_pnl,
+        name="Cumulative",
+        legendgroup="pnl",
+        legendgrouptitle_text="PnL",
+        marker_color="royalblue",
+    ),
+    row=1,
+    col=1,
+)
+fig.add_trace(
+    go.Bar(
+        x=x_pnl_post_fee,
+        y=y_pnl_post_fee,
+        name="Count",
+        legendgroup="pnl_post_fee",
+        legendgrouptitle_text="PnL Post Fee",
+        marker_color="coral",
+    ),
+    row=1,
+    col=2,
+)
+fig.add_trace(
+    go.Scatter(
+        x=x_pnl_post_fee,
+        y=cdf_pnl_post_fee,
+        name="Cumulative",
+        legendgroup="pnl_post_fee",
+        legendgrouptitle_text="PnL Post Fee",
+        marker_color="coral",
+    ),
+    row=1,
+    col=2,
+)
+fig.add_annotation(
+    text=f"Median: {millify(median_pnl)}",
+    xref="x domain",
+    yref="y domain",
+    x=0.02,
+    y=0.98,
+    showarrow=False,
+)
+fig.add_annotation(
+    text=f"Median: {millify(median_pnl_post_fee)}",
+    xref="x2 domain",
+    yref="y2 domain",
+    x=0.02,
+    y=0.98,
+    showarrow=False,
+)
+
+# FIG_LINE_COLOR = "seashell"
+# BACKGROUND_COLOR = "slategray"
+# BACKGROUND_COLOR_2 = "lightslategrey"
+
+fig.update_layout(
+    title="PnL and PnL Post Fee buckets",
+    font={
+        # "family": "Merriweather, serif",
+        # "color": FIG_LINE_COLOR,  # light white / off-white text
+    },
+    # paper_bgcolor=BACKGROUND_COLOR_2,
+    # plot_bgcolor=BACKGROUND_COLOR,
+)
+# fig.update_xaxes(color=FIG_LINE_COLOR, linecolor=FIG_LINE_COLOR)
+# fig.update_yaxes(
+#     color=FIG_LINE_COLOR, gridcolor=FIG_LINE_COLOR, linecolor=FIG_LINE_COLOR
+# )
 fig.write_html("pnl_buckets.html")
 
 logger.info(pnl_buckets_df)
