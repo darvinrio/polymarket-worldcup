@@ -1,35 +1,35 @@
 import plotly.graph_objects as go
 import polars as pl
-from loguru import logger
 from plotly.subplots import make_subplots
 
-from load import gib_dataset
-from utils.bucket import bucket_pl
 from utils.fmt_number import millify, millify_pl
 
 # DATA = "best2025"
 DATA = "wc"
 
-events_enhanced_lf, final_positions_lf = gib_dataset(DATA)
+# events_enhanced_lf, final_positions_lf = gib_dataset(DATA)
 
-# profitability
-pnl_lf = (
-    (
-        final_positions_lf.group_by("trader")
-        .agg(pl.col("pnl").sum(), pl.col("pnl_post_fee").sum())
-        .sort("pnl", descending=True)
-    )
-    .with_columns(bucket_pl("pnl"), bucket_pl("pnl_post_fee"))
-    .unnest(["pnl_bucket", "pnl_post_fee_bucket"])
-)
+# # profitability
+# pnl_lf = (
+#     (
+#         final_positions_lf.group_by("trader")
+#         .agg(pl.col("pnl").sum(), pl.col("pnl_post_fee").sum())
+#         .sort("pnl", descending=True)
+#     )
+#     .with_columns(bucket_pl("pnl"), bucket_pl("pnl_post_fee"))
+#     .unnest(["pnl_bucket", "pnl_post_fee_bucket"])
+# )
+# pnl_lf.collect().write_parquet(f"tmp/{DATA}_pnl_lf.parquet")
 
-pnl_df = pnl_lf.collect()
+pnl_df = pl.scan_parquet(f"tmp/{DATA}_pnl_lf.parquet").collect()
+total_traders = pnl_df.height
 
 pnl_buckets_df = (
     pnl_df.group_by("pnl_signed_log10", "pnl_bucket_low", "pnl_bucket_high")
     .agg(pl.count("trader").alias("count"))
     .sort("pnl_bucket_low")
     .with_columns(pl.cum_sum("count").alias("cum_count"))
+    .with_columns((pl.col("cum_count") / total_traders * 100).alias("cum_pct"))
     .with_columns(
         pl.concat_str(
             [
@@ -50,6 +50,7 @@ pnl_post_fee_buckets_df = (
     .agg(pl.count("trader").alias("count"))
     .sort("pnl_post_fee_bucket_low")
     .with_columns(pl.cum_sum("count").alias("cum_count"))
+    .with_columns((pl.col("cum_count") / total_traders * 100).alias("cum_pct"))
     .with_columns(
         pl.concat_str(
             [
@@ -64,7 +65,6 @@ pnl_post_fee_buckets_df = (
 median_pnl = pnl_df["pnl"].median() or 0.0
 median_pnl_post_fee = pnl_df["pnl_post_fee"].median() or 0.0
 
-total_traders = pnl_df.height
 pct_pnl_lt_neg100 = pnl_df.filter(pl.col("pnl") < -100).height / total_traders * 100
 pct_pnl_gt_100 = pnl_df.filter(pl.col("pnl") > 100).height / total_traders * 100
 pct_post_fee_lt_neg100 = (
@@ -77,12 +77,19 @@ pct_post_fee_gt_100 = (
 x_pnl = pnl_buckets_df.select("bucket_range").to_series().to_list()
 y_pnl = pnl_buckets_df.select("count").to_series().to_list()
 cdf_pnl = pnl_buckets_df.select("cum_count").to_series().to_list()
+pct_cdf_pnl = pnl_buckets_df.select("cum_pct").to_series().to_list()
 
 x_pnl_post_fee = pnl_post_fee_buckets_df.select("bucket_range").to_series().to_list()
 y_pnl_post_fee = pnl_post_fee_buckets_df.select("count").to_series().to_list()
 cdf_pnl_post_fee = pnl_post_fee_buckets_df.select("cum_count").to_series().to_list()
+pct_cdf_pnl_post_fee = pnl_post_fee_buckets_df.select("cum_pct").to_series().to_list()
 
-fig = make_subplots(rows=1, cols=2, subplot_titles=("PnL", "PnL Post Fee"))
+fig = make_subplots(
+    rows=1,
+    cols=2,
+    subplot_titles=("PnL", "PnL Post Fee"),
+    specs=[[{"secondary_y": True}, {"secondary_y": True}]],
+)
 fig.add_trace(
     go.Bar(
         x=x_pnl,
@@ -108,6 +115,20 @@ fig.add_trace(
     col=1,
 )
 fig.add_trace(
+    go.Scatter(
+        x=x_pnl,
+        y=pct_cdf_pnl,
+        name="Cumulative %",
+        legendgroup="pnl",
+        legendgrouptitle_text="PnL",
+        marker_color="lightsteelblue",
+        line={"dash": "dot"},
+    ),
+    row=1,
+    col=1,
+    secondary_y=True,
+)
+fig.add_trace(
     go.Bar(
         x=x_pnl_post_fee,
         y=y_pnl_post_fee,
@@ -131,6 +152,20 @@ fig.add_trace(
     row=1,
     col=2,
 )
+fig.add_trace(
+    go.Scatter(
+        x=x_pnl_post_fee,
+        y=pct_cdf_pnl_post_fee,
+        name="Cumulative %",
+        legendgroup="pnl_post_fee",
+        legendgrouptitle_text="PnL Post Fee",
+        marker_color="mistyrose",
+        line={"dash": "dot"},
+    ),
+    row=1,
+    col=2,
+    secondary_y=True,
+)
 fig.add_annotation(
     text=(
         f"Median: {millify(median_pnl)}<br>"
@@ -152,7 +187,7 @@ fig.add_annotation(
     ),
     align="left",
     xref="x2 domain",
-    yref="y2 domain",
+    yref="y3 domain",
     x=0.02,
     y=0.98,
     showarrow=False,
@@ -161,13 +196,20 @@ fig.add_annotation(
 # FIG_LINE_COLOR = "seashell"
 # BACKGROUND_COLOR = "slategray"
 # BACKGROUND_COLOR_2 = "lightslategrey"
+fig.update_xaxes(title_text="Buckets")
+fig.update_yaxes(title_text="# of traders")
+fig.update_yaxes(title_text="% of traders", secondary_y=True)
 
 fig.update_layout(
+    height=600,
+    width=1800,
     title={
         "text": "PnL and PnL Post Fee buckets",
         "subtitle": {
-            "text": "Doesn't look much different",
+            "text": f"Total Users: {total_traders} \n Doesn't look much different with Fees",
         },
+        "x": 0,
+        "xanchor": "left",
     },
     template="seaborn",
     font={
@@ -183,8 +225,8 @@ fig.update_layout(
 # )
 fig.write_html("pnl_buckets.html")
 
-logger.info(pnl_buckets_df)
-pnl_buckets_df.write_csv("pnl_buckets.csv")
+# logger.info(pnl_buckets_df)
+# pnl_buckets_df.write_csv("pnl_buckets.csv")
 
 
 # logger.info(pnl_lf.head().collect())
