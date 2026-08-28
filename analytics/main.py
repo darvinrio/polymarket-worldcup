@@ -1,72 +1,75 @@
+import plotly.express as px
 import polars as pl
 from loguru import logger
 
-from schema import TRADE_TYPE_ENUM
+from load import gib_dataset
 
-DATA = "best2025"
-# Yo don't forget the tag filter for google search
-# DATA = "wc"
+# DATA = "best2025"
+DATA = "wc"
 
-events_enhanced_df = (
+events_enhanced_lf, final_positions_lf = gib_dataset(DATA)
+
+# profitability
+pnl_lf = (
     (
-        pl.scan_parquet(f"../data/raw/{DATA}_events.parquet").cast(
-            {"trade_type": TRADE_TYPE_ENUM}
-        )
+        final_positions_lf.group_by("trader")
+        .agg(pl.col("pnl").sum())
+        .sort("pnl", descending=True)
     )
-    .join(
-        # filter for google search markets only
-        pl.scan_parquet(f"../data/raw/{DATA}_markets.parquet").filter(
-            pl.col("tags").str.contains("Google Search")
-        ),
-        on="token_id",
-    )
-    .sort("block_number", "evt_index", "batch_evt_index", "token_index")
     .with_columns(
-        pl.col("shares_delta")
-        .cum_sum()
-        .over(["trader", "token_id"])
-        .alias("shares_balances")
+        pl.col("pnl")
+        .abs()
+        .add(1)
+        .log10()
+        .floor()
+        .mul(pl.col("pnl").sign())
+        .alias("signed_log10"),
+        pl.col("pnl").sign().alias("pnl_sign"),
+    )
+    .with_columns(
+        pl.lit(10)
+        .pow(pl.col("signed_log10").abs())
+        .mul(pl.col("pnl_sign"))
+        .alias("bucket_low"),
+        pl.lit(10)
+        .pow(pl.col("signed_log10").abs().add(1))
+        .mul(pl.col("pnl_sign"))
+        .alias("bucket_high"),
     )
 )
+logger.info(pnl_lf.head().collect())
+logger.info(pnl_lf.tail().collect())
 
-final_positions_df = (
-    events_enhanced_df.group_by(["trader", "token_id", "settlement_value"])
+pnl_buckets_lf = (
+    pnl_lf.group_by("signed_log10", "bucket_low", "bucket_high")
     .agg(
-        pl.col("shares_delta").sum().alias("final_shares"),
-        (pl.col("shares_delta").mul(pl.col("settlement_value")))
-        .sum()
-        .alias("usd_on_resolution"),
-        pl.col("usd_invested").sum(),
-        pl.col("usd_realized").sum(),
+        pl.count("trader").alias("count"),
+        pl.min("pnl").alias("min_pnl"),
+        pl.max("pnl").alias("max_pnl"),
     )
-    .with_columns(
-        pl.sum_horizontal(
-            "usd_on_resolution", pl.col("usd_invested").neg(), "usd_realized"
-        ).alias("pnl")
-    )
+    .sort("bucket_low")
+).with_columns(
+    pl.concat_str(
+        [
+            pl.col("bucket_low").cast(pl.Utf8),
+            pl.lit(" - "),
+            pl.col("bucket_high").cast(pl.Utf8),
+        ]
+    ).alias("bucket_range")
 )
-
-# shares_sanity check
-usd_df = final_positions_df.sum()
-usd_net = usd_df.select("pnl").collect().item()
-if abs(usd_net) > 0.1:
-    logger.error(f"Net Flow greater than 0.1: {usd_net}")
-else:
-    logger.success(f"Marginal Net Flow: {usd_net}")
-negative_balances_df = events_enhanced_df.filter(pl.col("shares_balances") < 0)
-if not negative_balances_df.head().collect().is_empty():
-    logger.warning("Negative balances detected")
-else:
-    logger.success("No negative balances")
-
-# profitability check
-pnl_df = (
-    final_positions_df.group_by("trader")
-    .agg(pl.col("pnl").sum())
-    .sort("pnl", descending=True)
-)
+pnl_buckets_df = pnl_buckets_lf.collect()
 
 
+fig = px.bar(pnl_buckets_df, x="bucket_range", y="count")
+fig.write_html("pnl_buckets.html")
 
-# print(events_enhanced_df.head().collect())
-# print(events_enhanced_df.collect_schema())
+logger.info(pnl_buckets_df)
+pnl_buckets_df.write_csv("pnl_buckets.csv")
+
+
+# logger.info(pnl_lf.head().collect())
+# logger.info(pnl_lf.tail().collect())
+
+
+# logger.info(events_enhanced_lf.head().collect())
+# logger.info(events_enhanced_lf.collect_schema())
