@@ -80,7 +80,7 @@ fig.add_trace(
         name="Count",
         legendgroup="pnl",
         legendgrouptitle_text="PnL",
-        marker_color="royalblue",
+        marker_color="cornflowerblue",
     ),
     row=1,
     col=1,
@@ -104,7 +104,7 @@ fig.add_trace(
         name="Count",
         legendgroup="pnl_post_fee",
         legendgrouptitle_text="PnL Post Fee",
-        marker_color="coral",
+        marker_color="darksalmon",
     ),
     row=1,
     col=2,
@@ -143,7 +143,13 @@ fig.add_annotation(
 # BACKGROUND_COLOR_2 = "lightslategrey"
 
 fig.update_layout(
-    title="PnL and PnL Post Fee buckets",
+    title={
+        "text": "PnL and PnL Post Fee buckets",
+        "subtitle": {
+            "text": "Doesn't look much different",
+        },
+    },
+    template="seaborn",
     font={
         # "family": "Merriweather, serif",
         # "color": FIG_LINE_COLOR,  # light white / off-white text
