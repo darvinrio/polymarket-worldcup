@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import plotly.graph_objects as go
 import polars as pl
 from plotly.subplots import make_subplots
@@ -239,3 +242,38 @@ fig.write_html("pnl_buckets.html")
 
 # logger.info(events_enhanced_lf.head().collect())
 # logger.info(events_enhanced_lf.collect_schema())
+
+############################ CHART JS
+payload = {
+    "title": "PnL and PnL Post Fee buckets",
+    "subtitle": f"Total users: {total_traders} — doesn't look much different with fees",
+    "pnl": {
+        "heading": "PnL",
+        "labels": x_pnl,
+        "counts": y_pnl,
+        "cdf": cdf_pnl,
+        "pct_cdf": pct_cdf_pnl,
+        "stats": [
+            ["Median", millify(median_pnl)],
+            ["PnL < -100", f"{pct_pnl_lt_neg100:.1f}%"],
+            ["PnL > 100", f"{pct_pnl_gt_100:.1f}%"],
+        ],
+    },
+    "pnl_post_fee": {
+        "heading": "PnL Post Fee",
+        "labels": x_pnl_post_fee,
+        "counts": y_pnl_post_fee,
+        "cdf": cdf_pnl_post_fee,
+        "pct_cdf": pct_cdf_pnl_post_fee,
+        "stats": [
+            ["Median", millify(median_pnl_post_fee)],
+            ["PnL < -100", f"{pct_post_fee_lt_neg100:.1f}%"],
+            ["PnL > 100", f"{pct_post_fee_gt_100:.1f}%"],
+        ],
+    },
+}
+
+template = (Path(__file__).parent / "chartjs_template.html").read_text()
+Path("pnl_buckets_chartjs.html").write_text(
+    template.replace("__DATA__", json.dumps(payload))
+)
