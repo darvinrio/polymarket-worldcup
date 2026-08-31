@@ -3,6 +3,8 @@
 Monorepo:
 - `analytics/` - ad-hoc analytics (uv/Python)
 - `data/` - local parquet files
+- `dbt-transform/` - dbt transformations
+- `backend/` - FastAPI backend
 
 Requirements:
 
