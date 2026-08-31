@@ -89,9 +89,6 @@ def pl_prep_dist_n_pie(
 
 PNL_COL = "pnl_post_fee"
 
-# pnl_pie_df = pl_prep_pie(pnl_df, PNL_COL)
-# pnl_winner_pie_df = pl_prep_pie(pnl_winner_df, PNL_COL)
-
 
 def plot_dist(
     df: pl.DataFrame,
@@ -218,155 +215,6 @@ pnl_winner_plot = plot_dist(
 pnl_pie_plot = plot_pie(pnl_buckets_df, fig, 2, 1)
 pnl_winner_pie_plot = plot_pie(pnl_winner_buckets_df, fig, 2, 2)
 
-# median_pnl = pnl_df.select(PNL_COL).median() or 0.0
-# median_winner_pnl = pnl_winner_df.select(PNL_COL).median() or 0.00
-
-# pct_pnl_lt_neg100 = pnl_df.filter(pl.col(PNL_COL) < -100).height / total_traders * 100
-# pct_pnl_gt_100 = pnl_df.filter(pl.col(PNL_COL) > 100).height / total_traders * 100
-# pct_winner_lt_neg100 = (
-#     pnl_winner_df.filter(pl.col(PNL_COL) < -100).height / total_traders * 100
-# )
-# pct_winner_gt_100 = (
-#     pnl_winner_df.filter(pl.col(PNL_COL) > 100).height / total_traders * 100
-# )
-
-# x_pnl = pnl_buckets_df.select("bucket_range").to_series().to_list()
-# y_pnl = pnl_buckets_df.select("count").to_series().to_list()
-# cdf_pnl = pnl_buckets_df.select("cum_count").to_series().to_list()
-# pct_cdf_pnl = pnl_buckets_df.select("cum_pct").to_series().to_list()
-
-# x_pnl_post_fee = pnl_post_fee_buckets_df.select("bucket_range").to_series().to_list()
-# y_pnl_post_fee = pnl_post_fee_buckets_df.select("count").to_series().to_list()
-# cdf_pnl_post_fee = pnl_post_fee_buckets_df.select("cum_count").to_series().to_list()
-# pct_cdf_pnl_post_fee = pnl_post_fee_buckets_df.select("cum_pct").to_series().to_list()
-
-# fig.add_trace(
-#     go.Bar(
-#         x=x_pnl,
-#         y=y_pnl,
-#         name="Count",
-#         legendgroup="pnl",
-#         legendgrouptitle_text="PnL",
-#         marker_color="cornflowerblue",
-#     ),
-#     row=1,
-#     col=1,
-# )
-# fig.add_trace(
-#     go.Scatter(
-#         x=x_pnl,
-#         y=cdf_pnl,
-#         name="Cumulative",
-#         legendgroup="pnl",
-#         legendgrouptitle_text="PnL",
-#         marker_color="royalblue",
-#     ),
-#     row=1,
-#     col=1,
-# )
-# fig.add_trace(
-#     go.Scatter(
-#         x=x_pnl,
-#         y=pct_cdf_pnl,
-#         name="Cumulative %",
-#         legendgroup="pnl",
-#         legendgrouptitle_text="PnL",
-#         marker_color="lightsteelblue",
-#         line={"dash": "dot"},
-#     ),
-#     row=1,
-#     col=1,
-#     secondary_y=True,
-# )
-# fig.add_trace(
-#     go.Bar(
-#         x=x_pnl_post_fee,
-#         y=y_pnl_post_fee,
-#         name="Count",
-#         legendgroup="pnl_post_fee",
-#         legendgrouptitle_text="PnL Post Fee",
-#         marker_color="darksalmon",
-#     ),
-#     row=1,
-#     col=2,
-# )
-# fig.add_trace(
-#     go.Scatter(
-#         x=x_pnl_post_fee,
-#         y=cdf_pnl_post_fee,
-#         name="Cumulative",
-#         legendgroup="pnl_post_fee",
-#         legendgrouptitle_text="PnL Post Fee",
-#         marker_color="coral",
-#     ),
-#     row=1,
-#     col=2,
-# )
-# fig.add_trace(
-#     go.Scatter(
-#         x=x_pnl_post_fee,
-#         y=pct_cdf_pnl_post_fee,
-#         name="Cumulative %",
-#         legendgroup="pnl_post_fee",
-#         legendgrouptitle_text="PnL Post Fee",
-#         marker_color="mistyrose",
-#         line={"dash": "dot"},
-#     ),
-#     row=1,
-#     col=2,
-#     secondary_y=True,
-# )
-# fig.add_annotation(
-#     text=(
-#         f"Median: {millify(median_pnl)}<br>"
-#         f"Users with PnL< -100: {pct_pnl_lt_neg100:.1f}%<br>"
-#         f"Users with PnL> 100: {pct_pnl_gt_100:.1f}%"
-#     ),
-#     align="left",
-#     xref="x domain",
-#     yref="y domain",
-#     x=0.02,
-#     y=0.98,
-#     showarrow=False,
-# )
-# fig.add_annotation(
-#     text=(
-#         f"Median: {millify(median_pnl_post_fee)}<br>"
-#         f"Users with PnL< -100: {pct_post_fee_lt_neg100:.1f}%<br>"
-#         f"Users with PnL> 100: {pct_post_fee_gt_100:.1f}%"
-#     ),
-#     align="left",
-#     xref="x2 domain",
-#     yref="y3 domain",
-#     x=0.02,
-#     y=0.98,
-#     showarrow=False,
-# )
-
-# pie_agg_df = (
-#     pnl_post_fee_buckets_df.group_by("pie_bucket")
-#     .agg(pl.sum("count"))
-#     .sort("count", descending=True)
-# )
-# pie_labels = pie_agg_df.select("pie_bucket").to_series().to_list()
-# pie_values = pie_agg_df.select("count").to_series().to_list()
-# fig.add_trace(
-#     go.Pie(
-#         labels=pie_labels,
-#         values=pie_values,
-#         name="PnL Buckets",
-#         textinfo="label+percent",
-#         hole=0.3,
-#         pull=[0, 0, 0, 0.2],
-#     ),
-#     row=2,
-#     col=1,
-# )
-# fig.add_trace(
-#     go.Pie(labels=pie_labels, values=pie_values, name="PnL Buckets"), row=2, col=2
-# )
-
-
 # FIG_LINE_COLOR = "seashell"
 # BACKGROUND_COLOR = "slategray"
 # BACKGROUND_COLOR_2 = "lightslategrey"
@@ -401,17 +249,6 @@ fig.update_layout(
 #     color=FIG_LINE_COLOR, gridcolor=FIG_LINE_COLOR, linecolor=FIG_LINE_COLOR
 # )
 fig.write_html("pnl_buckets.html")
-
-# logger.info(pnl_buckets_df)
-# pnl_buckets_df.write_csv("pnl_buckets.csv")
-
-
-# logger.info(pnl_lf.head().collect())
-# logger.info(pnl_lf.tail().collect())
-
-
-# logger.info(events_enhanced_lf.head().collect())
-# logger.info(events_enhanced_lf.collect_schema())
 
 ############################ CHART JS
 # payload = {
