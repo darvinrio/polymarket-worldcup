@@ -5,7 +5,12 @@ import polars as pl
 from schema import TRADE_TYPE_ENUM
 
 
-def gib_dataset(data: Literal["wc", "best2025"]) -> tuple[pl.LazyFrame, pl.LazyFrame]:
+def gib_dataset(
+    data: Literal["wc", "best2025"], market_filter: pl.Expr | None = None
+) -> tuple[pl.LazyFrame, pl.LazyFrame]:
+    if market_filter is None:
+        market_filter = (data == "wc") | pl.col("tags").str.contains("Google Search")
+
     events_enhanced_lf = (
         (
             pl.scan_parquet(f"../data/raw/{data}_events.parquet").cast(
@@ -15,7 +20,7 @@ def gib_dataset(data: Literal["wc", "best2025"]) -> tuple[pl.LazyFrame, pl.LazyF
         .join(
             # filter for google search markets only
             pl.scan_parquet(f"../data/raw/{data}_markets.parquet").filter(
-                (data == "wc") | pl.col("tags").str.contains("Google Search")
+                market_filter
             ),
             on="token_id",
         )
