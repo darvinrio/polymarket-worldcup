@@ -1,6 +1,14 @@
-def main():
-    print("Hello from poly-backend!")
+"""
+The main entrypoint for the backend.
+"""
+
+from litestar import Litestar, get
 
 
-if __name__ == "__main__":
-    main()
+@get("/")
+async def hello_world() -> dict[str, str]:
+    """Keeping the tradition alive with hello world."""
+    return {"hello": "world"}
+
+
+app = Litestar(route_handlers=[hello_world])
