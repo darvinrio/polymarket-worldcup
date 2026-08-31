@@ -88,11 +88,15 @@ cdf_pnl_post_fee = pnl_post_fee_buckets_df.select("cum_count").to_series().to_li
 pct_cdf_pnl_post_fee = pnl_post_fee_buckets_df.select("cum_pct").to_series().to_list()
 
 fig = make_subplots(
-    rows=1,
+    rows=2,
     cols=2,
-    subplot_titles=("PnL", "PnL Post Fee"),
-    specs=[[{"secondary_y": True}, {"secondary_y": True}]],
+    subplot_titles=("PnL", "PnL Post Fee", "PnL Pie", "Um"),
+    specs=[
+        [{"type": "xy", "secondary_y": True}, {"type": "xy", "secondary_y": True}],
+        [{"type": "pie"}, {"type": "pie"}],
+    ],
     horizontal_spacing=0.1,
+    vertical_spacing=0.15,
 )
 fig.add_trace(
     go.Bar(
@@ -197,6 +201,30 @@ fig.add_annotation(
     showarrow=False,
 )
 
+pie_agg_df = (
+    pnl_post_fee_buckets_df.group_by("pie_bucket")
+    .agg(pl.sum("count"))
+    .sort("count", descending=True)
+)
+pie_labels = pie_agg_df.select("pie_bucket").to_series().to_list()
+pie_values = pie_agg_df.select("count").to_series().to_list()
+fig.add_trace(
+    go.Pie(
+        labels=pie_labels,
+        values=pie_values,
+        name="PnL Buckets",
+        textinfo="label+percent",
+        hole=0.3,
+        pull=[0, 0, 0, 0.2],
+    ),
+    row=2,
+    col=1,
+)
+# fig.add_trace(
+#     go.Pie(labels=pie_labels, values=pie_values, name="PnL Buckets"), row=2, col=2
+# )
+
+
 # FIG_LINE_COLOR = "seashell"
 # BACKGROUND_COLOR = "slategray"
 # BACKGROUND_COLOR_2 = "lightslategrey"
@@ -205,12 +233,12 @@ fig.update_yaxes(title_text="# of traders")
 fig.update_yaxes(title_text="% of traders", secondary_y=True)
 
 fig.update_layout(
-    height=600,
-    width=1800,
+    height=600 * 2,
+    width=900 * 2,
     title={
         "text": "PnL and PnL Post Fee buckets",
         "subtitle": {
-            "text": f"Total Users: {total_traders} \n Doesn't look much different with Fees",
+            "text": f"Total Users: {total_traders} <br>Doesn't look much different with Fees <br>",
         },
         "x": 0,
         "xanchor": "left",
