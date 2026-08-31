@@ -1,6 +1,9 @@
-from litestar import Litestar, get
+"""Litestar application entrypoint."""
 
-from controllers.daily_kpi_controller import kpi_router
+from litestar import Litestar, get
+from litestar.di import Provide
+
+from controllers.daily_kpi_controller import get_daily_kpi
 from db import db_lifespan, provide_db
 
 
@@ -11,7 +14,7 @@ async def hello_there() -> dict[str, str]:
 
 
 app = Litestar(
-    route_handlers=[kpi_router, hello_there],
+    route_handlers=[get_daily_kpi, hello_there],
     lifespan=[db_lifespan],
-    dependencies={"db": provide_db},
+    dependencies={"db": Provide(provide_db, sync_to_thread=False)},
 )

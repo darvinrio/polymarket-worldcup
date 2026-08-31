@@ -8,4 +8,11 @@ dependencies = [
     "duckdb>=1.5.5",
     "litestar[standard]>=2.24.0",
     "loguru>=0.7.3",
+    "msgspec>=0.21.1",
+]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.16.5",
+    "ty>=0.0.75",
 ]

@@ -2,4 +2,8 @@
 Configuration for the Polymarket Explorer backend.
 """
 
-DB_PATH = "../data/dbt_export/warehouse.duckdb"
+from pathlib import Path
+
+_BACKEND_DIR = Path(__file__).resolve().parent
+
+DB_PATH = str(_BACKEND_DIR.parent / "data" / "dbt_export" / "warehouse.duckdb")
