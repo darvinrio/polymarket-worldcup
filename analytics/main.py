@@ -93,10 +93,16 @@ PNL_COL = "pnl_post_fee"
 def plot_dist(
     df: pl.DataFrame,
     buckets_df: pl.DataFrame,
+    total: int,
     median: float,
     fig: go.Figure,
     row: int,
     col: int,
+    legend_group: str = "pnl",
+    legend_title: str = "PnL",
+    bar_color: str = "cornflowerblue",
+    cdf_color: str = "royalblue",
+    cdf_pct_color: str = "lightsteelblue",
 ) -> go.Figure:
     pct_lt_neg_100 = df.filter(pl.col(PNL_COL) < -100).height / df.height * 100
     pct_gt_100 = df.filter(pl.col(PNL_COL) > 100).height / df.height * 100
@@ -112,9 +118,9 @@ def plot_dist(
             x=x,
             y=y,
             name="Count",
-            legendgroup="pnl",
-            legendgrouptitle_text="PnL",
-            marker_color="cornflowerblue",
+            legendgroup=legend_group,
+            legendgrouptitle_text=legend_title,
+            marker_color=bar_color,
         ),
         row=row,
         col=col,
@@ -125,9 +131,9 @@ def plot_dist(
             x=x,
             y=cdf,
             name="Cumulative",
-            legendgroup="pnl",
-            legendgrouptitle_text="PnL",
-            marker_color="royalblue",
+            legendgroup=legend_group,
+            legendgrouptitle_text=legend_title,
+            marker_color=cdf_color,
         ),
         row=row,
         col=col,
@@ -138,9 +144,9 @@ def plot_dist(
             x=x,
             y=pct_cdf,
             name="Cumulative %",
-            legendgroup="pnl",
-            legendgrouptitle_text="PnL",
-            marker_color="lightsteelblue",
+            legendgroup=legend_group,
+            legendgrouptitle_text=legend_title,
+            marker_color=cdf_pct_color,
             line={"dash": "dot"},
         ),
         row=row,
@@ -150,6 +156,7 @@ def plot_dist(
     # add annotation
     fig.add_annotation(
         text=(
+            f"Total: {millify(total)}<br>"
             f"Median: {millify(median)}<br>"
             f"Users with PnL< -100: {pct_lt_neg_100:.1f}%<br>"
             f"Users with PnL> 100: {pct_gt_100:.1f}%"
@@ -160,6 +167,8 @@ def plot_dist(
         x=0.02,
         y=0.98,
         showarrow=False,
+        row=row,
+        col=col,
     )
 
     return fig
@@ -183,6 +192,8 @@ def plot_pie(bucket_df: pl.DataFrame, fig: go.Figure, row: int, col: int) -> go.
             textinfo="label+percent",
             hole=0.3,
             pull=[0, 0, 0, 0.2],
+            legendgroup="pie",
+            legendgrouptitle_text="PnL Buckets",
         ),
         row=row,
         col=col,
@@ -194,7 +205,12 @@ def plot_pie(bucket_df: pl.DataFrame, fig: go.Figure, row: int, col: int) -> go.
 fig = make_subplots(
     rows=2,
     cols=2,
-    subplot_titles=("PnL", "PnL (Winner Market)", "PnL Pie", "PnL Pie (Winner Market)"),
+    subplot_titles=(
+        "PnL (All Markets)",
+        "PnL (Winner Market only)",
+        "PnL Pie (All Markets)",
+        "PnL Pie (Winner Market only)",
+    ),
     specs=[
         [{"type": "xy", "secondary_y": True}, {"type": "xy", "secondary_y": True}],
         [{"type": "pie"}, {"type": "pie"}],
@@ -208,9 +224,30 @@ total_winner_traders, winner_median_pnl, pnl_winner_buckets_df = pl_prep_dist_n_
     pnl_winner_df, PNL_COL
 )
 
-pnl_plot = plot_dist(pnl_df, pnl_buckets_df, median_pnl, fig, 1, 1)
+pnl_plot = plot_dist(
+    df=pnl_df,
+    buckets_df=pnl_buckets_df,
+    median=median_pnl,
+    total=total_traders,
+    fig=fig,
+    row=1,
+    col=1,
+    legend_group="pnl",
+    legend_title="All Markets",
+)
 pnl_winner_plot = plot_dist(
-    pnl_winner_df, pnl_winner_buckets_df, winner_median_pnl, fig, 1, 2
+    df=pnl_winner_df,
+    buckets_df=pnl_winner_buckets_df,
+    median=winner_median_pnl,
+    total=total_winner_traders,
+    fig=fig,
+    row=1,
+    col=2,
+    legend_group="pnl_win",
+    legend_title="Winner Market only",
+    bar_color="darksalmon",
+    cdf_color="coral",
+    cdf_pct_color="lightsalmon",
 )
 pnl_pie_plot = plot_pie(pnl_buckets_df, fig, 2, 1)
 pnl_winner_pie_plot = plot_pie(pnl_winner_buckets_df, fig, 2, 2)
@@ -226,9 +263,10 @@ fig.update_layout(
     height=600 * 2,
     width=900 * 2,
     title={
-        "text": "PnL and PnL Post Fee buckets",
+        "text": "PnL Distribution of All World Cup Markets and the World Cup Winner Market",
         "subtitle": {
-            "text": f"Total Users: {1} <br>Doesn't look much different with Fees <br>",
+            "text": "All World Cup Markets are selected by filtering for 'World Cup' tag <br>"
+            + "The World Cup Winner Market is selected by filtering for event id `0xb5c32a9acd39848acad4913ac4cd49c5de2afcc9d23a8a7ba2419375fab87400`"
         },
         "x": 0,
         "xanchor": "left",
