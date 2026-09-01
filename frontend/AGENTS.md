@@ -6,6 +6,19 @@ This is a Typescript, Astro v7, Tailwind v4 Project.
 
 Only use `bun` and `bunx`
 
+### Long Horizon Task
+
+- Store the plan within a detailed spec that goes into `spec/`
+- Name spec as `xxx-what-we-doing.md`
+- Execute the spec plan section by section, why asking the human to review and commit
+- The spec must have:
+  - The overall task
+  - The adjacent tasks
+  - TODO list - commit reference post human commits
+  - Zero Code
+  - Any key constants or config values (colors, endpoints)
+- Only the Human can commit code
+
 ### Strict typing
 
 - Code must pass type checking
