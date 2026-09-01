@@ -34,6 +34,7 @@ positions as (
 final as (
 
     select
+        concat_ws('-', trader, token_id) as position_key,
         trader,
         token_id,
         settlement_value,

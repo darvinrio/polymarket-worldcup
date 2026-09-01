@@ -9,6 +9,11 @@ models:
       value of remaining shares on resolution. Matches the polars
       `final_positions_lf` aggregation.
     columns:
+      - name: position_key
+        description: Surrogate key = trader + token_id. Unique per resolved position.
+        data_tests:
+          - unique
+          - not_null
       - name: trader
         description: Wallet address holding the position.
         data_tests:
@@ -23,6 +28,9 @@ models:
           - not_null
       - name: final_shares
         description: Net share balance at resolution.
+        data_tests:
+          - not_null
+          - non_negative
       - name: usd_fee
         description: Total fees paid across all events in the position.
       - name: usd_on_resolution
