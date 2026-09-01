@@ -1,14 +1,18 @@
 import type { SeriesConfig } from "../components/charts/TimeSeriesChart";
 import type { DailyKpi, MarketScope } from "../types/api/dailyKpi";
 
-/** Shared palette so the same metric keeps the same hue across sections. */
+/**
+ * Shared palette so the same metric keeps the same hue across sections.
+ * Values reference the chart tokens declared in `src/styles/theme.css`
+ * (see DESIGN.md §2.4); the pastel suite is constant across light/dark.
+ */
 const COLORS = {
-  dau: "#4f46e5",
-  newUsers: "#60a5fa",
-  returningUsers: "#c4b5fd",
-  totalUsers: "#a5b4fc",
-  volumeShares: "#059669",
-  volumeUsd: "#d97706",
+  dau: "var(--pm-chart-1)",
+  newUsers: "var(--pm-chart-3)",
+  returningUsers: "var(--pm-chart-4)",
+  totalUsers: "var(--pm-chart-2)",
+  volumeShares: "var(--pm-chart-3)",
+  volumeUsd: "var(--pm-chart-1)",
 } as const;
 
 /** DailyKpi field-name prefix for a market scope. */

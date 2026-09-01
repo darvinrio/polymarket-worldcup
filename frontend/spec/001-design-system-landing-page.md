@@ -35,14 +35,14 @@ Context:
 
 ## TODO
 
-| #   | Task                                                                                                         | Commit                      |
-| --- | ------------------------------------------------------------------------------------------------------------ | --------------------------- |
-| 1   | Design framework doc `frontend/DESIGN.md`                                                                    | `4f58437`                   |
-| 2   | `src/styles/theme.css` tokens (light/dark), `global.css` imports it, font packages via bun                   | `171640c` / `8d93ced` (fmt) |
-| 3   | Dark toggle: `ThemeToggle.astro`, FOUC guard script, `BaseLayout.astro` (head + shared header)               | —                           |
-| 4   | Landing page: rewrite `src/pages/index.astro`                                                                | —                           |
-| 5   | Dashboard to `src/pages/dashboard.astro`; chart palette via CSS vars (`dashboard.ts`, `TimeSeriesChart.tsx`) | —                           |
-| 6   | Verification pass (typecheck, format, build, visual light/dark)                                              | —                           |
+| #   | Task                                                                                                                           | Commit                      |
+| --- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
+| 1   | Design framework doc `frontend/DESIGN.md`                                                                                      | `4f58437`                   |
+| 2   | `src/styles/theme.css` tokens (light/dark), `global.css` imports it, font packages via bun                                     | `171640c` / `8d93ced` (fmt) |
+| 3   | Dark toggle: `ThemeToggle.astro`, FOUC guard script, `BaseLayout.astro` (head + shared header)                                 | `bdcb52c`                   |
+| 4   | Landing page: rewrite `src/pages/index.astro`                                                                                  | `bdcb52c`                   |
+| 5   | Dashboard to `src/pages/dashboard.astro` (move: `bdcb52c`); chart palette via CSS vars (`dashboard.ts`, `TimeSeriesChart.tsx`) | —                           |
+| 6   | Verification pass (typecheck, format, build, visual light/dark)                                                                | —                           |
 
 Execution is section by section; after each section the human reviews and commits
 before the next section starts.
