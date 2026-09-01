@@ -1,12 +1,36 @@
-## Development
+This is a Typescript, Astro v6, Tailwind v4 Project.
 
-When starting the dev server, use background mode:
+## Repo Commands
 
+1. Only use `bun` and `bunx`
+
+repo commands:
+
+```sh
+bun dev # dev server
+bun format # format code
 ```
-astro dev --background
-```
 
-Manage the background server with `astro dev stop`, `astro dev status`, and `astro dev logs`.
+2. Manage the background server with `bun dev stop`, `bun dev status`, and `bun dev logs`.
+
+## Requirements
+
+### Strict typing
+
+- Code must pass type checking
+- Do not use `any` types; use specific types instead.
+- Every function and method has fully annotated parameters and a return type.
+- If a suppression is unavoidable, add a brief justification comment.
+- Use `unknown` types for values that are not known at compile time.
+
+### Strict JSDoc
+
+- Every function and method must have a JSDoc comment explaining its purpose and usage.
+- JSDoc comments should be clear, concise, and use the `@param` and `@returns` tags.
+
+### Code quality
+
+- Run `bun format` to format the code.
 
 ## Documentation
 
