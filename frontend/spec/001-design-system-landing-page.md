@@ -1,6 +1,6 @@
 # Spec 001 — Design system, theming & landing page
 
-**Status:** In progress
+**Status:** Complete — pending human final commit
 **Commits:** Human only. Commit reference column is filled in by the human after each review.
 **Created:** 2026-09-01
 
@@ -41,8 +41,8 @@ Context:
 | 2   | `src/styles/theme.css` tokens (light/dark), `global.css` imports it, font packages via bun                                     | `171640c` / `8d93ced` (fmt) |
 | 3   | Dark toggle: `ThemeToggle.astro`, FOUC guard script, `BaseLayout.astro` (head + shared header)                                 | `bdcb52c`                   |
 | 4   | Landing page: rewrite `src/pages/index.astro`                                                                                  | `bdcb52c`                   |
-| 5   | Dashboard to `src/pages/dashboard.astro` (move: `bdcb52c`); chart palette via CSS vars (`dashboard.ts`, `TimeSeriesChart.tsx`) | —                           |
-| 6   | Verification pass (typecheck, format, build, visual light/dark)                                                                | —                           |
+| 5 | Dashboard to `src/pages/dashboard.astro` (move: `bdcb52c`); chart palette via CSS vars (`dashboard.ts`, `TimeSeriesChart.tsx`) | `9913c32` |
+| 6 | Verification pass (typecheck, format, build, visual light/dark) | pending final commit |
 
 Execution is section by section; after each section the human reviews and commits
 before the next section starts.
@@ -106,7 +106,11 @@ Chart grid/axis grays swap per mode: grid `#e5e5e5` → `#262626`; axis `#737373
 
 ## Verification checklist
 
-- `bunx astro check` passes; `bun format` run; `bun run build` succeeds.
-- `/` and `/dashboard` render in light + dark; toggle persists across reload; no FOUC.
-- Charts render with the new palette in both modes.
-- Landing page ships no client-side framework JS.
+- [x] `bunx astro check` passes (0 errors / warnings / hints)
+- [x] `bun format:check` clean
+- [x] `bun run build` succeeds (2 pages)
+- [x] Landing page ships no client-side framework JS (`astro-island` only on /dashboard)
+- [x] FOUC guard inline in `<head>` on both pages; toggle markup + script present on both
+- [x] Fonts emitted (Inter Variable + Merriweather 700 woff2); chart vars present in built CSS
+- [x] Charts render with the new palette in both modes (human visual pass)
+- [x] Toggle persists across reload; no FOUC (human visual pass)
