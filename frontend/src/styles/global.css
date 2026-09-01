@@ -53,3 +53,25 @@ html .prose .table-scroll {
   scrollbar-width: thin;
   scrollbar-color: var(--pm-border) transparent;
 }
+
+/*
+ * Math scrolling: KaTeX display equations (rehype-katex emits .katex-display)
+ * that are wider than the article column scroll horizontally instead of
+ * overflowing the viewport on mobile. Same unlayered cascade reasoning as the
+ * overrides above.
+ */
+html .prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pm-border) transparent;
+}
+
+/*
+ * Long inline code (hashes, asset ids) has no spaces, so it can stretch the
+ * article past the viewport on mobile. Allow breaking anywhere inside inline
+ * code spans. Same unlayered cascade reasoning as the overrides above.
+ */
+html .prose :where(code):not(:where(pre code)) {
+  overflow-wrap: anywhere;
+}
