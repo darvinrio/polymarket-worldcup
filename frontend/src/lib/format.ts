@@ -17,6 +17,14 @@ const axisDateFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
+/** Short date formatter pinned to UTC for blog posts, e.g. "Aug 10, 2026". */
+const postDateFormatter = new Intl.DateTimeFormat("en-US", {
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
 /**
  * Formats a number in compact K/M/B notation.
  *
@@ -48,4 +56,17 @@ export function formatAxisDate(date: Date): string {
  */
 export function formatTooltipDate(date: Date): string {
   return tooltipDateFormatter.format(date);
+}
+
+/**
+ * Formats a blog post date, e.g. "Aug 10, 2026".
+ *
+ * Frontmatter dates parse to UTC midnight; pinning to UTC avoids the date
+ * shifting a day behind timezones east of UTC.
+ *
+ * @param date - Post date to format (interpreted in UTC).
+ * @returns Short date string used on the blog index and post pages.
+ */
+export function formatPostDate(date: Date): string {
+  return postDateFormatter.format(date);
 }

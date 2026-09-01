@@ -56,10 +56,10 @@ All 6 referenced images exist under `src/assets/blog-images/<post-slug>/`.
 
 | #   | Task                                                                                                                                                                                                                                                                                                             | Commit |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 1   | Content pipeline: `bun add @tailwindcss/typography @astrojs/mdx`; register MDX integration; `src/content.config.ts` (glob loader, schema: `title`/`date`/`description`/`tags`/`draft`); typography plugin wired to `--pm-*` tokens in `global.css`; add minimal frontmatter + `draft: true` to `ledger_v_api.md` |        |
-| 2   | Shared chrome: quiet "Blog" link in the `BaseLayout.astro` header (next to theme toggle)                                                                                                                                                                                                                         |        |
-| 3   | Blog index `/blog`: cards (title, date, tag chips, description), drafts filtered, newest first, back link to `/`                                                                                                                                                                                                 |        |
-| 4   | `BlogImage.astro` lightbox component + post page `/blog/[slug]`: back button to `/blog`, Merriweather title, date, tag chips, prose body with token-mapped styles, drafts 404                                                                                                                                    |        |
+| 1   | Content pipeline: `bun add @tailwindcss/typography @astrojs/mdx remark-math rehype-katex katex @astrojs/markdown-remark`; MDX integration + `unified()` math pipeline in config; `src/content.config.ts` (glob loader, schema: `title`/`date`/`description`/`tags`/`draft`); typography plugin wired to `--pm-*` tokens in `global.css`; add minimal frontmatter + `draft: true` to `ledger_v_api.md` |        |
+| 2   | Shared chrome: quiet "Blog" link in the `BaseLayout.astro` header (next to theme toggle)                                                                                                          |        |
+| 3   | Blog index `/blog`: cards (title, date, tag chips, description), drafts filtered, newest first, back link to `/` + **`BlogImage.astro` lightbox pulled forward** (content module graph compiles MDX even when only `/blog` builds) |        |
+| 4   | Post page `/blog/[slug]`: back button to `/blog`, Merriweather title, date, tag chips, KaTeX stylesheet import, prose body with token-mapped styles, drafts 404                                   |        |
 | 5   | TOC: sticky right sidebar on xl screens; floating expandable pill on smaller screens; headings depth 2–3 with anchor links                                                                                                                                                                                       |        |
 | 6   | LLM share: `/blog/[slug].md` raw endpoint + "Copy page" dropdown (Copy as Markdown, View as Markdown, Open in ChatGPT, Open in Claude) with vanilla `<details>` script                                                                                                                                           |        |
 | 7   | Verification pass: `bunx astro check`, `bun format`, `bun run build`, visual pass light/dark + mobile                                                                                                                                                                                                            |        |
@@ -72,6 +72,12 @@ before the next section starts.
 - **Collection:** Astro content layer glob loader over `src/content/blog/**/*.{md,mdx}`;
   MDX integration enabled so the two `.mdx` posts (which import `BlogImage` and
   `astro:assets` images) compile. Slug = filename (collection id).
+- **Math pipeline (discovered during Section 1):** both MDX posts use LaTeX math
+  (`$...$` / `$$...$$`). Braces collide with MDX's JSX parser, so math must be parsed
+  first: `remark-math` + `rehype-katex` via the classic `unified()` processor from
+  `@astrojs/markdown-remark` (Astro 7's default Sätteri processor parses math nodes but
+  ships no renderer). KaTeX stylesheet (`katex/dist/katex.min.css`) will be imported on
+  the post page in the post-page section — until then math renders unstyled.
 - **Frontmatter schema (zod):**
   - `title` — string, required
   - `date` — date, required (key chosen to match the human's existing posts; no renames)

@@ -1,0 +1,115 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { getCollection } from "astro:content";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { formatPostDate } from "../../lib/format";
+
+/** Props for one post card on the blog index. */
+interface PostCard {
+  /** Post slug, used as the URL segment. */
+  slug: string;
+  /** Post title. */
+  title: string;
+  /** Publish date. */
+  date: Date;
+  /** Short summary. */
+  description: string;
+  /** Topic tags (may be empty). */
+  tags: string[];
+}
+
+/**
+ * Loads published posts and maps them to plain card data, newest first.
+ *
+ * @returns Card specs sorted by date, descending.
+ */
+async function loadPostCards(): Promise<PostCard[]> {
+  const posts: CollectionEntry<"blog">[] = await getCollection(
+    "blog",
+    (post) => !post.data.draft,
+  );
+  return posts
+    .map((post): PostCard => {
+      return {
+        slug: post.id,
+        title: post.data.title,
+        date: post.data.date,
+        description: post.data.description,
+        tags: post.data.tags ?? [],
+      };
+    })
+    .sort((a, b) => b.date.valueOf() - a.date.valueOf());
+}
+
+const posts: PostCard[] = await loadPostCards();
+---
+
+<BaseLayout
+  title="Blog"
+  description="Long-form notes on rebuilding Polymarket analytics from raw onchain data."
+>
+  <main class="mx-auto max-w-3xl px-6 pb-24">
+    <div class="pt-10">
+      <a
+        href="/"
+        class="text-xs font-semibold tracking-wide text-ink-faint uppercase transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        ← Home
+      </a>
+    </div>
+
+    <header class="mt-10">
+      <p
+        class="text-[11px] font-semibold tracking-[0.2em] text-ink-faint uppercase"
+      >
+        Blog
+      </p>
+      <h1
+        class="mt-4 font-display text-4xl leading-tight font-bold tracking-tight text-ink"
+      >
+        Onchain notes.
+      </h1>
+      <p class="mt-4 text-base leading-relaxed text-ink-muted">
+        Long-form write-ups on rebuilding Polymarket analytics from raw onchain
+        data — datasets, ledgers, and detection frameworks.
+      </p>
+    </header>
+
+    <ul class="mt-12 flex flex-col gap-6">
+      {
+        posts.map((post: PostCard) => (
+          <li>
+            <a
+              href={`/blog/${post.slug}`}
+              class="group block rounded-xl border border-border bg-surface p-6 transition-colors duration-200 hover:border-ink-faint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <div class="flex items-baseline justify-between gap-4">
+                <time
+                  datetime={post.date.toISOString()}
+                  class="text-xs font-medium text-ink-faint tabular-nums"
+                >
+                  {formatPostDate(post.date)}
+                </time>
+                {post.tags.length > 0 && (
+                  <ul class="flex flex-wrap gap-1.5" aria-label="Tags">
+                    {post.tags.map((tag: string) => (
+                      <li class="rounded-md border border-border px-2 py-0.5 text-[11px] font-semibold tracking-wide text-ink-faint uppercase">
+                        {tag}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <h2 class="mt-3 font-display text-xl leading-snug font-bold tracking-tight text-ink transition-colors duration-200 group-hover:text-ink-muted">
+                {post.title}
+              </h2>
+              <p class="mt-2 text-sm leading-relaxed text-ink-muted">
+                {post.description}
+              </p>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </main>
+</BaseLayout>
