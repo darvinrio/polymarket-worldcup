@@ -1,5 +1,7 @@
 @import "./theme.css";
 
+@plugin "@tailwindcss/typography";
+
 @layer base {
   html {
     font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
@@ -10,4 +12,66 @@
     color: var(--pm-ink);
     -webkit-font-smoothing: antialiased;
   }
+}
+
+/*
+ * Typography-plugin token remap (blog prose).
+ * Pointing the plugin's CSS vars at --pm-* tokens makes prose follow the
+ * .dark class automatically — no `dark:` variants or hex values here.
+ *
+ * Must stay unlayered with the `html` prefix: the plugin emits its default
+ * --tw-prose-* values after the utilities layer, which beats anything in
+ * @layer components (and wins on order against a bare `.prose` override).
+ */
+html .prose {
+  --tw-prose-body: var(--pm-ink-muted);
+  --tw-prose-headings: var(--pm-ink);
+  --tw-prose-lead: var(--pm-ink-muted);
+  --tw-prose-links: var(--pm-ink);
+  --tw-prose-bold: var(--pm-ink);
+  --tw-prose-counters: var(--pm-ink-faint);
+  --tw-prose-bullets: var(--pm-ink-faint);
+  --tw-prose-hr: var(--pm-border);
+  --tw-prose-quotes: var(--pm-ink-muted);
+  --tw-prose-quote-borders: var(--pm-border);
+  --tw-prose-captions: var(--pm-ink-faint);
+  --tw-prose-code: var(--pm-ink);
+  --tw-prose-pre-code: var(--pm-ink-muted);
+  --tw-prose-pre-bg: var(--pm-surface);
+  --tw-prose-th-borders: var(--pm-border);
+  --tw-prose-td-borders: var(--pm-border);
+}
+
+/*
+ * Table scrolling: rehypeWrapTables (astro.config.mjs) wraps each markdown
+ * table in a .table-scroll div. The table keeps the plugin's width: 100%,
+ * so narrow tables fill the article; wide ones scroll inside the wrapper.
+ * Same unlayered cascade reasoning as the remap above.
+ */
+html .prose .table-scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pm-border) transparent;
+}
+
+/*
+ * Math scrolling: KaTeX display equations (rehype-katex emits .katex-display)
+ * that are wider than the article column scroll horizontally instead of
+ * overflowing the viewport on mobile. Same unlayered cascade reasoning as the
+ * overrides above.
+ */
+html .prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pm-border) transparent;
+}
+
+/*
+ * Long inline code (hashes, asset ids) has no spaces, so it can stretch the
+ * article past the viewport on mobile. Allow breaking anywhere inside inline
+ * code spans. Same unlayered cascade reasoning as the overrides above.
+ */
+html .prose :where(code):not(:where(pre code)) {
+  overflow-wrap: anywhere;
 }

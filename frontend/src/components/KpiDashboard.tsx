@@ -102,6 +102,10 @@ export function KpiDashboard(): JSX.Element {
                 key={chart.id}
                 title={chart.title}
                 description={chart.description}
+                legend={chart.series.map((series) => ({
+                  label: series.label,
+                  color: series.color,
+                }))}
               >
                 <TimeSeriesChart data={rows} series={chart.series} />
               </ChartCard>

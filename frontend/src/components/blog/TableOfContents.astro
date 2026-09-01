@@ -1,0 +1,146 @@
+---
+import type { MarkdownHeading } from "astro";
+
+/**
+ * Props for the post table of contents.
+ */
+interface Props {
+  /** Rendered headings (depth 2–3) extracted from the post body. */
+  headings: MarkdownHeading[];
+}
+
+const { headings } = Astro.props;
+
+/** Headings eligible for the TOC: `##` sections and `###` subsections. */
+const tocHeadings: MarkdownHeading[] = headings.filter(
+  (heading: MarkdownHeading): boolean =>
+    heading.depth === 2 || heading.depth === 3,
+);
+---
+
+{
+  tocHeadings.length > 0 && (
+    <>
+      {/* Desktop: sticky right rail on xl screens. */}
+      <aside aria-label="On this page" class="hidden xl:block">
+        <div class="sticky top-20 max-h-[calc(100vh-7rem)] overflow-y-auto">
+          <p class="text-[11px] font-semibold tracking-[0.2em] text-ink-faint uppercase">
+            Contents
+          </p>
+          <ul class="mt-4 flex flex-col gap-0.5 border-l border-border pb-2">
+            {tocHeadings.map((heading: MarkdownHeading) => (
+              <li>
+                <a
+                  href={`#${heading.slug}`}
+                  class:list={[
+                    "block py-1 pr-2 text-sm leading-snug text-ink-muted transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                    heading.depth === 3 ? "pl-8" : "pl-4",
+                  ]}
+                >
+                  {heading.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+
+      {/* Mobile/tablet: floating expandable pill (native <details>, no JS to open). */}
+      <details
+        data-toc-pill
+        class="group fixed right-5 bottom-5 z-40 xl:hidden"
+      >
+        <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full border border-border bg-surface px-4 py-2 text-xs font-semibold text-ink-muted shadow-sm transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+          Contents
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 10 6"
+            class="h-1.5 w-2.5 group-open:rotate-180"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M1 1l4 4 4-4" />
+          </svg>
+        </summary>
+        <nav
+          aria-label="On this page"
+          class="absolute right-0 bottom-full mb-3 max-h-[55vh] w-72 overflow-y-auto rounded-xl border border-border bg-surface p-4 shadow-sm"
+        >
+          <ul class="flex flex-col gap-0.5">
+            {tocHeadings.map((heading: MarkdownHeading) => (
+              <li>
+                <a
+                  href={`#${heading.slug}`}
+                  class:list={[
+                    "block py-1 text-sm leading-snug text-ink-muted transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                    heading.depth === 3 ? "pl-4" : "",
+                  ]}
+                >
+                  {heading.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </details>
+    </>
+  )
+}
+
+<script>
+  /**
+   * Closes every open TOC pill on the page.
+   *
+   * @param pills - The floating TOC `<details>` elements.
+   */
+  function closeOpenPills(pills: NodeListOf<HTMLDetailsElement>): void {
+    for (const pill of pills) {
+      pill.open = false;
+    }
+  }
+
+  /**
+   * Wires the floating TOC pill: outside clicks and Escape close it, and
+   * choosing a link closes it before the anchor jump. Expanding itself is
+   * native `<details>` behaviour and needs no JS.
+   */
+  function wireTocPills(): void {
+    const pills =
+      document.querySelectorAll<HTMLDetailsElement>("[data-toc-pill]");
+    if (pills.length === 0) {
+      return;
+    }
+
+    document.addEventListener("click", (event: MouseEvent): void => {
+      const target = event.target;
+      if (!(target instanceof Node)) {
+        return;
+      }
+      for (const pill of pills) {
+        if (pill.open && !pill.contains(target)) {
+          pill.open = false;
+        }
+      }
+    });
+
+    document.addEventListener("keydown", (event: KeyboardEvent): void => {
+      if (event.key === "Escape") {
+        closeOpenPills(pills);
+      }
+    });
+
+    for (const pill of pills) {
+      const links = pill.querySelectorAll<HTMLAnchorElement>("nav a");
+      for (const link of links) {
+        link.addEventListener("click", (): void => {
+          pill.open = false;
+        });
+      }
+    }
+  }
+
+  wireTocPills();
+</script>

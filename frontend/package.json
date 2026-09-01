@@ -14,17 +14,24 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@astrojs/markdown-remark": "^7.3.0",
+    "@astrojs/mdx": "^8.0.0",
     "@astrojs/react": "^6.0.5",
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource/merriweather": "^5.3.0",
+    "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.5",
     "astro": "^7.2.10",
     "d3": "^7.9.0",
+    "katex": "^0.18.5",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "tailwindcss": "^4.3.3"
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0",
+    "tailwindcss": "^4.3.3",
+    "unist-util-visit": "^5.1.0"
   },
   "allowScripts": {
     "esbuild": true
