@@ -20,7 +20,25 @@ models:
         description: Event classification, e.g. clob__buy__full_order, split, merge, convert_to_yes.
       - name: usd
         description: USD magnitude of the event (never negative).
+      - name: shares_delta
+        description: Signed share movement; negative on sells/redeems, positive on buys.
+      - name: usd_fee
+        description: USD fee charged on the event.
+      - name: usd_invested
+        description: USD paid to acquire shares on the event.
+      - name: usd_realized
+        description: USD realized from selling/redeeming shares on the event.
       - name: shares_notional
         description: Absolute share delta; signed movements normalized to notional volume.
       - name: is_clob
         description: True when trade_type is a CLOB variant (clob__ prefix).
+
+  - name: stg_wc_markets
+    description: >
+      World Cup markets staged for analytics. Ephemeral: inlined into
+      downstream models and never materialized to the warehouse.
+    columns:
+      - name: token_id
+        description: Polymarket token id (market outcome asset). Unique per market row.
+      - name: settlement_value
+        description: USD value of a resolved token, 1.0 for YES on resolved markets.

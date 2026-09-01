@@ -61,3 +61,57 @@ models:
         description: Sum of usd restricted to CLOB trades.
         data_tests:
           - not_null
+
+  - name: fct_user_pnl_buckets
+    description: >
+      Histogram-ready fact: one row per signed power-of-10 PnL bucket over
+      post-fee user PnL. Each trader is counted once in exactly one bucket.
+      Mirrors the polars `bucket_pl` signed log10 bucketing applied to user
+      aggregate PnL (pnl_post_fee), built from int_user_pnl.
+      Composite uniqueness of (pnl_post_fee_sign, pnl_post_fee_signed_log10)
+      is enforced by the singular test tests/unique_fct_user_pnl_buckets.sql.
+    columns:
+      - name: pnl_post_fee_sign
+        description: Sign of the bucketed measure (1 when zero).
+        data_tests:
+          - not_null
+      - name: pnl_post_fee_signed_log10
+        description: Log10 magnitude of the bucket, signed.
+        data_tests:
+          - not_null
+      - name: pnl_post_fee_bucket_low
+        description: Inclusive lower bound of the bucket in USD.
+        data_tests:
+          - not_null
+      - name: pnl_post_fee_bucket_high
+        description: Exclusive upper bound of the bucket in USD.
+        data_tests:
+          - not_null
+      - name: trader_count
+        description: Number of traders in this bucket.
+        data_tests:
+          - not_null
+      - name: pnl_post_fee_sum
+        description: Sum of post-fee PnL across traders in the bucket.
+        data_tests:
+          - not_null
+
+  - name: fct_user_pnl_pie
+    description: >
+      Pie-chart fact: one row per coarse gain/loss band over post-fee user PnL
+      (Significant Loss, Small Loss, Small Gain, Positive). Each trader counted
+      once in exactly one band.
+    columns:
+      - name: pie_bucket
+        description: Coarse PnL band label.
+        data_tests:
+          - unique
+          - not_null
+      - name: trader_count
+        description: Number of traders in the band.
+        data_tests:
+          - not_null
+      - name: pnl_post_fee_sum
+        description: Sum of post-fee PnL across traders in the band.
+        data_tests:
+          - not_null
