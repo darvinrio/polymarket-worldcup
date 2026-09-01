@@ -41,3 +41,15 @@ html .prose {
   --tw-prose-th-borders: var(--pm-border);
   --tw-prose-td-borders: var(--pm-border);
 }
+
+/*
+ * Table scrolling: rehypeWrapTables (astro.config.mjs) wraps each markdown
+ * table in a .table-scroll div. The table keeps the plugin's width: 100%,
+ * so narrow tables fill the article; wide ones scroll inside the wrapper.
+ * Same unlayered cascade reasoning as the remap above.
+ */
+html .prose .table-scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pm-border) transparent;
+}

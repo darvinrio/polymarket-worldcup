@@ -95,6 +95,11 @@ before the next section starts.
   properties remapped to `--pm-*` tokens (`--tw-prose-body` → `--pm-ink-muted`,
   headings → `--pm-ink`, hr/quotes/borders → `--pm-border`, code bg → `--pm-surface`)
   so light/dark follow the existing `.dark` class automatically. No hex in components.
+  The remap must be unlayered (`html .prose`): the plugin emits its oklch defaults
+  after the utilities layer, which beats anything in `@layer components`.
+  Tables: `rehypeWrapTables` (astro.config.mjs) wraps each markdown table in a
+  `.table-scroll` div (`overflow-x: auto`) — narrow tables fill the container
+  (plugin `width: 100%`), wide tables scroll instead of stretching the article.
 - **BlogImage lightbox:** `src/components/BlogImage.astro` with props `src` (`ImageMetadata`),
   `alt` (string), `caption` (string, optional).
   - Figure renders an optimized `astro:assets` image inside a `<button>` (cursor zoom-in).

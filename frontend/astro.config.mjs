@@ -7,6 +7,44 @@ import mdx from "@astrojs/mdx";
 import { unified } from "@astrojs/markdown-remark";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
+import { visit } from "unist-util-visit";
+
+/**
+ * Wraps every markdown `<table>` in a horizontal scroll container (`div` with
+ * the `table-scroll` class). Without the wrapper, a table wider than the
+ * article stretches the page; with it, the table scrolls inside the container
+ * while narrow tables still fill the container width (plugin `width: 100%`).
+ *
+ * @returns {(tree: import("hast").Root) => void} A unified transformer.
+ */
+function rehypeWrapTables() {
+  /**
+   * @param {import("hast").Root} tree - Hast tree to walk.
+   * @returns {void}
+   */
+  return (tree) => {
+    visit(
+      tree,
+      "element",
+      /**
+       * @param {import("hast").Element} node - Element currently visited.
+       * @param {number | undefined} index - Index of the node in its parent.
+       * @param {import("hast").Parents | undefined} parent - Node containing `node`.
+       */
+      (node, index, parent) => {
+        if (node.tagName !== "table" || typeof index !== "number" || !parent) {
+          return;
+        }
+        parent.children[index] = {
+          type: "element",
+          tagName: "div",
+          properties: { className: ["table-scroll"] },
+          children: [node],
+        };
+      },
+    );
+  };
+}
 
 // https://astro.build/config
 export default defineConfig({
@@ -17,7 +55,7 @@ export default defineConfig({
   markdown: {
     processor: unified({
       remarkPlugins: [remarkMath],
-      rehypePlugins: [rehypeKatex],
+      rehypePlugins: [rehypeKatex, rehypeWrapTables],
     }),
   },
 
