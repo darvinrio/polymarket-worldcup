@@ -35,14 +35,14 @@ Context:
 
 ## TODO
 
-| # | Task | Commit |
-|---|------|--------|
-| 1 | Design framework doc `frontend/DESIGN.md` | — |
-| 2 | `src/styles/theme.css` tokens (light/dark), `global.css` imports it, font packages via bun | — |
-| 3 | Dark toggle: `ThemeToggle.astro`, FOUC guard script, `BaseLayout.astro` (head + shared header) | — |
-| 4 | Landing page: rewrite `src/pages/index.astro` | — |
-| 5 | Dashboard to `src/pages/dashboard.astro`; chart palette via CSS vars (`dashboard.ts`, `TimeSeriesChart.tsx`) | — |
-| 6 | Verification pass (typecheck, format, build, visual light/dark) | — |
+| #   | Task                                                                                                         | Commit    |
+| --- | ------------------------------------------------------------------------------------------------------------ | --------- |
+| 1   | Design framework doc `frontend/DESIGN.md`                                                                    | `4f58437` |
+| 2   | `src/styles/theme.css` tokens (light/dark), `global.css` imports it, font packages via bun                   | —         |
+| 3   | Dark toggle: `ThemeToggle.astro`, FOUC guard script, `BaseLayout.astro` (head + shared header)               | —         |
+| 4   | Landing page: rewrite `src/pages/index.astro`                                                                | —         |
+| 5   | Dashboard to `src/pages/dashboard.astro`; chart palette via CSS vars (`dashboard.ts`, `TimeSeriesChart.tsx`) | —         |
+| 6   | Verification pass (typecheck, format, build, visual light/dark)                                              | —         |
 
 Execution is section by section; after each section the human reviews and commits
 before the next section starts.
@@ -51,33 +51,33 @@ before the next section starts.
 
 ### Accent
 
-| Token | Light | Dark |
-|---|---|---|
-| accent | `#DE5E5F` | `#E87A7B` |
-| accent-hover | `#C94F50` | `#F09192` |
-| accent-soft | `rgba(222,94,95,0.10)` | `rgba(232,122,123,0.16)` |
+| Token        | Light                  | Dark                     |
+| ------------ | ---------------------- | ------------------------ |
+| accent       | `#DE5E5F`              | `#E87A7B`                |
+| accent-hover | `#C94F50`              | `#F09192`                |
+| accent-soft  | `rgba(222,94,95,0.10)` | `rgba(232,122,123,0.16)` |
 
 Accent budget: CTA, one highlighted headline word, active/focus affordances. ~≤5% of any view.
 
 ### Chart palette (constant across light/dark)
 
-| Token | Hex | Assigned series |
-|---|---|---|
-| chart-1 | `#EF476F` | DAU line, Volume USD line |
-| chart-2 | `#FFD166` | Total users area |
+| Token   | Hex       | Assigned series                    |
+| ------- | --------- | ---------------------------------- |
+| chart-1 | `#EF476F` | DAU line, Volume USD line          |
+| chart-2 | `#FFD166` | Total users area                   |
 | chart-3 | `#06D6A0` | New users bars, Volume shares line |
-| chart-4 | `#118AB2` | Returning users bars |
+| chart-4 | `#118AB2` | Returning users bars               |
 
 Chart grid/axis grays swap per mode: grid `#e5e5e5` → `#262626`; axis `#737373` → `#a3a3a3`.
 
 ### Neutrals (semantic tokens)
 
-| Token | Light | Dark |
-|---|---|---|
-| page | `#FAFAFA` | `#0A0A0A` |
-| surface | `#FFFFFF` | `#171717` |
-| border | `#E5E5E5` | `#262626` |
-| ink | `#171717` | `#FAFAFA` |
+| Token     | Light     | Dark      |
+| --------- | --------- | --------- |
+| page      | `#FAFAFA` | `#0A0A0A` |
+| surface   | `#FFFFFF` | `#171717` |
+| border    | `#E5E5E5` | `#262626` |
+| ink       | `#171717` | `#FAFAFA` |
 | ink-muted | `#525252` | `#A3A3A3` |
 | ink-faint | `#A3A3A3` | `#737373` |
 

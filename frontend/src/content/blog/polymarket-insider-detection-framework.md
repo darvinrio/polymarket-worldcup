@@ -295,11 +295,12 @@ On Jan 3rd, 2026, US President Trump announced that Venezuela's President was ca
 An active-duty Army Special Forces Sergeant Gannon Ken Van Dyke, was arrested and charged with 3 counts of violating the Commodity Exchange Act.
 
 **Framework Results**:
-| Wallet | P99 Score | Rank |
-|---|---|---|
-| `0x6baf05d1...` | 126.19 | 102 |
-| `0xa72DB174...` | 86.39 | 1,243 |
-| `0x31a56e9E...` (Van Dyke) | 65.50 | 2,612 |
+
+| Wallet                     | P99 Score | Rank  |
+| -------------------------- | --------- | ----- |
+| `0x6baf05d1...`            | 126.19    | 102   |
+| `0xa72DB174...`            | 86.39     | 1,243 |
+| `0x31a56e9E...` (Van Dyke) | 65.50     | 2,612 |
 
 Almost all wallets rank within the top 2500. The Van Dyke wallet ranks somewhat lower than expected because the trade amounts were relatively small.
 

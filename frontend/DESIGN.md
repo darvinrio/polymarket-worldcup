@@ -30,22 +30,22 @@ reinterpreted as a grayscale-first system for a data-heavy UI.
 Semantic tokens — utilities like `bg-page`, `bg-surface`, `text-ink`, `border-border`
 resolve to the mode-correct value automatically.
 
-| Token | Light | Dark | Role |
-|---|---|---|---|
-| `page` | `#FAFAFA` | `#0A0A0A` | Page background |
-| `surface` | `#FFFFFF` | `#171717` | Cards, chips, header |
-| `border` | `#E5E5E5` | `#262626` | 1px hairlines, card edges |
-| `ink` | `#171717` | `#FAFAFA` | Primary text |
-| `ink-muted` | `#525252` | `#A3A3A3` | Secondary text, descriptions |
+| Token       | Light     | Dark      | Role                                     |
+| ----------- | --------- | --------- | ---------------------------------------- |
+| `page`      | `#FAFAFA` | `#0A0A0A` | Page background                          |
+| `surface`   | `#FFFFFF` | `#171717` | Cards, chips, header                     |
+| `border`    | `#E5E5E5` | `#262626` | 1px hairlines, card edges                |
+| `ink`       | `#171717` | `#FAFAFA` | Primary text                             |
+| `ink-muted` | `#525252` | `#A3A3A3` | Secondary text, descriptions             |
 | `ink-faint` | `#A3A3A3` | `#737373` | Tertiary text, axis labels, placeholders |
 
 ### 2.2 Accent
 
-| Token | Light | Dark |
-|---|---|---|
-| `accent` | `#DE5E5F` | `#E87A7B` |
-| `accent-hover` | `#C94F50` | `#F09192` |
-| `accent-soft` | `rgba(222,94,95,0.10)` | `rgba(232,122,123,0.16)` |
+| Token          | Light                  | Dark                     |
+| -------------- | ---------------------- | ------------------------ |
+| `accent`       | `#DE5E5F`              | `#E87A7B`                |
+| `accent-hover` | `#C94F50`              | `#F09192`                |
+| `accent-soft`  | `rgba(222,94,95,0.10)` | `rgba(232,122,123,0.16)` |
 
 **Allowed uses:** primary CTA (solid pill, white text), exactly one highlighted word in
 the hero headline, active/hover/focus affordances, the single accent chip in a cluster.
@@ -55,11 +55,11 @@ chart series, large fills, body text.
 
 ### 2.3 Semantic (reserved)
 
-| Meaning | Token family | Use |
-|---|---|---|
-| Warning | amber (`amber-300/50/900`) | Degraded data, soft warnings |
-| Danger | red (`red-600` family) | Errors, alerts |
-| Positive | green (`green-600` family) | Success confirmations |
+| Meaning  | Token family               | Use                          |
+| -------- | -------------------------- | ---------------------------- |
+| Warning  | amber (`amber-300/50/900`) | Degraded data, soft warnings |
+| Danger   | red (`red-600` family)     | Errors, alerts               |
+| Positive | green (`green-600` family) | Success confirmations        |
 
 Reserved for flagging, alerting, and tagging only — never decoration, never charts.
 
@@ -68,12 +68,12 @@ Reserved for flagging, alerting, and tagging only — never decoration, never ch
 Constant across light and dark (pastels hold up on both). Encodes **series identity,
 not semantics** — the yellow does not mean "warning" in a chart.
 
-| Token | Hex | Assigned series |
-|---|---|---|
-| `chart-1` | `#EF476F` | DAU line, Volume USD line |
-| `chart-2` | `#FFD166` | Total users area (soft fill) |
+| Token     | Hex       | Assigned series                    |
+| --------- | --------- | ---------------------------------- |
+| `chart-1` | `#EF476F` | DAU line, Volume USD line          |
+| `chart-2` | `#FFD166` | Total users area (soft fill)       |
 | `chart-3` | `#06D6A0` | New users bars, Volume shares line |
-| `chart-4` | `#118AB2` | Returning users bars |
+| `chart-4` | `#118AB2` | Returning users bars               |
 
 Grid/axis grays swap per mode: grid `#e5e5e5` → `#262626`, axis text `#737373` → `#a3a3a3`.
 Avoid yellow for thin lines on light backgrounds (contrast); `chart-2` is for area fills.
@@ -82,10 +82,10 @@ Avoid yellow for thin lines on light backgrounds (contrast); `chart-2` is for ar
 
 ## 3. Typography
 
-| Role | Font | Weight | Notes |
-|---|---|---|---|
-| Display / headlines | Merriweather (fallback Georgia, serif) | 700 | Editorial voice; hero ~44–56px, section titles ~24–28px |
-| UI, body, data | Inter Variable (fallback system-ui) | 400/500/600 | 14–16px body, 12–13px secondary |
+| Role                | Font                                   | Weight      | Notes                                                   |
+| ------------------- | -------------------------------------- | ----------- | ------------------------------------------------------- |
+| Display / headlines | Merriweather (fallback Georgia, serif) | 700         | Editorial voice; hero ~44–56px, section titles ~24–28px |
+| UI, body, data      | Inter Variable (fallback system-ui)    | 400/500/600 | 14–16px body, 12–13px secondary                         |
 
 Rules:
 
@@ -105,10 +105,10 @@ Rules:
 - **Dotted grid:** subtle radial-gradient dot pattern is the decorative hero motif,
   echoing the pixel-mosaic blocks on the careers site.
 - **Chip variants** (the signature element):
-  - *quiet* — `surface` bg, `border`, `ink-muted` text
-  - *inverted* — `ink` bg, `page` text (the black chips)
-  - *accent* — `accent` bg, white text (at most one per cluster)
-  - *tint* — `accent-soft` bg, `accent` text (sparingly)
+  - _quiet_ — `surface` bg, `border`, `ink-muted` text
+  - _inverted_ — `ink` bg, `page` text (the black chips)
+  - _accent_ — `accent` bg, white text (at most one per cluster)
+  - _tint_ — `accent-soft` bg, `accent` text (sparingly)
 
 ---
 
