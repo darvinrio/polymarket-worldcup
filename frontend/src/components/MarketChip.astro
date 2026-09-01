@@ -1,0 +1,37 @@
+---
+/**
+ * Market chip — the signature boxy label element (see DESIGN.md §4).
+ * Decorative uppercase tag used in clusters on the landing hero.
+ *
+ * Variants:
+ * - "quiet":    surface bg + hairline border (default)
+ * - "inverted": ink bg + page text (the black chips)
+ * - "accent":   accent bg (at most one per cluster)
+ * - "tint":     soft accent tint
+ */
+interface Props {
+  /** Chip text, rendered uppercase. */
+  label: string;
+  /** Visual variant; defaults to "quiet". */
+  variant?: "quiet" | "inverted" | "accent" | "tint";
+}
+
+const { label, variant = "quiet" } = Astro.props;
+
+/** Tailwind classes per variant, using only theme tokens. */
+const VARIANT_CLASSES: Record<NonNullable<Props["variant"]>, string> = {
+  quiet: "border-border bg-surface text-ink-muted",
+  inverted: "border-transparent bg-ink text-page",
+  accent: "border-transparent bg-accent text-page",
+  tint: "border-transparent bg-accent-soft text-accent",
+};
+---
+
+<span
+  class:list={[
+    "inline-flex items-center rounded-md border px-2 py-1 text-[11px] font-semibold tracking-wide whitespace-nowrap uppercase select-none",
+    VARIANT_CLASSES[variant],
+  ]}
+>
+  {label}
+</span>

@@ -1,20 +1,105 @@
 ---
-import KpiDashboard from "../components/KpiDashboard";
-import "../styles/global.css";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import MarketChip from "../components/MarketChip.astro";
+
+/** One decorative chip anchored inside the hero. */
+interface ChipSpec {
+  /** Vertical anchor, % of hero height. */
+  top: number;
+  /** Horizontal anchor, % of hero width. */
+  left: number;
+  /** Chip label. */
+  label: string;
+  /** Chip variant. */
+  variant: "quiet" | "inverted" | "accent" | "tint";
+}
+
+/**
+ * Decorative World Cup 2026 market chips mirroring the careers-site layout:
+ * quiet majority, a few inverted blacks, one accent on each side.
+ */
+const CHIPS: readonly ChipSpec[] = [
+  { top: 8, left: 6, label: "52% chance", variant: "quiet" },
+  { top: 15, left: 20, label: "YES", variant: "inverted" },
+  { top: 24, left: 3, label: "Brazil 22% chance", variant: "quiet" },
+  { top: 33, left: 16, label: "NO", variant: "quiet" },
+  { top: 42, left: 7, label: "Argentina 14%", variant: "quiet" },
+  { top: 52, left: 22, label: "78% chance", variant: "inverted" },
+  { top: 61, left: 4, label: "Group stage", variant: "quiet" },
+  { top: 71, left: 18, label: "9%", variant: "quiet" },
+  { top: 82, left: 8, label: "Mexico 31%", variant: "quiet" },
+  { top: 90, left: 24, label: "NO", variant: "inverted" },
+  { top: 6, left: 80, label: "18% chance", variant: "quiet" },
+  { top: 14, left: 92, label: "NO", variant: "quiet" },
+  { top: 23, left: 75, label: "Spain 16%", variant: "inverted" },
+  { top: 31, left: 88, label: "YES", variant: "quiet" },
+  { top: 40, left: 78, label: "Final", variant: "accent" },
+  { top: 49, left: 93, label: "42% chance", variant: "quiet" },
+  { top: 58, left: 74, label: "England 12%", variant: "quiet" },
+  { top: 67, left: 86, label: "64%", variant: "inverted" },
+  { top: 76, left: 79, label: "Top scorer", variant: "quiet" },
+  { top: 85, left: 91, label: "9% chance", variant: "quiet" },
+  { top: 93, left: 76, label: "YES", variant: "quiet" },
+];
 ---
 
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
-    <meta name="viewport" content="width=device-width" />
-    <meta name="generator" content={Astro.generator} />
-    <title>Polymarket Explorer</title>
-  </head>
-  <body class="min-h-screen bg-neutral-50 text-neutral-900 antialiased">
-    <main class="mx-auto max-w-7xl px-6 py-10">
-      <KpiDashboard client:load />
-    </main>
-  </body>
-</html>
+<BaseLayout title="Home">
+  <main>
+    <section class="relative overflow-hidden">
+      <!-- dotted grid motif, faded toward the edges (DESIGN.md §4) -->
+      <div
+        aria-hidden="true"
+        class="absolute inset-0 [background-image:radial-gradient(var(--pm-border)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_at_center,black,transparent_72%)] [background-size:22px_22px]"
+      >
+      </div>
+
+      <!-- decorative chip field: hidden below lg, never interactive -->
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 hidden lg:block"
+      >
+        {
+          CHIPS.map((chip: ChipSpec) => (
+            <span
+              class="absolute"
+              style={`top: ${chip.top}%; left: ${chip.left}%;`}
+            >
+              <MarketChip label={chip.label} variant={chip.variant} />
+            </span>
+          ))
+        }
+      </div>
+
+      <!-- hero -->
+      <div class="relative mx-auto max-w-3xl px-6 py-36 text-center sm:py-44">
+        <p
+          class="text-[11px] font-semibold tracking-[0.2em] text-ink-faint uppercase"
+        >
+          Polymarket Explorer · PoC
+        </p>
+        <h1
+          class="mt-6 font-display text-4xl leading-tight font-bold tracking-tight text-ink sm:text-5xl lg:text-[3.5rem]"
+        >
+          See the market's <span class="text-accent">onchain</span> signal.
+        </h1>
+        <p
+          class="mx-auto mt-6 max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg"
+        >
+          A PoC explorer for Polymarket markets, rebuilt from raw onchain data —
+          independent of the Polymarket API.
+        </p>
+        <div class="mt-10">
+          <a
+            href="/dashboard"
+            class="inline-flex items-center rounded-full bg-accent px-7 py-3 text-sm font-semibold text-page transition-colors duration-200 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            Open the dashboard
+          </a>
+        </div>
+        <p class="mt-6 text-xs text-ink-faint">
+          Currently covering · World Cup 2026
+        </p>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
