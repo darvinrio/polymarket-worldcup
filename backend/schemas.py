@@ -59,3 +59,18 @@ class UserPnlPie(Struct):
     trader_count: int
     trader_pct: float
     pnl_post_fee_sum: float
+
+
+class UserPositionPnl(Struct):
+    """PnL breakdown of a single resolved position."""
+
+    position_key: str
+    token_id: str
+    settlement_value: float
+    final_shares: float
+    usd_fee: float
+    usd_on_resolution: float
+    usd_invested: float
+    usd_realized: float
+    pnl: float
+    pnl_post_fee: float

@@ -4,8 +4,15 @@ import math
 
 import duckdb
 from litestar import get
+from litestar.exceptions import NotFoundException
 
-from schemas import UserPnlBucket, UserPnlPie, UserPnlRanking, UserPnlRow
+from schemas import (
+    UserPnlBucket,
+    UserPnlPie,
+    UserPnlRanking,
+    UserPnlRow,
+    UserPositionPnl,
+)
 
 TOP_PNL_QUERY = """
 SELECT
@@ -50,6 +57,33 @@ SELECT
     CAST(pnl_post_fee_sum AS DOUBLE) AS pnl_post_fee_sum
 FROM fct_user_pnl_pie
 ORDER BY trader_count DESC
+"""
+
+USER_TOTAL_PNL_QUERY = """
+SELECT
+    trader,
+    CAST(pnl AS DOUBLE) AS pnl,
+    CAST(pnl_post_fee AS DOUBLE) AS pnl_post_fee,
+    position_count
+FROM int_user_pnl
+WHERE trader = ?
+"""
+
+USER_POSITIONS_PNL_QUERY = """
+SELECT
+    position_key,
+    token_id,
+    CAST(settlement_value AS DOUBLE) AS settlement_value,
+    CAST(final_shares AS DOUBLE) AS final_shares,
+    CAST(usd_fee AS DOUBLE) AS usd_fee,
+    CAST(usd_on_resolution AS DOUBLE) AS usd_on_resolution,
+    CAST(usd_invested AS DOUBLE) AS usd_invested,
+    CAST(usd_realized AS DOUBLE) AS usd_realized,
+    CAST(pnl AS DOUBLE) AS pnl,
+    CAST(pnl_post_fee AS DOUBLE) AS pnl_post_fee
+FROM int_positions_pnl
+WHERE trader = ?
+ORDER BY pnl_post_fee DESC
 """
 
 
@@ -152,3 +186,45 @@ def get_user_pnl_pie(db: duckdb.DuckDBPyConnection) -> list[UserPnlPie]:
     """
     rows = db.execute(PIE_BUCKETS_QUERY).fetchall()
     return [UserPnlPie(*row) for row in rows]
+
+
+@get("/user_pnl", sync_to_thread=False)
+def get_user_total_pnl(db: duckdb.DuckDBPyConnection, trader: str) -> UserPnlRow:
+    """Return the aggregate post-fee PnL of a single trader.
+
+    Args:
+        db: Read-only DuckDB connection from the app lifespan.
+        trader: Wallet address (hex) of the trader to look up.
+
+    Returns:
+        The trader's aggregate PnL, position count, and post-fee PnL.
+
+    Raises:
+        NotFoundException: If the trader has no resolved positions.
+    """
+    row = db.execute(USER_TOTAL_PNL_QUERY, [trader.lower()]).fetchone()
+    if row is None:
+        raise NotFoundException(detail=f"no PnL found for trader {trader}")
+    return UserPnlRow(*row)
+
+
+@get("/user_positions_pnl", sync_to_thread=False)
+def get_user_positions_pnl(
+    db: duckdb.DuckDBPyConnection, trader: str
+) -> list[UserPositionPnl]:
+    """Return per-position PnL breakdowns for a single trader.
+
+    Args:
+        db: Read-only DuckDB connection from the app lifespan.
+        trader: Wallet address (hex) of the trader to look up.
+
+    Returns:
+        One UserPositionPnl per resolved position, most profitable first.
+
+    Raises:
+        NotFoundException: If the trader has no resolved positions.
+    """
+    rows = db.execute(USER_POSITIONS_PNL_QUERY, [trader.lower()]).fetchall()
+    if not rows:
+        raise NotFoundException(detail=f"no PnL found for trader {trader}")
+    return [UserPositionPnl(*row) for row in rows]
