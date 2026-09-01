@@ -18,24 +18,26 @@
  * Typography-plugin token remap (blog prose).
  * Pointing the plugin's CSS vars at --pm-* tokens makes prose follow the
  * .dark class automatically — no `dark:` variants or hex values here.
+ *
+ * Must stay unlayered with the `html` prefix: the plugin emits its default
+ * --tw-prose-* values after the utilities layer, which beats anything in
+ * @layer components (and wins on order against a bare `.prose` override).
  */
-@layer components {
-  .prose {
-    --tw-prose-body: var(--pm-ink-muted);
-    --tw-prose-headings: var(--pm-ink);
-    --tw-prose-lead: var(--pm-ink-muted);
-    --tw-prose-links: var(--pm-ink);
-    --tw-prose-bold: var(--pm-ink);
-    --tw-prose-counters: var(--pm-ink-faint);
-    --tw-prose-bullets: var(--pm-ink-faint);
-    --tw-prose-hr: var(--pm-border);
-    --tw-prose-quotes: var(--pm-ink-muted);
-    --tw-prose-quote-borders: var(--pm-border);
-    --tw-prose-captions: var(--pm-ink-faint);
-    --tw-prose-code: var(--pm-ink);
-    --tw-prose-pre-code: var(--pm-ink-muted);
-    --tw-prose-pre-bg: var(--pm-surface);
-    --tw-prose-th-borders: var(--pm-border);
-    --tw-prose-td-borders: var(--pm-border);
-  }
+html .prose {
+  --tw-prose-body: var(--pm-ink-muted);
+  --tw-prose-headings: var(--pm-ink);
+  --tw-prose-lead: var(--pm-ink-muted);
+  --tw-prose-links: var(--pm-ink);
+  --tw-prose-bold: var(--pm-ink);
+  --tw-prose-counters: var(--pm-ink-faint);
+  --tw-prose-bullets: var(--pm-ink-faint);
+  --tw-prose-hr: var(--pm-border);
+  --tw-prose-quotes: var(--pm-ink-muted);
+  --tw-prose-quote-borders: var(--pm-border);
+  --tw-prose-captions: var(--pm-ink-faint);
+  --tw-prose-code: var(--pm-ink);
+  --tw-prose-pre-code: var(--pm-ink-muted);
+  --tw-prose-pre-bg: var(--pm-surface);
+  --tw-prose-th-borders: var(--pm-border);
+  --tw-prose-td-borders: var(--pm-border);
 }

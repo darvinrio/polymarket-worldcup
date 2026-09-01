@@ -1,0 +1,87 @@
+---
+import { getCollection, render } from "astro:content";
+import type { CollectionEntry } from "astro:content";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { formatPostDate } from "../../../lib/format";
+import "katex/dist/katex.min.css";
+
+/** Props passed to each statically generated post page. */
+interface Props {
+  /** The published post entry to render. */
+  post: CollectionEntry<"blog">;
+}
+
+/**
+ * Enumerates the static routes for published posts. Drafts are filtered out,
+ * so a direct visit to a draft slug 404s in both dev and the static build.
+ *
+ * @returns Route params and props for every non-draft post.
+ */
+export async function getStaticPaths(): Promise<
+  { params: { slug: string }; props: Props }[]
+> {
+  const posts: CollectionEntry<"blog">[] = await getCollection(
+    "blog",
+    (post) => !post.data.draft,
+  );
+  return posts.map((post) => {
+    return {
+      params: { slug: post.id },
+      props: { post },
+    };
+  });
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const tags: string[] = post.data.tags ?? [];
+---
+
+<BaseLayout title={post.data.title} description={post.data.description}>
+  <main class="mx-auto max-w-3xl px-6 pb-24">
+    <div class="pt-10">
+      <a
+        href="/blog"
+        class="text-xs font-semibold tracking-wide text-ink-faint uppercase transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        ← All posts
+      </a>
+    </div>
+
+    <header class="mt-10">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p
+          class="text-[11px] font-semibold tracking-[0.2em] text-ink-faint uppercase"
+        >
+          Published
+        </p>
+        <time
+          datetime={post.data.date.toISOString()}
+          class="text-xs font-medium text-ink-muted tabular-nums"
+        >
+          {formatPostDate(post.data.date)}
+        </time>
+        {
+          tags.length > 0 && (
+            <ul class="flex flex-wrap gap-1.5" aria-label="Tags">
+              {tags.map((tag: string) => (
+                <li class="rounded-md border border-border px-2 py-0.5 text-[11px] font-semibold tracking-wide text-ink-faint uppercase">
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </div>
+      <h1
+        class="mt-4 font-display text-3xl leading-tight font-bold tracking-tight text-ink sm:text-4xl"
+      >
+        {post.data.title}
+      </h1>
+    </header>
+
+    <article class="prose mt-10 max-w-none">
+      <Content />
+    </article>
+  </main>
+</BaseLayout>
