@@ -7,11 +7,11 @@ import type { DailyKpi, MarketScope } from "../types/api/dailyKpi";
  * (see DESIGN.md §2.4); the pastel suite is constant across light/dark.
  */
 const COLORS = {
-  dau: "var(--pm-chart-1)",
-  newUsers: "var(--pm-chart-3)",
-  returningUsers: "var(--pm-chart-4)",
+  dau: "var(--pm-chart-3)",
+  newUsers: "var(--pm-chart-1)",
+  returningUsers: "var(--pm-chart-2)",
   totalUsers: "var(--pm-chart-2)",
-  volumeShares: "var(--pm-chart-3)",
+  volumeShares: "var(--pm-chart-1)",
   volumeUsd: "var(--pm-chart-1)",
 } as const;
 
@@ -136,7 +136,7 @@ function volumeSeries(
     {
       id,
       label,
-      kind: "line",
+      kind: "bar",
       accessor: (row: DailyKpi): number => row[`${prefix}${field}`],
       color,
     },
