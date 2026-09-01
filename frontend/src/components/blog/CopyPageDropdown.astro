@@ -1,0 +1,200 @@
+---
+/**
+ * Props for the post "Copy page" dropdown.
+ */
+interface Props {
+  /** Root-relative URL of the raw markdown endpoint, e.g. `/blog/my-post.md`. */
+  markdownUrl: string;
+}
+
+const { markdownUrl } = Astro.props;
+---
+
+<details data-copy-page data-copy-page-url={markdownUrl} class="group relative">
+  <summary
+    title="Copy page"
+    class="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-2 text-ink-muted shadow-sm transition-colors duration-200 hover:border-ink-faint hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden"
+  >
+    <span class="sr-only">Copy page</span>
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      class="size-3.5"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+    </svg>
+
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 10 6"
+      class="h-1.5 w-2.5 group-open:rotate-180"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M1 1l4 4 4-4"></path>
+    </svg>
+  </summary>
+  <div
+    class="absolute right-0 z-30 mt-2 w-60 rounded-xl border border-border bg-surface p-1.5 shadow-sm"
+  >
+    <button
+      type="button"
+      data-copy-page-copy
+      class="block w-full rounded-lg px-3 py-2 text-left text-sm text-ink-muted transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      Copy page as Markdown
+    </button>
+    <a
+      href={markdownUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="block w-full rounded-lg px-3 py-2 text-left text-sm text-ink-muted transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      View as Markdown
+    </a>
+    <hr class="my-1 border-border" />
+    <a
+      data-copy-page-llm="chatgpt"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="block w-full rounded-lg px-3 py-2 text-left text-sm text-ink-muted transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      Open in ChatGPT
+    </a>
+    <a
+      data-copy-page-llm="claude"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="block w-full rounded-lg px-3 py-2 text-left text-sm text-ink-muted transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      Open in Claude
+    </a>
+  </div>
+</details>
+
+<script>
+  /** Prompt sent to the LLM along with the current page URL. */
+  const LLM_PROMPT = "Read this page and answer my questions about it";
+
+  /**
+   * Query-param templates for the "Open in" links, keyed by the value of the
+   * `data-copy-page-llm` attribute.
+   */
+  const LLM_TEMPLATES: Record<string, string | undefined> = {
+    chatgpt: "https://chatgpt.com/?q=",
+    claude: "https://claude.ai/new?q=",
+  };
+
+  /**
+   * Builds an LLM deep link pointing at the raw markdown of the current
+   * page: absolute URL resolved from the root-relative endpoint path, so it
+   * carries no `#section` hash and both dev and prod resolve correctly.
+   *
+   * @param template - Query prefix, e.g. `https://chatgpt.com/?q=`.
+   * @param markdownUrl - Root-relative URL of the raw markdown endpoint.
+   * @returns Fully-encoded link that opens the LLM with the markdown URL.
+   */
+  function llmUrl(template: string, markdownUrl: string): string {
+    const markdownPage = new URL(markdownUrl, window.location.href);
+    return template + encodeURIComponent(`${LLM_PROMPT}: ${markdownPage.href}`);
+  }
+
+  /**
+   * Fetches the raw markdown for the current post and writes it to the
+   * clipboard. The menu item shows a transient "Copied" / "Copy failed"
+   * state, then the dropdown closes.
+   *
+   * @param button - Menu item whose label reflects the copy state.
+   * @param menu - Dropdown to close once the state has been shown.
+   * @param url - Root-relative URL of the raw markdown endpoint.
+   */
+  async function copyPageMarkdown(
+    button: HTMLButtonElement,
+    menu: HTMLDetailsElement,
+    url: string,
+  ): Promise<void> {
+    const idleLabel = button.textContent ?? "Copy page as Markdown";
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(
+          `Raw markdown request failed: ${String(response.status)}`,
+        );
+      }
+      await navigator.clipboard.writeText(await response.text());
+      button.textContent = "Copied";
+    } catch {
+      button.textContent = "Copy failed";
+    }
+    window.setTimeout((): void => {
+      button.textContent = idleLabel;
+      menu.open = false;
+    }, 1600);
+  }
+
+  /**
+   * Wires every "Copy page" dropdown on the page: points the LLM links at
+   * the raw markdown URL, attaches the copy handler, and closes the menu on
+   * outside clicks and Escape. Opening itself is native `<details>`
+   * behaviour and needs no JS.
+   */
+  function wireCopyPageDropdowns(): void {
+    const menus =
+      document.querySelectorAll<HTMLDetailsElement>("[data-copy-page]");
+    if (menus.length === 0) {
+      return;
+    }
+
+    for (const menu of menus) {
+      const url = menu.dataset.copyPageUrl ?? "";
+
+      const llmLinks = menu.querySelectorAll<HTMLAnchorElement>(
+        "[data-copy-page-llm]",
+      );
+      for (const link of llmLinks) {
+        const template = LLM_TEMPLATES[link.dataset.copyPageLlm ?? ""];
+        if (template) {
+          link.href = llmUrl(template, url);
+        }
+      }
+
+      const copyButton = menu.querySelector<HTMLButtonElement>(
+        "[data-copy-page-copy]",
+      );
+      copyButton?.addEventListener("click", () => {
+        void copyPageMarkdown(copyButton, menu, url);
+      });
+    }
+
+    document.addEventListener("click", (event: MouseEvent): void => {
+      const target = event.target;
+      if (!(target instanceof Node)) {
+        return;
+      }
+      for (const menu of menus) {
+        if (menu.open && !menu.contains(target)) {
+          menu.open = false;
+        }
+      }
+    });
+
+    document.addEventListener("keydown", (event: KeyboardEvent): void => {
+      if (event.key === "Escape") {
+        for (const menu of menus) {
+          menu.open = false;
+        }
+      }
+    });
+  }
+
+  wireCopyPageDropdowns();
+</script>

@@ -2,7 +2,7 @@
 
 **Status:** Draft v2 — awaiting human review
 **Commits:** Human only. Commit reference column is filled in by the human after each review.
-**Created:** 2026-09-01 · **Revised:** 2026-09-01 (real content wired in; BlogImage lightbox added)
+**Created:** 2026-09-01 · **Revised:** 2026-09-01 (real content wired in; BlogImage lightbox added; copy trigger icon-only, LLM links target raw md in new tab)
 
 ---
 
@@ -121,11 +121,14 @@ before the next section starts.
 - **Dropdown:** native `<details>`/`<summary>` (no framework JS, no portal). Tiny script
   closes it on outside click / Escape. Positioned under the trigger, right-aligned,
   `surface` bg + `border` token, near-flat shadow per DESIGN.md §4.
-- **LLM link targets** (page URL injected client-side from `window.location.href`,
-  so dev and prod both work):
-  - ChatGPT: `https://chatgpt.com/?q=` + URL-encoded prompt referencing the page URL
-  - Claude: `https://claude.ai/new?q=` + URL-encoded prompt referencing the page URL
+- **LLM link targets** (markdown URL resolved client-side as `origin` + the
+  endpoint path from `data-copy-page-url`, so dev and prod both work; no
+  `#section` hash — LLMs read the clean raw markdown):
+  - ChatGPT: `https://chatgpt.com/?q=` + URL-encoded prompt referencing the markdown URL; opens in a new tab
+  - Claude: `https://claude.ai/new?q=` + URL-encoded prompt referencing the markdown URL; opens in a new tab
   - "View as Markdown" opens `<page-url>.md` in a new tab
+- **Trigger:** icon-only button (copy glyph + chevron, no label text) with an
+  sr-only "Copy page" label and a `title` tooltip.
 - **Back buttons:** post page → "← All posts" (`/blog`); index → "← Home" (`/`).
   Shared header remains everywhere.
 - **TOC layout:** article column + right rail on `xl:` (TOC `sticky`, top offset below the
@@ -172,13 +175,15 @@ Tabular numerals on dates.
 
 ### External link templates
 
-| Target  | Template                                                             |
-| ------- | -------------------------------------------------------------------- |
-| ChatGPT | `https://chatgpt.com/?q=` + `encodeURIComponent(prompt + page URL)`  |
-| Claude  | `https://claude.ai/new?q=` + `encodeURIComponent(prompt + page URL)` |
-| Raw md  | current pathname (trailing slash stripped) + `.md`                   |
+| Target  | Template                                                                                     |
+| ------- | -------------------------------------------------------------------------------------------- |
+| ChatGPT | `https://chatgpt.com/?q=` + `encodeURIComponent(prompt + markdown URL)`, opens in a new tab  |
+| Claude  | `https://claude.ai/new?q=` + `encodeURIComponent(prompt + markdown URL)`, opens in a new tab |
+| Raw md  | current pathname (trailing slash stripped) + `.md`                                           |
 
-Prompt copy (both LLMs): "Read this page and answer my questions about it: <url>".
+Prompt copy (both LLMs): "Read this page and answer my questions about it: <markdown URL>",
+where the markdown URL is absolute (`origin + /blog/<slug>.md`) and never includes a
+`#section` hash.
 
 ### Dates & tags
 
