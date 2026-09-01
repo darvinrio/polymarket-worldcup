@@ -1,0 +1,77 @@
+---
+import "@fontsource-variable/inter";
+import "@fontsource/merriweather/700.css";
+import "../styles/global.css";
+import ThemeToggle from "../components/ThemeToggle.astro";
+
+/** Props for the base page layout. */
+interface Props {
+  /** Document `<title>` (branded suffix is appended). */
+  title: string;
+  /** Meta description for the page. */
+  description?: string;
+}
+
+const { title, description } = Astro.props;
+
+/** Suffix appended to every page title. */
+const TITLE_SUFFIX = "Polymarket Explorer";
+
+/** Fallback meta description shared by pages that don't override it. */
+const DEFAULT_DESCRIPTION =
+  "A PoC explorer for Polymarket markets, rebuilt from raw onchain data.";
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{`${title} · ${TITLE_SUFFIX}`}</title>
+    <meta name="description" content={description ?? DEFAULT_DESCRIPTION} />
+    <!--
+      FOUC guard: applies the theme class before first paint. Must stay inline.
+      Storage key must match ThemeToggle.astro (THEME_STORAGE_KEY).
+    -->
+    <script is:inline>
+      (function () {
+        var stored = null;
+        try {
+          stored = localStorage.getItem("pm-theme");
+        } catch (e) {
+          /* storage unavailable: fall through to system preference */
+        }
+        var prefersDark = window.matchMedia(
+          "(prefers-color-scheme: dark)",
+        ).matches;
+        var theme =
+          stored === "light" || stored === "dark"
+            ? stored
+            : prefersDark
+              ? "dark"
+              : "light";
+        if (theme === "dark") {
+          document.documentElement.classList.add("dark");
+        }
+      })();
+    </script>
+  </head>
+  <body class="min-h-screen bg-page font-sans text-ink">
+    <header class="border-b border-border">
+      <div
+        class="mx-auto flex h-14 max-w-7xl items-center justify-between px-6"
+      >
+        <a
+          href="/"
+          class="text-sm font-semibold tracking-tight text-ink transition-colors duration-200 hover:text-ink-muted"
+        >
+          Polymarket Explorer
+        </a>
+        <ThemeToggle />
+      </div>
+    </header>
+    <slot />
+  </body>
+</html>

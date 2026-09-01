@@ -277,7 +277,7 @@ export function TimeSeriesChart({
     grid.select(".domain").remove();
     grid
       .selectAll("line")
-      .attr("stroke", "#e5e7eb")
+      .attr("stroke", "var(--pm-chart-grid)")
       .attr("stroke-dasharray", "3 3");
 
     const barWidth =
@@ -366,13 +366,16 @@ export function TimeSeriesChart({
       )
       .selectAll("text")
       .attr("font-size", 10)
-      .attr("fill", "#737373");
+      .attr("fill", "var(--pm-chart-axis)");
 
     const leftAxis = plot
       .append("g")
       .call(axisLeft(yLeft).ticks(5).tickFormat(yTickFormat));
     leftAxis.select(".domain").remove();
-    leftAxis.selectAll("text").attr("font-size", 10).attr("fill", "#737373");
+    leftAxis
+      .selectAll("text")
+      .attr("font-size", 10)
+      .attr("fill", "var(--pm-chart-axis)");
 
     if (hasRightAxis) {
       const rightAxis = plot
@@ -380,7 +383,10 @@ export function TimeSeriesChart({
         .attr("transform", `translate(${innerWidth}, 0)`)
         .call(axisRight(yRight).ticks(5).tickFormat(yTickFormat));
       rightAxis.select(".domain").remove();
-      rightAxis.selectAll("text").attr("font-size", 10).attr("fill", "#737373");
+      rightAxis
+        .selectAll("text")
+        .attr("font-size", 10)
+        .attr("fill", "var(--pm-chart-axis)");
     }
 
     const tooltip = select(container)
@@ -393,6 +399,7 @@ export function TimeSeriesChart({
       .style("padding", "8px 10px")
       .style("border-radius", "8px")
       .style("background", "rgba(23, 23, 23, 0.92)")
+      .style("border", "1px solid var(--pm-border)")
       .style("color", "#fafafa")
       .style("font-size", "11px")
       .style("line-height", "1.4")
@@ -402,7 +409,7 @@ export function TimeSeriesChart({
       .append("line")
       .attr("y1", 0)
       .attr("y2", innerHeight)
-      .attr("stroke", "#a3a3a3")
+      .attr("stroke", "var(--pm-chart-axis)")
       .attr("stroke-dasharray", "3 3")
       .style("display", "none");
 

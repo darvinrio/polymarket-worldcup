@@ -54,10 +54,11 @@ The most common approach is to aggregate USD delta from CLOB trades, built on to
 A position in Polymarket is stored as an ERC-1155 token share. Since this is a token share, this share cannot be negative. In order to validate the above assumption, we hence try to compute the shares delta from each CLOB trade or `OrderFilled` event.
 
 Let's look at an example (it's a chosen case for demonstration, and you will soon see this is a very common case), where the wallet `0xce296aaf92ecc022cc6608a54c622bb1c445b71b` trades the `Will Gemini 3.0 be released on November 17 2025?` market. The market has two tokens:
-| Token Side | Token |
-| ----------- | ------ |
-| YES | `46687945077176076830096477597797725250961514733182621481405351828163193903577`|
-| NO | `113016318552201794810557514937858326971831314187777686552865771003364240784846`|
+
+| Token Side | Token                                                                            |
+| ---------- | -------------------------------------------------------------------------------- |
+| YES        | `46687945077176076830096477597797725250961514733182621481405351828163193903577`  |
+| NO         | `113016318552201794810557514937858326971831314187777686552865771003364240784846` |
 
 If you take a look at all the CLOB trades of the user in the market:
 

@@ -60,7 +60,7 @@ export function KpiDashboard(): JSX.Element {
 
   if (rows === null) {
     return (
-      <p className="animate-pulse text-sm text-neutral-500">
+      <p className="animate-pulse text-sm text-ink-muted">
         Loading daily KPIs…
       </p>
     );
@@ -68,9 +68,7 @@ export function KpiDashboard(): JSX.Element {
 
   if (rows.length === 0) {
     return (
-      <p className="text-sm text-neutral-500">
-        No daily KPI rows available yet.
-      </p>
+      <p className="text-sm text-ink-muted">No daily KPI rows available yet.</p>
     );
   }
 
@@ -86,7 +84,7 @@ export function KpiDashboard(): JSX.Element {
   return (
     <div className="flex flex-col gap-8">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
           Polymarket daily KPIs
         </h1>
         <p className="mt-1 text-sm text-neutral-500">
@@ -96,7 +94,7 @@ export function KpiDashboard(): JSX.Element {
       <div className="grid items-start gap-8 lg:grid-cols-2">
         {CHART_SECTIONS.map((section) => (
           <section key={section.id} className="flex flex-col gap-4">
-            <h2 className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+            <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
               {section.heading}
             </h2>
             {section.charts.map((chart) => (

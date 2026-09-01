@@ -23,11 +23,11 @@ export function ChartCard({
   children,
 }: ChartCardProps): JSX.Element {
   return (
-    <figure className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+    <figure className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm">
       <figcaption className="flex flex-col gap-0.5">
-        <span className="text-sm font-semibold text-neutral-800">{title}</span>
+        <span className="text-sm font-semibold text-ink">{title}</span>
         {description ? (
-          <span className="text-xs text-neutral-500">{description}</span>
+          <span className="text-xs text-ink-muted">{description}</span>
         ) : null}
       </figcaption>
       <div>{children}</div>
