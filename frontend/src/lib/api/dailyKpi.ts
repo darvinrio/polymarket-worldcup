@@ -1,4 +1,5 @@
 import type { DailyKpi } from "../../types/api/dailyKpi";
+import { fetchJson, isRecord, parseFiniteNumber } from "./shared";
 
 /** All numeric fields of a DailyKpi row, used for runtime validation. */
 const NUMERIC_FIELDS: readonly (keyof Omit<DailyKpi, "metric_date">)[] = [
@@ -18,16 +19,6 @@ const NUMERIC_FIELDS: readonly (keyof Omit<DailyKpi, "metric_date">)[] = [
 
 /** Shape a serialized `metric_date` must match, e.g. "2024-05-01". */
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
-/**
- * Narrows an unknown value to a plain object.
- *
- * @param value - Value to check.
- * @returns True if the value is a non-null object.
- */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
 
 /**
  * Validates and converts one unknown response element into a DailyKpi.
@@ -65,13 +56,10 @@ function parseDailyKpiRow(value: unknown, index: number): DailyKpi {
     clob_volume_usd: 0,
   };
   for (const field of NUMERIC_FIELDS) {
-    const raw = value[field];
-    if (typeof raw !== "number" || !Number.isFinite(raw)) {
-      throw new Error(
-        `daily_kpi[${index}].${String(field)}: expected a finite number`,
-      );
-    }
-    row[field] = raw;
+    row[field] = parseFiniteNumber(
+      value[field],
+      `daily_kpi[${index}].${String(field)}`,
+    );
   }
   return row;
 }
@@ -100,12 +88,6 @@ export function parseDailyKpiList(value: unknown): DailyKpi[] {
  * @throws Error on non-2xx responses or schema mismatches.
  */
 export async function fetchDailyKpi(signal?: AbortSignal): Promise<DailyKpi[]> {
-  const response = await fetch("/api/daily_kpi", { signal });
-  if (!response.ok) {
-    throw new Error(
-      `GET /api/daily_kpi failed: ${response.status} ${response.statusText}`,
-    );
-  }
-  const payload: unknown = await response.json();
+  const payload: unknown = await fetchJson("/api/daily_kpi", signal);
   return parseDailyKpiList(payload);
 }
