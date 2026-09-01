@@ -70,13 +70,13 @@ not semantics** — the yellow does not mean "warning" in a chart.
 
 | Token     | Hex       | Assigned series                    |
 | --------- | --------- | ---------------------------------- |
-| `chart-1` | `#EF476F` | DAU line, Volume USD line          |
-| `chart-2` | `#FFD166` | Total users area (soft fill)       |
-| `chart-3` | `#06D6A0` | New users bars, Volume shares line |
-| `chart-4` | `#118AB2` | Returning users bars               |
+| `chart-1` | `#DE5E5F` | DAU line, Volume USD line          |
+| `chart-2` | `#009B6B` | Total users area (soft fill)       |
+| `chart-3` | `#5E92DE` | New users bars, Volume shares line |
+| `chart-4` | `#F7E1A1` | Returning users bars               |
 
 Grid/axis grays swap per mode: grid `#e5e5e5` → `#262626`, axis text `#737373` → `#a3a3a3`.
-Avoid yellow for thin lines on light backgrounds (contrast); `chart-2` is for area fills.
+Avoid yellow for thin lines on light backgrounds (contrast); `chart-4` is for fills/bars only.
 
 ---
 

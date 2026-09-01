@@ -29,10 +29,10 @@
   --pm-accent-soft: rgba(222, 94, 95, 0.1);
 
   /* Chart series — constant across modes; identity, not semantics */
-  --pm-chart-1: #ef476f;
-  --pm-chart-2: #ffd166;
-  --pm-chart-3: #06d6a0;
-  --pm-chart-4: #118ab2;
+  --pm-chart-1: #de5e5f;
+  --pm-chart-2: #009b6b;
+  --pm-chart-3: #5e92de;
+  --pm-chart-4: #f7e1a1;
 
   /* Chart chrome — swaps with mode */
   --pm-chart-grid: #e5e5e5;
