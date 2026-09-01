@@ -40,13 +40,13 @@ Context:
 
 ## TODO
 
-| #   | Task                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Commit |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 1   | Shared chart components + format helpers: `BucketHistogramChart.tsx` (histogram + CDF overlay), `PieChart.tsx` (donut), `formatWalletAddress`, `formatSignedUsd`, `formatSignedUsdCompact` in `src/lib/format.ts`. Rendered standalone against static fixture data to review the visual language before wiring data.                                                                                                                                                                                                                                                                                                                                                                                                                                          |        |
-| 2   | Ranking table component: `src/components/TraderRankingTable.tsx` — rank, truncated wallet (`title` = full address), PnL, PnL post-fee, position count; clickable rows routed through `onSelectTrader`; tabular numerals, `border-border` hairlines. Rendered standalone with fixture rows for review.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |        |
-| 3   | Page + island: `src/pages/pnl.astro` shell and `src/components/PnlDashboard.tsx` — parallel fetch of buckets / pie / ranking with an `AbortController`, same amber error box + loading/empty states as `KpiDashboard`; layout: distribution+pie in a left column, ranking cards stacked on the right; add "Dashboard" and "PnL" links to the `BaseLayout.astro` header. Full page review.                                                                                                                                                                                                                                                                                                                                                                        |        |
-| 4   | Drill-in panel: click a ranking row → `fetchUserTotalPnl` + `fetchUserPositionsPnl`; panel shows aggregate stats (PnL, post-fee PnL, position count) + per-position table (`position_key`, truncated `token_id`, invested, realized, resolution payout, fee, PnL post-fee); loading, 404 empty state ("no resolved positions"), and close button. Page re-review including drill-in.                                                                                                                                                                                                                                                                                                                                                                            |        |
-| 5   | Verification pass: `bunx astro check`, `bun format`, `bun run build`, visual pass light/dark + mobile, hover tooltips, drill-in with the live backend (`bun dev` + `uv run litestar --app main:app run --reload`).                                                                                                                                                                                                                                                                                                                                                                                                            |        |
+| #   | Task                                                                                                                                                                                                                                                                                                                                                                                      | Commit |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 1   | Shared chart components + format helpers: `BucketHistogramChart.tsx` (histogram + CDF overlay), `PieChart.tsx` (donut), `formatWalletAddress`, `formatSignedUsd`, `formatSignedUsdCompact` in `src/lib/format.ts`. Rendered standalone against static fixture data to review the visual language before wiring data.                                                                      |        |
+| 2   | Ranking table component: `src/components/TraderRankingTable.tsx` — rank, truncated wallet (`title` = full address), PnL, PnL post-fee, position count; clickable rows routed through `onSelectTrader`; tabular numerals, `border-border` hairlines. Rendered standalone with fixture rows for review.                                                                                     |        |
+| 3   | Page + island: `src/pages/pnl.astro` shell and `src/components/PnlDashboard.tsx` — parallel fetch of buckets / pie / ranking with an `AbortController`, same amber error box + loading/empty states as `KpiDashboard`; layout: distribution+pie in a left column, ranking cards stacked on the right; add "Dashboard" and "PnL" links to the `BaseLayout.astro` header. Full page review. |        |
+| 4   | Drill-in panel: click a ranking row → `fetchUserTotalPnl` + `fetchUserPositionsPnl`; panel shows aggregate stats (PnL, post-fee PnL, position count) + per-position table (`position_key`, truncated `token_id`, invested, realized, resolution payout, fee, PnL post-fee); loading, 404 empty state ("no resolved positions"), and close button. Page re-review including drill-in.      |        |
+| 5   | Verification pass: `bunx astro check`, `bun format`, `bun run build`, visual pass light/dark + mobile, hover tooltips, drill-in with the live backend (`bun dev` + `uv run litestar --app main:app run --reload`).                                                                                                                                                                        |        |
 
 Execution is section by section; after each section the human reviews and commits
 before the next section starts.
@@ -58,7 +58,7 @@ before the next section starts.
   Key constants), height = `trader_count`; the x axis shows **currency positions**, not log values.
   A second (right) axis is 0–100% for a **cumulative % step line** (`trader_pct` accumulated
   ascending) in `--pm-chart-2`; the bar color is `--pm-chart-1`. Guard `pnl_post_fee_bucket_high`
-  of `0` (the zero bucket) with a minimum bar width so it stays visible. These are *counts*, not
+  of `0` (the zero bucket) with a minimum bar width so it stays visible. These are _counts_, not
   contiguous trade data → the CDF is a step curve, not a smooth line. Tooltip per bucket:
   `bucket_range`, `trader_count`, `trader_pct`, `pnl_post_fee_sum`.
 - **Pie.** Donut (`arc` inner radius); slices sized by `trader_count`, colors cycling
@@ -97,12 +97,12 @@ before the next section starts.
 
 ### Chart palette (existing, unchanged)
 
-| Token     | Hex       | Role on the PnL page                         |
-| --------- | --------- | ------------------------------------------- |
-| chart-1   | `#DE5E5F` | histogram bars (trader counts)              |
-| chart-2   | `#009B6B` | cumulative % CDF step line                  |
-| chart-3   | `#5E92DE` | pie slice color (cycle 3 of 4)              |
-| chart-4   | `#F7E1A1` | pie slice color (cycle 4 of 4)              |
+| Token   | Hex       | Role on the PnL page           |
+| ------- | --------- | ------------------------------ |
+| chart-1 | `#DE5E5F` | histogram bars (trader counts) |
+| chart-2 | `#009B6B` | cumulative % CDF step line     |
+| chart-3 | `#5E92DE` | pie slice color (cycle 3 of 4) |
+| chart-4 | `#F7E1A1` | pie slice color (cycle 4 of 4) |
 
 Grid/axis grays remain the mode-swapped `--pm-chart-grid` / `--pm-chart-axis` tokens.
 `chart-4` is used for pie fills only (per DESIGN.md §2.4, avoid yellow for thin strokes on light).
@@ -123,15 +123,15 @@ X ticks at integer positions with the currency labels above.
 
 ### Routes & files
 
-| Path                                       | Type      | Purpose                                  |
-| ------------------------------------------ | --------- | ---------------------------------------- |
-| `/pnl`                                     | page      | trader PnL page                          |
-| `src/pages/pnl.astro`                      | page      | shell → `<PnlDashboard client:load />`   |
-| `src/components/PnlDashboard.tsx`          | island    | fetch + layout + drill-in state          |
-| `src/components/TraderRankingTable.tsx`    | component | ranking table, clickable rows            |
-| `src/components/charts/BucketHistogramChart.tsx` | chart | histogram bars + CDF step line           |
-| `src/components/charts/PieChart.tsx`       | chart     | donut of pie bands                        |
-| `src/lib/format.ts`                        | util      | + `formatWalletAddress`, `formatSignedUsd`, `formatSignedUsdCompact`, `formatPercent` |
+| Path                                             | Type      | Purpose                                                                               |
+| ------------------------------------------------ | --------- | ------------------------------------------------------------------------------------- |
+| `/pnl`                                           | page      | trader PnL page                                                                       |
+| `src/pages/pnl.astro`                            | page      | shell → `<PnlDashboard client:load />`                                                |
+| `src/components/PnlDashboard.tsx`                | island    | fetch + layout + drill-in state                                                       |
+| `src/components/TraderRankingTable.tsx`          | component | ranking table, clickable rows                                                         |
+| `src/components/charts/BucketHistogramChart.tsx` | chart     | histogram bars + CDF step line                                                        |
+| `src/components/charts/PieChart.tsx`             | chart     | donut of pie bands                                                                    |
+| `src/lib/format.ts`                              | util      | + `formatWalletAddress`, `formatSignedUsd`, `formatSignedUsdCompact`, `formatPercent` |
 
 No new API-client code, no new types, no `theme.css` changes.
 

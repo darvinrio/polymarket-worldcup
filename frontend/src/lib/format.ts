@@ -25,6 +25,17 @@ const postDateFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
+/** USD formatter for absolute signed amounts, e.g. "1,204.5". */
+const signedUsdFormatter = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 2,
+});
+
+/** Percent formatter with exactly one decimal, e.g. "42.0". */
+const percentFormatter = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
 /**
  * Formats a number in compact K/M/B notation.
  *
@@ -69,4 +80,71 @@ export function formatTooltipDate(date: Date): string {
  */
 export function formatPostDate(date: Date): string {
   return postDateFormatter.format(date);
+}
+
+/**
+ * Truncates a hex wallet address for table cells, e.g.
+ * `0x1234567890ab…90ab12345678` — 10-char prefix ("0x" + 8 hex) and 8-char
+ * suffix split at a nibble boundary. Addresses that are not 42-char hex
+ * strings are returned unchanged so malformed input stays visible.
+ *
+ * @param address - Full wallet address to shorten.
+ * @returns Truncated `0x1234…abcd`-style label, or the input as-is.
+ */
+export function formatWalletAddress(address: string): string {
+  if (!/^0x[0-9a-fA-F]{40}$/.test(address)) {
+    return address;
+  }
+  return `${address.slice(0, 10)}…${address.slice(-8)}`;
+}
+
+/**
+ * Formats a signed USD amount with an explicit sign, e.g. `$+1,204` /
+ * `$-412` / `$0`. Zero renders without a sign; non-finite values render
+ * as "–".
+ *
+ * @param value - USD amount to format.
+ * @returns Signed, thousands-separated currency string.
+ */
+export function formatSignedUsd(value: number): string {
+  if (!Number.isFinite(value)) {
+    return "–";
+  }
+  if (value === 0) {
+    return "$0";
+  }
+  const sign = value > 0 ? "+" : "-";
+  return `$${sign}${signedUsdFormatter.format(Math.abs(value))}`;
+}
+
+/**
+ * Formats a signed USD amount for axis ticks and compact stat rows:
+ * compact K/M/B suffix above the thousands mark, plain dollars below,
+ * e.g. `$+1.2K` / `$-412`.
+ *
+ * @param value - USD amount to format.
+ * @returns Compact signed currency string.
+ */
+export function formatSignedUsdCompact(value: number): string {
+  if (!Number.isFinite(value)) {
+    return "–";
+  }
+  if (Math.abs(value) < 1000) {
+    return formatSignedUsd(value);
+  }
+  const sign = value > 0 ? "+" : "-";
+  return `$${sign}${compactFormatter.format(Math.abs(value))}`;
+}
+
+/**
+ * Formats a percentage with one decimal, e.g. `42.0%`.
+ *
+ * @param value - Percentage value (already ×100, not a fraction).
+ * @returns Formatted percent string.
+ */
+export function formatPercent(value: number): string {
+  if (!Number.isFinite(value)) {
+    return "–";
+  }
+  return `${percentFormatter.format(value)}%`;
 }
