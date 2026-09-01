@@ -1,19 +1,10 @@
 This is a Typescript, Astro v6, Tailwind v4 Project.
 
-## Repo Commands
-
-1. Only use `bun` and `bunx`
-
-repo commands:
-
-```sh
-bun dev # dev server
-bun format # format code
-```
-
-2. Manage the background server with `bun dev stop`, `bun dev status`, and `bun dev logs`.
-
 ## Requirements
+
+### Bun only Commands
+
+Only use `bun` and `bunx`
 
 ### Strict typing
 
