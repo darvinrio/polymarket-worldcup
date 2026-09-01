@@ -1,0 +1,201 @@
+---
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+/**
+ * Props for the blog lightbox figure.
+ */
+interface Props {
+  /** Astro-processed image asset (imported directly in MDX). */
+  src: ImageMetadata;
+  /** Alt text for both the thumbnail and the enlarged view. */
+  alt: string;
+  /** Optional caption rendered under the thumbnail (plain text). */
+  caption?: string;
+}
+
+const { src, alt, caption } = Astro.props;
+---
+
+<figure class="not-prose my-8">
+  <button
+    type="button"
+    data-lightbox-trigger
+    aria-haspopup="dialog"
+    aria-label={`Open image: ${alt}`}
+    class="block w-full cursor-zoom-in overflow-hidden rounded-md border border-border transition-colors duration-200 hover:border-ink-faint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+  >
+    <Image
+      src={src}
+      alt={alt}
+      widths={[480, 960, 1440]}
+      sizes="(min-width: 768px) 672px, 100vw"
+      loading="lazy"
+      decoding="async"
+      class="block h-auto w-full"
+    />
+  </button>
+  {
+    caption && (
+      <figcaption class="mt-2 text-center text-xs text-ink-faint">
+        {caption}
+      </figcaption>
+    )
+  }
+
+  <!-- Lightbox: native <dialog> gives Escape-close + focus management; the
+       translucent backdrop is overlay chrome, constant across light/dark. -->
+  <dialog
+    data-lightbox
+    aria-label={alt}
+    class="m-0 h-full max-h-full w-full max-w-full border-0 bg-transparent p-0"
+  >
+    <div
+      class="flex h-full w-full flex-col items-center justify-center gap-4 p-4"
+    >
+      <img
+        src={src.src}
+        alt={alt}
+        class="max-h-[82vh] max-w-full rounded-md object-contain"
+      />
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          data-lightbox-copy
+          class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
+          Copy image
+        </button>
+        <a
+          href={src.src}
+          download
+          class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
+          Download image
+        </a>
+        <button
+          type="button"
+          data-lightbox-close
+          autofocus
+          aria-label="Close image view"
+          class="inline-flex size-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-lg leading-none text-white transition-colors duration-200 hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
+          ×
+        </button>
+      </div>
+    </div>
+  </dialog>
+</figure>
+
+<style>
+  /* Overlay chrome (not a palette token): translucent black in both modes. */
+  dialog[data-lightbox]::backdrop {
+    background: rgb(0 0 0 / 0.7);
+  }
+</style>
+
+<script>
+  /**
+   * Finds the lightbox dialog belonging to a trigger (trigger and dialog live
+   * inside the same <figure>).
+   *
+   * @param trigger - The thumbnail button that was clicked.
+   * @returns The associated dialog, or null when the markup is unexpected.
+   */
+  function dialogForTrigger(
+    trigger: HTMLButtonElement,
+  ): HTMLDialogElement | null {
+    return trigger.closest("figure")?.querySelector("dialog") ?? null;
+  }
+
+  /**
+   * Copies the lightbox image to the clipboard as an image blob. Falls back
+   * to a visible "Copy failed" state when the browser rejects the format
+   * (e.g. non-PNG in Chromium).
+   *
+   * @param dialog - The open lightbox dialog containing the full-size image.
+   * @param button - The button whose label reflects copy state.
+   */
+  async function copyLightboxImage(
+    dialog: HTMLDialogElement,
+    button: HTMLButtonElement,
+  ): Promise<void> {
+    const img = dialog.querySelector("img");
+    const idleLabel = "Copy image";
+    if (!img) {
+      return;
+    }
+    try {
+      const response = await fetch(img.currentSrc || img.src);
+      const blob = await response.blob();
+      await navigator.clipboard.write([
+        new ClipboardItem({ [blob.type]: blob }),
+      ]);
+      button.textContent = "Copied";
+    } catch {
+      button.textContent = "Copy failed";
+    }
+    window.setTimeout(() => {
+      button.textContent = idleLabel;
+    }, 1600);
+  }
+
+  /**
+   * Locks page scroll while a modal is open (native <dialog> does not).
+   *
+   * @param locked - Whether scrolling should be prevented.
+   */
+  function lockPageScroll(locked: boolean): void {
+    document.documentElement.style.overflow = locked ? "hidden" : "";
+  }
+
+  /**
+   * Wires every lightbox on the page (posts can embed several images).
+   */
+  function wireLightboxes(): void {
+    const triggers = document.querySelectorAll<HTMLButtonElement>(
+      "[data-lightbox-trigger]",
+    );
+    for (const trigger of triggers) {
+      trigger.addEventListener("click", () => {
+        const dialog = dialogForTrigger(trigger);
+        if (dialog && !dialog.open) {
+          dialog.showModal();
+          lockPageScroll(true);
+        }
+      });
+    }
+
+    const dialogs =
+      document.querySelectorAll<HTMLDialogElement>("[data-lightbox]");
+    for (const dialog of dialogs) {
+      // Restore scroll on any close path: Escape, close button, backdrop click.
+      dialog.addEventListener("close", () => {
+        lockPageScroll(false);
+      });
+
+      // Clicks that land on the dialog itself (outside the inner card) are
+      // backdrop clicks and dismiss the lightbox.
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) {
+          dialog.close();
+        }
+      });
+
+      dialog
+        .querySelector<HTMLButtonElement>("[data-lightbox-close]")
+        ?.addEventListener("click", () => {
+          dialog.close();
+        });
+
+      const copyButton = dialog.querySelector<HTMLButtonElement>(
+        "[data-lightbox-copy]",
+      );
+      copyButton?.addEventListener("click", () => {
+        void copyLightboxImage(dialog, copyButton);
+      });
+    }
+  }
+
+  wireLightboxes();
+</script>
