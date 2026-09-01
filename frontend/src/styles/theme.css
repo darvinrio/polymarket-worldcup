@@ -1,0 +1,85 @@
+/*
+ * Design tokens — the single source of truth for the palette.
+ * See DESIGN.md for the rules and reasoning behind each token.
+ *
+ * To adjust the palette: edit the :root (light) and .dark blocks below.
+ * Components consume tokens only through Tailwind utilities (bg-page,
+ * text-ink, text-accent, bg-chart-1, ...) mapped in the @theme block.
+ */
+
+@import "tailwindcss";
+
+/* Class-based dark mode: utilities like `dark:bg-...` key off <html class="dark">. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+
+  /* Neutrals (the chrome) */
+  --pm-page: #fafafa;
+  --pm-surface: #ffffff;
+  --pm-border: #e5e5e5;
+  --pm-ink: #171717;
+  --pm-ink-muted: #525252;
+  --pm-ink-faint: #a3a3a3;
+
+  /* Accent — brand only, never semantic danger */
+  --pm-accent: #de5e5f;
+  --pm-accent-hover: #c94f50;
+  --pm-accent-soft: rgba(222, 94, 95, 0.1);
+
+  /* Chart series — constant across modes; identity, not semantics */
+  --pm-chart-1: #ef476f;
+  --pm-chart-2: #ffd166;
+  --pm-chart-3: #06d6a0;
+  --pm-chart-4: #118ab2;
+
+  /* Chart chrome — swaps with mode */
+  --pm-chart-grid: #e5e5e5;
+  --pm-chart-axis: #737373;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --pm-page: #0a0a0a;
+  --pm-surface: #171717;
+  --pm-border: #262626;
+  --pm-ink: #fafafa;
+  --pm-ink-muted: #a3a3a3;
+  --pm-ink-faint: #737373;
+
+  --pm-accent: #e87a7b;
+  --pm-accent-hover: #f09192;
+  --pm-accent-soft: rgba(232, 122, 123, 0.16);
+
+  --pm-chart-grid: #262626;
+  --pm-chart-axis: #a3a3a3;
+}
+
+/*
+ * Map raw vars to Tailwind utilities. `inline` makes each utility carry the
+ * var() reference itself, so light/dark follows the .dark class automatically.
+ */
+@theme inline {
+  --font-display: "Merriweather", Georgia, serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-page: var(--pm-page);
+  --color-surface: var(--pm-surface);
+  --color-border: var(--pm-border);
+  --color-ink: var(--pm-ink);
+  --color-ink-muted: var(--pm-ink-muted);
+  --color-ink-faint: var(--pm-ink-faint);
+
+  --color-accent: var(--pm-accent);
+  --color-accent-hover: var(--pm-accent-hover);
+  --color-accent-soft: var(--pm-accent-soft);
+
+  --color-chart-1: var(--pm-chart-1);
+  --color-chart-2: var(--pm-chart-2);
+  --color-chart-3: var(--pm-chart-3);
+  --color-chart-4: var(--pm-chart-4);
+  --color-chart-grid: var(--pm-chart-grid);
+  --color-chart-axis: var(--pm-chart-axis);
+}
