@@ -1,4 +1,4 @@
-This is a Typescript, Astro v6, Tailwind v4 Project.
+This is a Typescript, Astro v7, Tailwind v4 Project.
 
 ## Requirements
 
@@ -22,6 +22,12 @@ Only use `bun` and `bunx`
 ### Code quality
 
 - Run `bun format` to format the code.
+
+## Backend API proxy
+
+- The dev server proxies `/api/*` to the Litestar backend at `http://localhost:8000`, stripping the `/api` prefix (configured under `vite.server.proxy` in `astro.config.mjs`). Example: `GET /api/daily_kpi` → `GET http://localhost:8000/daily_kpi`.
+- Always call the backend from client code with the `/api/...` prefix (e.g. `fetch("/api/daily_kpi")`). Never hit `http://localhost:8000` directly from the browser — the backend has no CORS configured.
+- The proxy is dev-only (`bun dev`). For production, route `/api/*` to the backend with a reverse proxy, or add CORS config to the backend.
 
 ## Documentation
 

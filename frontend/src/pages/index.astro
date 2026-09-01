@@ -1,4 +1,5 @@
 ---
+import KpiDashboard from "../components/KpiDashboard";
 import "../styles/global.css";
 ---
 
@@ -9,9 +10,11 @@ import "../styles/global.css";
     <link rel="icon" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
-    <title>Astro</title>
+    <title>Polymarket Explorer</title>
   </head>
-  <body>
-    <h1>Astro</h1>
+  <body class="min-h-screen bg-neutral-50 text-neutral-900 antialiased">
+    <main class="mx-auto max-w-7xl px-6 py-10">
+      <KpiDashboard client:load />
+    </main>
   </body>
 </html>

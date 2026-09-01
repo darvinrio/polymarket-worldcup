@@ -1,0 +1,118 @@
+import { useEffect, useState, type JSX } from "react";
+import { CHART_SECTIONS } from "../config/dashboard";
+import { fetchDailyKpi } from "../lib/api/dailyKpi";
+import { formatTooltipDate } from "../lib/format";
+import type { DailyKpi } from "../types/api/dailyKpi";
+import { ChartCard } from "./charts/ChartCard";
+import { TimeSeriesChart } from "./charts/TimeSeriesChart";
+
+/**
+ * Dashboard island: loads daily KPIs from /api/daily_kpi and renders the
+ * configured chart sections (CLOB only on the left, all markets on the
+ * right) with loading and error states.
+ *
+ * @returns The dashboard element.
+ */
+export function KpiDashboard(): JSX.Element {
+  const [rows, setRows] = useState<readonly DailyKpi[] | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+    fetchDailyKpi(controller.signal)
+      .then((data) => {
+        if (!cancelled) {
+          setRows(data);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setErrorMessage(
+            error instanceof Error
+              ? error.message
+              : "Failed to load daily KPIs.",
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, []);
+
+  if (errorMessage !== null) {
+    return (
+      <div className="rounded-xl border border-amber-300 bg-amber-50 p-6 text-sm text-amber-900">
+        <p className="font-semibold">Could not load daily KPIs</p>
+        <p className="mt-1">{errorMessage}</p>
+        <p className="mt-3 text-xs">
+          Make sure the backend is running:{" "}
+          <code className="rounded bg-amber-100 px-1 py-0.5">
+            uv run litestar --app main:app run --reload
+          </code>{" "}
+          from{" "}
+          <code className="rounded bg-amber-100 px-1 py-0.5">backend/</code>.
+        </p>
+      </div>
+    );
+  }
+
+  if (rows === null) {
+    return (
+      <p className="animate-pulse text-sm text-neutral-500">
+        Loading daily KPIs…
+      </p>
+    );
+  }
+
+  if (rows.length === 0) {
+    return (
+      <p className="text-sm text-neutral-500">
+        No daily KPI rows available yet.
+      </p>
+    );
+  }
+
+  const first = rows[0];
+  const last = rows[rows.length - 1];
+  const rangeLabel =
+    first && last
+      ? `${formatTooltipDate(new Date(`${first.metric_date}T00:00:00Z`))} – ${formatTooltipDate(
+          new Date(`${last.metric_date}T00:00:00Z`),
+        )}`
+      : "";
+
+  return (
+    <div className="flex flex-col gap-8">
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight text-neutral-900">
+          Polymarket daily KPIs
+        </h1>
+        <p className="mt-1 text-sm text-neutral-500">
+          {rows.length} days · {rangeLabel}
+        </p>
+      </header>
+      <div className="grid items-start gap-8 lg:grid-cols-2">
+        {CHART_SECTIONS.map((section) => (
+          <section key={section.id} className="flex flex-col gap-4">
+            <h2 className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+              {section.heading}
+            </h2>
+            {section.charts.map((chart) => (
+              <ChartCard
+                key={chart.id}
+                title={chart.title}
+                description={chart.description}
+              >
+                <TimeSeriesChart data={rows} series={chart.series} />
+              </ChartCard>
+            ))}
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default KpiDashboard;
