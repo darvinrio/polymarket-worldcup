@@ -190,15 +190,15 @@ function chartsForScope(scope: MarketScope): ChartDefinition[] {
 /** Dashboard layout: CLOB column on the left, all-markets column on the right. */
 export const CHART_SECTIONS: readonly ChartSection[] = [
   {
-    id: "clob",
-    scope: "clob",
-    heading: "CLOB only",
-    charts: chartsForScope("clob"),
-  },
-  {
     id: "all",
     scope: "all",
     heading: "All markets",
     charts: chartsForScope("all"),
+  },
+  {
+    id: "clob",
+    scope: "clob",
+    heading: "CLOB only",
+    charts: chartsForScope("clob"),
   },
 ];
