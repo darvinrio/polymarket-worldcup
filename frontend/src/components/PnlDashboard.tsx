@@ -1,4 +1,4 @@
-import { useEffect, useState, type JSX } from "react";
+import { useCallback, useEffect, useState, type JSX } from "react";
 import {
   fetchUserPnlBuckets,
   fetchUserPnlPie,
@@ -12,6 +12,7 @@ import type {
 import { ChartCard } from "./charts/ChartCard";
 import { BucketHistogramChart } from "./charts/BucketHistogramChart";
 import { PieChart, pieSliceColor } from "./charts/PieChart";
+import { TraderDrillPanel } from "./TraderDrillPanel";
 import { TraderRankingTable } from "./TraderRankingTable";
 
 /** All PnL payloads the island loads in parallel. */
@@ -27,13 +28,25 @@ interface PnlData {
 /**
  * PnL island: loads buckets, pie bands, and the trader ranking from the
  * backend in parallel and renders the distribution chart, pie, and top /
- * bottom ranking tables with loading, error, and empty states.
+ * bottom ranking tables with loading, error, and empty states. Clicking a
+ * ranking row opens the drill-in panel below the rankings.
  *
  * @returns The trader PnL page element.
  */
 export function PnlDashboard(): JSX.Element {
   const [data, setData] = useState<PnlData | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [selectedTrader, setSelectedTrader] = useState<string | null>(null);
+
+  /**
+   * Clears the drill-in selection, closing the detail panel (close button
+   * and Escape route here). Stable identity so panel effects don't resubscribe.
+   *
+   * @returns Nothing; clears the selection as a side effect.
+   */
+  const handleCloseDrill = useCallback((): void => {
+    setSelectedTrader(null);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -150,16 +163,23 @@ export function PnlDashboard(): JSX.Element {
           </h2>
           <TraderRankingTable
             title="Top 10 wallets"
-            description="Best post-fee PnL first"
+            description="Best post-fee PnL first · click a row to drill in"
             traders={ranking.top}
+            selectedTrader={selectedTrader}
+            onSelectTrader={setSelectedTrader}
           />
           <TraderRankingTable
             title="Bottom 10 wallets"
-            description="Worst post-fee PnL first"
+            description="Worst post-fee PnL first · click a row to drill in"
             traders={ranking.bottom}
+            selectedTrader={selectedTrader}
+            onSelectTrader={setSelectedTrader}
           />
         </section>
       </div>
+      {selectedTrader !== null ? (
+        <TraderDrillPanel trader={selectedTrader} onClose={handleCloseDrill} />
+      ) : null}
     </div>
   );
 }

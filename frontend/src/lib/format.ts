@@ -148,3 +148,56 @@ export function formatPercent(value: number): string {
   }
   return `${percentFormatter.format(value)}%`;
 }
+
+/**
+ * Formats a USD amount without an explicit plus sign, e.g. `$1,204` /
+ * `$-412` / `$0` — used for magnitude columns (invested, payout, fee).
+ *
+ * @param value - USD amount to format.
+ * @returns Currency string; negatives keep their minus sign.
+ */
+export function formatUsd(value: number): string {
+  if (!Number.isFinite(value)) {
+    return "–";
+  }
+  return `$${signedUsdFormatter.format(value)}`;
+}
+
+/**
+ * Truncates a long identifier to `headChars` … `tailChars` for table cells,
+ * e.g. `1099271…4231` for a CLOB token id. Values no longer than
+ * `headChars + tailChars + 1` render unchanged so short ids stay intact.
+ *
+ * @param value - String to shorten (token id, position key).
+ * @param headChars - Characters kept from the start.
+ * @param tailChars - Characters kept from the end.
+ * @returns Truncated middle-ellipsis label, or the input as-is.
+ */
+export function truncateMiddle(
+  value: string,
+  headChars: number,
+  tailChars: number,
+): string {
+  if (value.length <= headChars + tailChars + 1) {
+    return value;
+  }
+  return `${value.slice(0, headChars)}…${value.slice(-tailChars)}`;
+}
+
+/**
+ * Picks the semantic text color for a post-fee PnL cell: green for gains,
+ * red for losses, plain ink for zero (DESIGN.md §2.3 — semantic colors are
+ * reserved for flagging, so they appear in post-fee PnL cells only).
+ *
+ * @param value - Post-fee PnL amount in USD.
+ * @returns The Tailwind text color class for the cell.
+ */
+export function pnlPostFeeColor(value: number): string {
+  if (value > 0) {
+    return "text-green-600";
+  }
+  if (value < 0) {
+    return "text-red-600";
+  }
+  return "text-ink";
+}

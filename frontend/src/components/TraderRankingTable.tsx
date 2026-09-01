@@ -1,5 +1,9 @@
 import type { KeyboardEvent, JSX } from "react";
-import { formatSignedUsd, formatWalletAddress } from "../lib/format";
+import {
+  formatSignedUsd,
+  formatWalletAddress,
+  pnlPostFeeColor,
+} from "../lib/format";
 import type { UserPnlRow } from "../types/api/userPnl";
 
 /** Props for the TraderRankingTable card. */
@@ -14,24 +18,6 @@ export interface TraderRankingTableProps {
   selectedTrader?: string | null;
   /** Called with the full wallet address when a row is activated. */
   onSelectTrader?: (trader: string) => void;
-}
-
-/**
- * Picks the semantic text color for a post-fee PnL cell: green for gains,
- * red for losses, plain ink for zero (DESIGN.md §2.3 — semantic colors are
- * reserved for flagging, so they appear in this cell only).
- *
- * @param value - Post-fee PnL amount in USD.
- * @returns The Tailwind text color class for the cell.
- */
-function pnlPostFeeColor(value: number): string {
-  if (value > 0) {
-    return "text-green-600";
-  }
-  if (value < 0) {
-    return "text-red-600";
-  }
-  return "text-ink";
 }
 
 /**
