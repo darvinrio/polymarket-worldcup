@@ -15,7 +15,7 @@ const INNER_RADIUS_RATIO = 0.62;
 export interface PieChartProps {
   /** Pie bands; slices are sized by `trader_count` in payload order. */
   data: readonly UserPnlPie[];
-  /** Chart height in px (defaults to 260). */
+  /** Fixed chart height in px; omit to fill the parent container's height. */
   height?: number;
 }
 
@@ -74,12 +74,13 @@ function tooltipHtml(band: UserPnlPie, color: string): string {
  * palette (see {@link pieSliceColor}); the donut center shows the total
  * trader count. Zero-count bands render no slice but keep their palette
  * slot so legends stay aligned. React owns the container and lifecycle;
- * d3 owns the SVG and the tooltip.
+ * d3 owns the SVG and the tooltip. Without an explicit `height` the chart
+ * fills its parent so stretched card layouts keep the donut centered.
  *
- * @param props - Pie bands and optional chart height.
+ * @param props - Pie bands and optional fixed chart height.
  * @returns The responsive chart element.
  */
-export function PieChart({ data, height = 260 }: PieChartProps): JSX.Element {
+export function PieChart({ data, height }: PieChartProps): JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
   const size = useChartSize(containerRef);
 
@@ -210,8 +211,10 @@ export function PieChart({ data, height = 260 }: PieChartProps): JSX.Element {
       ref={containerRef}
       role="img"
       aria-label="Donut chart of trader counts per post-fee PnL band"
-      className="relative w-full"
-      style={{ height }}
+      className={
+        height === undefined ? "relative h-full w-full" : "relative w-full"
+      }
+      style={height === undefined ? undefined : { height }}
     />
   );
 }

@@ -18,13 +18,17 @@ export interface ChartCardProps {
   legend?: readonly ChartLegendItem[];
   /** Chart content, expected to be a TimeSeriesChart. */
   children: ReactNode;
+  /** Extra classes for the card, e.g. `h-full` to fill a grid cell. */
+  className?: string;
 }
 
 /**
  * Renders a titled card shell around a chart, keeping a consistent
- * dashboard look and separating chrome from chart code.
+ * dashboard look and separating chrome from chart code. The chart area
+ * grows to absorb any extra card height so side-by-side cards can be
+ * stretched to equal height by the caller.
  *
- * @param props - Title, optional description, optional legend, and chart children.
+ * @param props - Title, optional description, optional legend, chart children, and optional card classes.
  * @returns The chart card element.
  */
 export function ChartCard({
@@ -32,9 +36,12 @@ export function ChartCard({
   description,
   legend,
   children,
+  className = "",
 }: ChartCardProps): JSX.Element {
   return (
-    <figure className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm">
+    <figure
+      className={`flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm ${className}`}
+    >
       <figcaption className="flex flex-col gap-1">
         <span className="text-sm font-semibold text-ink">{title}</span>
         {description ? (
@@ -58,7 +65,7 @@ export function ChartCard({
           </ul>
         ) : null}
       </figcaption>
-      <div>{children}</div>
+      <div className="grow">{children}</div>
     </figure>
   );
 }

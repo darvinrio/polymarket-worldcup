@@ -135,9 +135,10 @@ export function PnlDashboard(): JSX.Element {
         <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
           Distribution
         </h2>
-        <div className="grid items-start gap-8 lg:grid-cols-3">
+        <div className="grid gap-8 lg:grid-cols-3">
           <div className="min-w-0 lg:col-span-2">
             <ChartCard
+              className="h-full"
               title="PnL distribution"
               description="Traders per post-fee PnL bucket (bars, left axis) vs cumulative share (step line, right axis)"
               legend={[
@@ -149,6 +150,7 @@ export function PnlDashboard(): JSX.Element {
             </ChartCard>
           </div>
           <ChartCard
+            className="h-full"
             title="Trader PnL bands"
             description="Traders per coarse gain/loss band"
             legend={pie.map((band, index) => ({
