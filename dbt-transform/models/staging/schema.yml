@@ -35,10 +35,50 @@ models:
 
   - name: stg_wc_markets
     description: >
-      World Cup markets staged for analytics. Ephemeral: inlined into
-      downstream models and never materialized to the warehouse.
+      World Cup markets staged for analytics, one row per token. Materialized as
+      a table carrying the full raw column set (14 columns) so market context
+      flows into downstream analytics.
     columns:
       - name: token_id
         description: Polymarket token id (market outcome asset). Unique per market row.
+        data_tests:
+          - unique
+          - not_null
+      - name: question
+        description: Market question text.
+        data_tests:
+          - not_null
+      - name: event_market_name
+        description: Event market display name.
+      - name: event_market_id
+        description: Event market id; null where unavailable.
+      - name: condition_id
+        description: Polymarket condition id for the market.
+        data_tests:
+          - not_null
+      - name: tags
+        description: JSON-encoded tag list for the market.
+        data_tests:
+          - not_null
+      - name: neg_risk
+        description: Whether the market is neg-risk.
+        data_tests:
+          - not_null
+      - name: market_start_time
+        description: Market open timestamp (UTC); null where unavailable.
+      - name: market_end_time
+        description: Market close timestamp (UTC); null where unavailable.
+      - name: resolved_on_timestamp
+        description: Resolution timestamp (UTC); null where unavailable.
+      - name: orders_end_time
+        description: Orders end timestamp (UTC); null where unavailable.
+      - name: final_outcome
+        description: Market final outcome, lowercase text (yes/no).
+        data_tests:
+          - not_null
+      - name: token_outcome
+        description: Outcome of this token, lowercase text (yes/no).
+        data_tests:
+          - not_null
       - name: settlement_value
         description: USD value of a resolved token, 1.0 for YES on resolved markets.
