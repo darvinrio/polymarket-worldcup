@@ -191,19 +191,21 @@ export function truncateMiddle(
 }
 
 /**
- * Picks the semantic text color for a post-fee PnL cell: green for gains,
- * red for losses, plain ink for zero (DESIGN.md §2.3 — semantic colors are
- * reserved for flagging, so they appear in post-fee PnL cells only).
+ * Picks the semantic text color for a post-fee PnL cell: the chart palette's
+ * green (`chart-2`) for gains, its red (`chart-1`) for losses, plain ink for
+ * zero (DESIGN.md §2.3 — semantic colors are reserved for flagging, so they
+ * appear in post-fee PnL cells only). Reusing the chart tokens keeps the
+ * numbers visually consistent with the PnL charts.
  *
  * @param value - Post-fee PnL amount in USD.
  * @returns The Tailwind text color class for the cell.
  */
 export function pnlPostFeeColor(value: number): string {
   if (value > 0) {
-    return "text-green-600";
+    return "text-chart-2";
   }
   if (value < 0) {
-    return "text-red-600";
+    return "text-chart-1";
   }
   return "text-ink";
 }
