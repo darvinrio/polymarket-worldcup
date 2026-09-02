@@ -131,21 +131,23 @@ export function PnlDashboard(): JSX.Element {
           positions
         </p>
       </header>
-      <div className="grid items-start gap-8 lg:grid-cols-2">
-        <section className="flex flex-col gap-4">
-          <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
-            Distribution
-          </h2>
-          <ChartCard
-            title="PnL distribution"
-            description="Traders per post-fee PnL bucket (bars, left axis) vs cumulative share (step line, right axis)"
-            legend={[
-              { label: "Traders", color: "var(--pm-chart-1)" },
-              { label: "Cumulative %", color: "var(--pm-chart-2)" },
-            ]}
-          >
-            <BucketHistogramChart data={buckets} />
-          </ChartCard>
+      <section className="flex flex-col gap-4">
+        <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+          Distribution
+        </h2>
+        <div className="grid items-start gap-8 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <ChartCard
+              title="PnL distribution"
+              description="Traders per post-fee PnL bucket (bars, left axis) vs cumulative share (step line, right axis)"
+              legend={[
+                { label: "Traders", color: "var(--pm-chart-1)" },
+                { label: "Cumulative %", color: "var(--pm-chart-2)" },
+              ]}
+            >
+              <BucketHistogramChart data={buckets} />
+            </ChartCard>
+          </div>
           <ChartCard
             title="Trader PnL bands"
             description="Traders per coarse gain/loss band"
@@ -156,11 +158,13 @@ export function PnlDashboard(): JSX.Element {
           >
             <PieChart data={pie} />
           </ChartCard>
-        </section>
-        <section className="flex flex-col gap-4">
-          <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
-            Rankings
-          </h2>
+        </div>
+      </section>
+      <section className="flex flex-col gap-4">
+        <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+          Rankings
+        </h2>
+        <div className="grid items-start gap-8 lg:grid-cols-2">
           <TraderRankingTable
             title="Top 10 wallets"
             description="Best post-fee PnL first · click a row to drill in"
@@ -175,8 +179,8 @@ export function PnlDashboard(): JSX.Element {
             selectedTrader={selectedTrader}
             onSelectTrader={setSelectedTrader}
           />
-        </section>
-      </div>
+        </div>
+      </section>
       {selectedTrader !== null ? (
         <TraderDrillPanel trader={selectedTrader} onClose={handleCloseDrill} />
       ) : null}

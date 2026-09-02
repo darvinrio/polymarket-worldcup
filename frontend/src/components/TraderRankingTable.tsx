@@ -120,7 +120,7 @@ export function TraderRankingTable({
                   >
                     <td className="px-2 py-2 text-ink-faint">{index + 1}</td>
                     <td
-                      className="px-2 py-2 font-medium text-ink"
+                      className="px-2 py-2 font-medium whitespace-nowrap text-ink"
                       title={row.trader}
                     >
                       {formatWalletAddress(row.trader)}

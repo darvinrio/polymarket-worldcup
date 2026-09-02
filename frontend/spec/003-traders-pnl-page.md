@@ -45,14 +45,19 @@ Context:
 | 1   | Shared chart components + format helpers: `BucketHistogramChart.tsx` (histogram + CDF overlay), `PieChart.tsx` (donut), `formatWalletAddress`, `formatSignedUsd`, `formatSignedUsdCompact` in `src/lib/format.ts`. Rendered standalone against static fixture data to review the visual language before wiring data.                                                                      | `0c2d272` |
 | 2   | Ranking table component: `src/components/TraderRankingTable.tsx` — rank, truncated wallet (`title` = full address), PnL, PnL post-fee, position count; clickable rows routed through `onSelectTrader`; tabular numerals, `border-border` hairlines. Rendered standalone with fixture rows for review.                                                                                     | `60187f5` |
 | 3   | Page + island: `src/pages/pnl.astro` shell and `src/components/PnlDashboard.tsx` — parallel fetch of buckets / pie / ranking with an `AbortController`, same amber error box + loading/empty states as `KpiDashboard`; layout: distribution+pie in a left column, ranking cards stacked on the right; add "Dashboard" and "PnL" links to the `BaseLayout.astro` header. Full page review. | `bb37a6a` |
-| 4   | Drill-in panel: click a ranking row → `fetchUserTotalPnl` + `fetchUserPositionsPnl`; panel shows aggregate stats (PnL, post-fee PnL, position count) + per-position table (`position_key`, truncated `token_id`, invested, realized, resolution payout, fee, PnL post-fee); loading, 404 empty state ("no resolved positions"), and close button. Page re-review including drill-in.      |           |
+| 4   | Drill-in panel: click a ranking row → `fetchUserTotalPnl` + `fetchUserPositionsPnl`; panel shows aggregate stats (PnL, post-fee PnL, position count) + per-position table (`position_key`, truncated `token_id`, invested, realized, resolution payout, fee, PnL post-fee); loading, 404 empty state ("no resolved positions"), and close button. Page re-review including drill-in.      | `703ebc7` |
 | 5   | Verification pass: `bunx astro check`, `bun format`, `bun run build`, visual pass light/dark + mobile, hover tooltips, drill-in with the live backend (`bun dev` + `uv run litestar --app main:app run --reload`).                                                                                                                                                                        |           |
+| 6   | Layout rework per review: distribution section moves to the top as a full-width row (histogram + CDF spanning ~2/3 left, pie ~1/3 right); rankings section moves below with the two tables side by side (Top 10 left, Bottom 10 right); drill panel stays last. Wallet cell gets `whitespace-nowrap` so truncated addresses never wrap. Page re-review.                                   |           |
 
 Execution is section by section; after each section the human reviews and commits
 before the next section starts.
 
 ## Key decisions
 
+- **Page layout (rev 2, human review).** Vertical order: header → **Distribution** row
+  (histogram + CDF card spanning 2 of 3 grid columns on the left, pie card in the right third) →
+  **Rankings** row (Top 10 card left, Bottom 10 card right, half width each) → drill-in panel.
+  Mobile stacks everything single-column in the same order.
 - **Distribution chart (histogram + CDF on one chart).** d3 numeric SVG. Bars centered on each
   bucket's `pnl_post_fee_signed_log10` x-position (signed log10 scale of the currency axis — see
   Key constants), height = `trader_count`; the x axis shows **currency positions**, not log values.
@@ -149,4 +154,6 @@ No new API-client code, no new types, no `theme.css` changes.
 - [ ] Tooltips (histogram, pie) show band, count, %, and sum; no tooltip on empty areas
 - [ ] Navigation: header "Dashboard" → `/dashboard`, "PnL" → `/pnl`, "Blog" → `/blog`
 - [ ] Visual pass light/dark: charts, tables, and drill panel follow tokens; accent budget respected
+- [ ] Layout rev 2: distribution row on top (histogram left ~2/3, pie right ~1/3), Top/Bottom tables side by side below, drill panel last
+- [ ] Wallet addresses never wrap to a second line in ranking tables
 - [ ] Mobile pass: tables scroll horizontally, drill panel and center-label fit the viewport
