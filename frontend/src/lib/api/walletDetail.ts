@@ -1,7 +1,21 @@
-import type {
-  WalletDetailPayload,
-  WalletPosition,
-  WalletSummary,
+import {
+  CONDITION_ID,
+  FINAL_OUTCOME,
+  FINAL_SHARES,
+  PNL,
+  PNL_POST_FEE,
+  POSITION_KEY,
+  QUESTION,
+  SETTLEMENT_VALUE,
+  TOKEN_ID,
+  TOKEN_OUTCOME,
+  USD_FEE,
+  USD_INVESTED,
+  USD_ON_RESOLUTION,
+  USD_REALIZED,
+  type WalletDetailPayload,
+  type WalletPosition,
+  type WalletSummary,
 } from "../../types/api/walletDetail";
 import {
   fetchJsonOrNull,
@@ -54,20 +68,23 @@ function parseWalletPosition(value: unknown, label: string): WalletPosition {
     throw new Error(`${label}: expected a 14-value tuple`);
   }
   return [
-    parseString(value[0], `${label}[0]`),
-    parseString(value[1], `${label}[1]`),
-    parseFiniteNumber(value[2], `${label}[2]`),
-    parseFiniteNumber(value[3], `${label}[3]`),
-    parseFiniteNumber(value[4], `${label}[4]`),
-    parseFiniteNumber(value[5], `${label}[5]`),
-    parseFiniteNumber(value[6], `${label}[6]`),
-    parseFiniteNumber(value[7], `${label}[7]`),
-    parseFiniteNumber(value[8], `${label}[8]`),
-    parseFiniteNumber(value[9], `${label}[9]`),
-    parseString(value[10], `${label}[10]`),
-    parseString(value[11], `${label}[11]`),
-    parseString(value[12], `${label}[12]`),
-    parseString(value[13], `${label}[13]`),
+    parseString(value[POSITION_KEY], `${label}[${POSITION_KEY}]`),
+    parseString(value[TOKEN_ID], `${label}[${TOKEN_ID}]`),
+    parseFiniteNumber(value[SETTLEMENT_VALUE], `${label}[${SETTLEMENT_VALUE}]`),
+    parseFiniteNumber(value[FINAL_SHARES], `${label}[${FINAL_SHARES}]`),
+    parseFiniteNumber(value[USD_FEE], `${label}[${USD_FEE}]`),
+    parseFiniteNumber(
+      value[USD_ON_RESOLUTION],
+      `${label}[${USD_ON_RESOLUTION}]`,
+    ),
+    parseFiniteNumber(value[USD_INVESTED], `${label}[${USD_INVESTED}]`),
+    parseFiniteNumber(value[USD_REALIZED], `${label}[${USD_REALIZED}]`),
+    parseFiniteNumber(value[PNL], `${label}[${PNL}]`),
+    parseFiniteNumber(value[PNL_POST_FEE], `${label}[${PNL_POST_FEE}]`),
+    parseString(value[QUESTION], `${label}[${QUESTION}]`),
+    parseString(value[CONDITION_ID], `${label}[${CONDITION_ID}]`),
+    parseString(value[TOKEN_OUTCOME], `${label}[${TOKEN_OUTCOME}]`),
+    parseString(value[FINAL_OUTCOME], `${label}[${FINAL_OUTCOME}]`),
   ];
 }
 
