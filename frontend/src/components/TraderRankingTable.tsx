@@ -55,7 +55,7 @@ export function TraderRankingTable({
   };
 
   return (
-    <figure className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm">
+    <figure className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm">
       <figcaption className="flex flex-col gap-1">
         <span className="text-sm font-semibold text-ink">{title}</span>
         {description ? (

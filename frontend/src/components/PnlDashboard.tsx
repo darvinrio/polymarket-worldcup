@@ -136,7 +136,7 @@ export function PnlDashboard(): JSX.Element {
           Distribution
         </h2>
         <div className="grid items-start gap-8 lg:grid-cols-3">
-          <div className="lg:col-span-2">
+          <div className="min-w-0 lg:col-span-2">
             <ChartCard
               title="PnL distribution"
               description="Traders per post-fee PnL bucket (bars, left axis) vs cumulative share (step line, right axis)"

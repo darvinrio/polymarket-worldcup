@@ -48,6 +48,7 @@ Context:
 | 4   | Drill-in panel: click a ranking row → `fetchUserTotalPnl` + `fetchUserPositionsPnl`; panel shows aggregate stats (PnL, post-fee PnL, position count) + per-position table (`position_key`, truncated `token_id`, invested, realized, resolution payout, fee, PnL post-fee); loading, 404 empty state ("no resolved positions"), and close button. Page re-review including drill-in.      | `703ebc7` |
 | 5   | Verification pass: `bunx astro check`, `bun format`, `bun run build`, visual pass light/dark + mobile, hover tooltips, drill-in with the live backend (`bun dev` + `uv run litestar --app main:app run --reload`).                                                                                                                                                                        |           |
 | 6   | Layout rework per review: distribution section moves to the top as a full-width row (histogram + CDF spanning ~2/3 left, pie ~1/3 right); rankings section moves below with the two tables side by side (Top 10 left, Bottom 10 right); drill panel stays last. Wallet cell gets `whitespace-nowrap` so truncated addresses never wrap. Page re-review.                                   |           |
+| 7   | Overflow fix per review: grid/flex items were shrinking-locked at intrinsic content width (grid items default to `min-width: auto`), so ranking cards overflowed the viewport at mobile widths and chart cards stayed pinned at their last-rendered SVG width after a desktop→mobile resize. Add `min-w-0` to every grid item (`ChartCard` figure, `TraderRankingTable` figure, `PnlDashboard` col-span wrapper, `KpiDashboard` section wrappers) so the inner `overflow-x-auto` wrappers scroll instead. Verify: load `/pnl` at desktop, resize to 375 px — no horizontal page scroll; cards match container width; tables scroll inside cards. Page re-review mobile + desktop. |           |
 
 Execution is section by section; after each section the human reviews and commits
 before the next section starts.
@@ -97,6 +98,12 @@ before the next section starts.
   `surface`/`border`/`rounded-xl`, header micro-labels uppercase tracked (`ink-muted`).
 - **No new nav page in the blog collection** and no new palette tokens; nothing in `theme.css`
   changes.
+- **Card sizing (rev 3, human review).** Every direct child of a `grid` row gets `min-w-0`:
+  grid items default to `min-width: auto`, which lets intrinsic content (unbreakable table cells,
+  the d3 SVG's pixel `width` attribute) lock the track wider than the container — ranking cards
+  then overflow narrow viewports and chart cards keep a stale fixed width after resize. With
+  `min-w-0` the inner `overflow-x-auto` wrappers own the overflow and the charts re-measure via
+  `useChartSize`.
 
 ## Key constants
 
@@ -157,3 +164,4 @@ No new API-client code, no new types, no `theme.css` changes.
 - [ ] Layout rev 2: distribution row on top (histogram left ~2/3, pie right ~1/3), Top/Bottom tables side by side below, drill panel last
 - [ ] Wallet addresses never wrap to a second line in ranking tables
 - [ ] Mobile pass: tables scroll horizontally, drill panel and center-label fit the viewport
+- [ ] No horizontal page scroll at 375 px (including after loading at desktop width and resizing down); ranking/chart cards never exceed the container width
