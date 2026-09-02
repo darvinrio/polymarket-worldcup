@@ -59,20 +59,20 @@ def get_wallet_detail(db: duckdb.DuckDBPyConnection, wallet: str) -> WalletDetai
     rows = db.execute(WALLET_POSITIONS_PNL_QUERY, [wallet.lower()]).fetchall()
     positions = [
         (
-            row[0],
-            row[1],
-            float(row[2]),
-            float(row[3]),
-            float(row[4]),
-            float(row[5]),
-            float(row[6]),
-            float(row[7]),
-            float(row[8]),
-            float(row[9]),
-            row[10],
-            row[11],
-            row[12],
-            row[13],
+            row[0],  # position_key
+            row[1],  # token_id
+            float(row[2]),  # settlement_value
+            float(row[3]),  # final_shares
+            float(row[4]),  # usd_fee
+            float(row[5]),  # usd_on_resolution
+            float(row[6]),  # usd_invested
+            float(row[7]),  # usd_realized
+            float(row[8]),  # pnl
+            float(row[9]),  # pnl_post_fee
+            row[10],  # question
+            row[11],  # condition_id
+            row[12],  # token_outcome
+            row[13],  # final_outcome
         )
         for row in rows
     ]
