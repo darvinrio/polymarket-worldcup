@@ -1,6 +1,6 @@
 import type { KeyboardEvent, JSX } from "react";
 import {
-  formatSignedUsd,
+  formatSignedUsdCompact,
   formatWalletAddress,
   pnlPostFeeColor,
 } from "../lib/format";
@@ -126,12 +126,12 @@ export function TraderRankingTable({
                       {formatWalletAddress(row.trader)}
                     </td>
                     <td className="px-2 py-2 text-right text-ink-muted">
-                      {formatSignedUsd(row.pnl)}
+                      {formatSignedUsdCompact(row.pnl)}
                     </td>
                     <td
                       className={`px-2 py-2 text-right font-semibold ${pnlPostFeeColor(row.pnl_post_fee)}`}
                     >
-                      {formatSignedUsd(row.pnl_post_fee)}
+                      {formatSignedUsdCompact(row.pnl_post_fee)}
                     </td>
                     <td className="px-2 py-2 text-right text-ink">
                       {row.position_count}

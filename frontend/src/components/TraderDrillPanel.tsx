@@ -1,7 +1,6 @@
 import { useEffect, useState, type JSX } from "react";
 import { fetchUserPositionsPnl, fetchUserTotalPnl } from "../lib/api/userPnl";
 import {
-  formatSignedUsd,
   formatSignedUsdCompact,
   formatUsd,
   formatWalletAddress,
@@ -188,7 +187,7 @@ export function TraderDrillPanel({
         <td
           className={`px-2 py-2 text-right font-semibold ${pnlPostFeeColor(row.pnl_post_fee)}`}
         >
-          {formatSignedUsd(row.pnl_post_fee)}
+          {formatSignedUsdCompact(row.pnl_post_fee)}
         </td>
       ),
     },

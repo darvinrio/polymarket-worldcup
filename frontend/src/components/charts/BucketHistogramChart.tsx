@@ -12,7 +12,11 @@ import {
   tickStep,
   type NumberValue,
 } from "d3";
-import { formatPercent, formatSignedUsdCompact } from "../../lib/format";
+import {
+  formatCompactNumber,
+  formatPercent,
+  formatSignedUsdCompact,
+} from "../../lib/format";
 import type { UserPnlBucket } from "../../types/api/userPnl";
 import { useChartSize } from "./useChartSize";
 
@@ -51,7 +55,7 @@ interface Margins {
 
 /**
  * Formats a signed log10 bucket position as a currency label for x-axis
- * ticks, e.g. -3 → "$-1k", 0 → "$0", 2 → "$100".
+ * ticks, e.g. -3 → "$-1K", 0 → "$0", 2 → "$100", 6 → "$1M", 9 → "$1B".
  *
  * @param position - Signed log10 value of the bucket.
  * @returns Currency label for the axis tick.
@@ -60,9 +64,8 @@ function formatPositionTick(position: number): string {
   if (position === 0) {
     return "$0";
   }
-  const magnitude = 10 ** Math.abs(position);
-  const suffix = magnitude >= 1000 ? `${magnitude / 1000}k` : `${magnitude}`;
-  return `$${position < 0 ? "-" : ""}${suffix}`;
+  const sign = position < 0 ? "-" : "";
+  return `$${sign}${formatCompactNumber(10 ** Math.abs(position))}`;
 }
 
 /**

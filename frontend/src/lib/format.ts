@@ -30,6 +30,12 @@ const signedUsdFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 2,
 });
 
+/** Compact USD formatter with 2 decimals for signed amounts, e.g. "30.23M". */
+const signedCompactFormatter = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 2,
+});
+
 /** Percent formatter with exactly one decimal, e.g. "42.0". */
 const percentFormatter = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 1,
@@ -118,9 +124,9 @@ export function formatSignedUsd(value: number): string {
 }
 
 /**
- * Formats a signed USD amount for axis ticks and compact stat rows:
- * compact K/M/B suffix above the thousands mark, plain dollars below,
- * e.g. `$+1.2K` / `$-412`.
+ * Formats a signed USD amount for tables, axis ticks, and compact stat
+ * rows: compact K/M/B suffix (2 decimals) above the thousands mark, plain
+ * dollars below, e.g. `$+30.23M` / `$-1.2K` / `$+412`.
  *
  * @param value - USD amount to format.
  * @returns Compact signed currency string.
@@ -133,7 +139,7 @@ export function formatSignedUsdCompact(value: number): string {
     return formatSignedUsd(value);
   }
   const sign = value > 0 ? "+" : "-";
-  return `$${sign}${compactFormatter.format(Math.abs(value))}`;
+  return `$${sign}${signedCompactFormatter.format(Math.abs(value))}`;
 }
 
 /**
