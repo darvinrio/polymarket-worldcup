@@ -1,0 +1,79 @@
+"""Wallet page endpoint: aggregate and per-position PnL for a single trader."""
+
+import duckdb
+from litestar import get
+from litestar.exceptions import NotFoundException
+
+from schemas import UserPnlRow, WalletDetail
+
+WALLET_USER_QUERY = """
+SELECT
+    trader,
+    CAST(pnl AS DOUBLE) AS pnl,
+    CAST(pnl_post_fee AS DOUBLE) AS pnl_post_fee,
+    position_count
+FROM int_user_pnl
+WHERE trader = ?
+"""
+
+WALLET_POSITIONS_PNL_QUERY = """
+SELECT
+    p.position_key,
+    p.token_id,
+    CAST(p.settlement_value AS DOUBLE) AS settlement_value,
+    CAST(p.final_shares AS DOUBLE) AS final_shares,
+    CAST(p.usd_fee AS DOUBLE) AS usd_fee,
+    CAST(p.usd_on_resolution AS DOUBLE) AS usd_on_resolution,
+    CAST(p.usd_invested AS DOUBLE) AS usd_invested,
+    CAST(p.usd_realized AS DOUBLE) AS usd_realized,
+    CAST(p.pnl AS DOUBLE) AS pnl,
+    CAST(p.pnl_post_fee AS DOUBLE) AS pnl_post_fee,
+    m.question,
+    m.condition_id,
+    m.token_outcome,
+    m.final_outcome
+FROM int_positions_pnl p
+LEFT JOIN stg_wc_markets m USING (token_id)
+WHERE p.trader = ?
+ORDER BY p.pnl_post_fee DESC
+"""
+
+
+@get("/wallet/{wallet:str}", sync_to_thread=False)
+def get_wallet_detail(db: duckdb.DuckDBPyConnection, wallet: str) -> WalletDetail:
+    """Return the aggregate PnL and per-position breakdowns for a trader.
+
+    Args:
+        db: Read-only DuckDB connection from the app lifespan.
+        wallet: Wallet address (hex) of the trader to look up.
+
+    Returns:
+        The trader's aggregate PnL plus one 14-value tuple per position.
+
+    Raises:
+        NotFoundException: If the trader has no resolved positions.
+    """
+    user = db.execute(WALLET_USER_QUERY, [wallet.lower()]).fetchone()
+    if user is None:
+        raise NotFoundException(detail=f"no PnL found for trader {wallet}")
+    rows = db.execute(WALLET_POSITIONS_PNL_QUERY, [wallet.lower()]).fetchall()
+    positions = [
+        (
+            row[0],
+            row[1],
+            float(row[2]),
+            float(row[3]),
+            float(row[4]),
+            float(row[5]),
+            float(row[6]),
+            float(row[7]),
+            float(row[8]),
+            float(row[9]),
+            row[10],
+            row[11],
+            row[12],
+            row[13],
+        )
+        for row in rows
+    ]
+    return WalletDetail(user=UserPnlRow(*user), positions=positions)

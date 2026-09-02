@@ -61,16 +61,25 @@ class UserPnlPie(Struct):
     pnl_post_fee_sum: float
 
 
-class UserPositionPnl(Struct):
-    """PnL breakdown of a single resolved position."""
+class WalletDetail(Struct):
+    """Combined aggregate and per-position PnL payload for the wallet page."""
 
-    position_key: str
-    token_id: str
-    settlement_value: float
-    final_shares: float
-    usd_fee: float
-    usd_on_resolution: float
-    usd_invested: float
-    usd_realized: float
-    pnl: float
-    pnl_post_fee: float
+    user: UserPnlRow
+    positions: list[
+        tuple[
+            str,  # position_key
+            str,  # token_id
+            float,  # settlement_value
+            float,  # final_shares
+            float,  # usd_fee
+            float,  # usd_on_resolution
+            float,  # usd_invested
+            float,  # usd_realized
+            float,  # pnl
+            float,  # pnl_post_fee
+            str,  # question
+            str,  # condition_id
+            str,  # token_outcome
+            str,  # final_outcome
+        ]
+    ]
