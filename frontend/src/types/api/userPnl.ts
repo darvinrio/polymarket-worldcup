@@ -54,27 +54,3 @@ export interface UserPnlPie {
   /** Sum of post-fee PnL across traders in the band, in USD. */
   pnl_post_fee_sum: number;
 }
-
-/** PnL breakdown of a single resolved position. */
-export interface UserPositionPnl {
-  /** Unique key identifying the position. */
-  position_key: string;
-  /** CLOB token id of the position's outcome asset. */
-  token_id: string;
-  /** Settlement value per share at resolution, in USD. */
-  settlement_value: number;
-  /** Shares held at resolution. */
-  final_shares: number;
-  /** Fees paid on the position, in USD. */
-  usd_fee: number;
-  /** Payout received at resolution, in USD. */
-  usd_on_resolution: number;
-  /** Total USD invested into the position. */
-  usd_invested: number;
-  /** USD realized from trades before resolution. */
-  usd_realized: number;
-  /** PnL of the position before fees, in USD. */
-  pnl: number;
-  /** PnL of the position after fees, in USD. */
-  pnl_post_fee: number;
-}

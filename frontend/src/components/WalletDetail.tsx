@@ -1,5 +1,16 @@
 import { useEffect, useState, type JSX } from "react";
-import { fetchUserPositionsPnl, fetchUserTotalPnl } from "../lib/api/userPnl";
+import { fetchWalletDetail } from "../lib/api/walletDetail";
+import {
+  PNL_POST_FEE,
+  POSITION_KEY,
+  TOKEN_ID,
+  USD_FEE,
+  USD_INVESTED,
+  USD_ON_RESOLUTION,
+  USD_REALIZED,
+  type WalletDetailPayload,
+  type WalletPosition,
+} from "../types/api/walletDetail";
 import {
   formatSignedUsdCompact,
   formatUsd,
@@ -7,7 +18,6 @@ import {
   pnlPostFeeColor,
   truncateMiddle,
 } from "../lib/format";
-import type { UserPnlRow, UserPositionPnl } from "../types/api/userPnl";
 
 /** Props for the WalletDetail island. */
 export interface WalletDetailProps {
@@ -15,18 +25,10 @@ export interface WalletDetailProps {
   wallet: string;
 }
 
-/** Aggregate and per-position PnL loaded for one trader. */
-interface WalletPayload {
-  /** Aggregate PnL row for the trader. */
-  total: UserPnlRow;
-  /** Per-position PnL rows, post-fee PnL descending (backend order). */
-  positions: UserPositionPnl[];
-}
-
 /** Possible render states of the wallet detail page. */
 type WalletState =
   | { status: "loading" }
-  | { status: "loaded"; payload: WalletPayload }
+  | { status: "loaded"; payload: WalletDetailPayload }
   | { status: "missing" }
   | { status: "error"; message: string };
 
@@ -35,7 +37,7 @@ interface PositionColumn {
   /** Uppercase micro-label in the table header. */
   label: string;
   /** Renders one cell of the column for a position row. */
-  render: (row: UserPositionPnl) => JSX.Element;
+  render: (row: WalletPosition) => JSX.Element;
 }
 
 /**
@@ -58,11 +60,11 @@ function Stat({ label, value }: { label: string; value: string }): JSX.Element {
 }
 
 /**
- * Page body for the dedicated wallet page: fetches the trader's aggregate
- * PnL row and per-position breakdowns in parallel and shows an aggregate
- * stats row plus a positions table. A 404 from either endpoint (no resolved
- * positions) renders the empty state; any other failure renders the amber
- * error box.
+ * Page body for the dedicated wallet page: fetches the trader's combined
+ * aggregate row and per-position tuples in one round trip and shows an
+ * aggregate stats row plus a positions table. A 404 from the
+ * endpoint (no resolved positions) renders the empty state; any other
+ * failure renders the amber error box.
  *
  * @param props - Wallet address from the route param.
  * @returns The wallet detail element.
@@ -76,18 +78,15 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
     const controller = new AbortController();
     let cancelled = false;
     setState({ status: "loading" });
-    Promise.all([
-      fetchUserTotalPnl(trader, controller.signal),
-      fetchUserPositionsPnl(trader, controller.signal),
-    ])
-      .then(([total, positions]) => {
+    fetchWalletDetail(trader, controller.signal)
+      .then((payload) => {
         if (cancelled) {
           return;
         }
-        if (total === null || positions === null) {
+        if (payload === null) {
           setState({ status: "missing" });
         } else {
-          setState({ status: "loaded", payload: { total, positions } });
+          setState({ status: "loaded", payload });
         }
       })
       .catch((error: unknown) => {
@@ -114,9 +113,9 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
       render: (row) => (
         <td
           className="max-w-[14rem] px-2 py-2 break-all whitespace-normal text-ink-muted"
-          title={row.position_key}
+          title={row[POSITION_KEY]}
         >
-          {truncateMiddle(row.position_key, 12, 8)}
+          {truncateMiddle(row[POSITION_KEY], 12, 8)}
         </td>
       ),
     },
@@ -125,9 +124,9 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
       render: (row) => (
         <td
           className="max-w-[10rem] px-2 py-2 break-all whitespace-normal text-ink-muted"
-          title={row.token_id}
+          title={row[TOKEN_ID]}
         >
-          {truncateMiddle(row.token_id, 8, 6)}
+          {truncateMiddle(row[TOKEN_ID], 8, 6)}
         </td>
       ),
     },
@@ -135,7 +134,7 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
       label: "Invested",
       render: (row) => (
         <td className="px-2 py-2 text-right text-ink">
-          {formatUsd(row.usd_invested)}
+          {formatUsd(row[USD_INVESTED])}
         </td>
       ),
     },
@@ -143,7 +142,7 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
       label: "Realized",
       render: (row) => (
         <td className="px-2 py-2 text-right text-ink">
-          {formatUsd(row.usd_realized)}
+          {formatUsd(row[USD_REALIZED])}
         </td>
       ),
     },
@@ -151,7 +150,7 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
       label: "Payout",
       render: (row) => (
         <td className="px-2 py-2 text-right text-ink">
-          {formatUsd(row.usd_on_resolution)}
+          {formatUsd(row[USD_ON_RESOLUTION])}
         </td>
       ),
     },
@@ -159,7 +158,7 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
       label: "Fee",
       render: (row) => (
         <td className="px-2 py-2 text-right text-ink">
-          {formatUsd(row.usd_fee)}
+          {formatUsd(row[USD_FEE])}
         </td>
       ),
     },
@@ -167,9 +166,9 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
       label: "PnL post-fee",
       render: (row) => (
         <td
-          className={`px-2 py-2 text-right font-semibold ${pnlPostFeeColor(row.pnl_post_fee)}`}
+          className={`px-2 py-2 text-right font-semibold ${pnlPostFeeColor(row[PNL_POST_FEE])}`}
         >
-          {formatSignedUsdCompact(row.pnl_post_fee)}
+          {formatSignedUsdCompact(row[PNL_POST_FEE])}
         </td>
       ),
     },
@@ -206,15 +205,15 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
           <dl className="flex flex-wrap gap-x-10 gap-y-3">
             <Stat
               label="PnL"
-              value={formatSignedUsdCompact(state.payload.total.pnl)}
+              value={formatSignedUsdCompact(state.payload.user.pnl)}
             />
             <Stat
               label="PnL post-fee"
-              value={formatSignedUsdCompact(state.payload.total.pnl_post_fee)}
+              value={formatSignedUsdCompact(state.payload.user.pnl_post_fee)}
             />
             <Stat
               label="Positions"
-              value={String(state.payload.total.position_count)}
+              value={String(state.payload.user.position_count)}
             />
           </dl>
           <div className="overflow-x-auto">
@@ -249,7 +248,7 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
                 ) : (
                   state.payload.positions.map((row) => (
                     <tr
-                      key={row.position_key}
+                      key={row[POSITION_KEY]}
                       className="border-t border-border tabular-nums"
                     >
                       {positionColumns.map((column) => column.render(row))}

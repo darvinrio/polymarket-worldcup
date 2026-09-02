@@ -3,11 +3,9 @@ import type {
   UserPnlPie,
   UserPnlRanking,
   UserPnlRow,
-  UserPositionPnl,
 } from "../../types/api/userPnl";
 import {
   fetchJson,
-  fetchJsonOrNull,
   isRecord,
   parseFiniteNumber,
   parseInteger,
@@ -104,50 +102,6 @@ function parseUserPnlPie(value: unknown, label: string): UserPnlPie {
 }
 
 /**
- * Validates one unknown response element into a UserPositionPnl.
- *
- * @param value - Raw element from the JSON payload.
- * @param label - Field path used in error messages.
- * @returns A fully validated UserPositionPnl.
- * @throws Error when the element does not match the UserPositionPnl schema.
- */
-function parseUserPositionPnl(value: unknown, label: string): UserPositionPnl {
-  if (!isRecord(value)) {
-    throw new Error(`${label}: expected an object`);
-  }
-  return {
-    position_key: parseString(value.position_key, `${label}.position_key`),
-    token_id: parseString(value.token_id, `${label}.token_id`),
-    settlement_value: parseFiniteNumber(
-      value.settlement_value,
-      `${label}.settlement_value`,
-    ),
-    final_shares: parseFiniteNumber(
-      value.final_shares,
-      `${label}.final_shares`,
-    ),
-    usd_fee: parseFiniteNumber(value.usd_fee, `${label}.usd_fee`),
-    usd_on_resolution: parseFiniteNumber(
-      value.usd_on_resolution,
-      `${label}.usd_on_resolution`,
-    ),
-    usd_invested: parseFiniteNumber(
-      value.usd_invested,
-      `${label}.usd_invested`,
-    ),
-    usd_realized: parseFiniteNumber(
-      value.usd_realized,
-      `${label}.usd_realized`,
-    ),
-    pnl: parseFiniteNumber(value.pnl, `${label}.pnl`),
-    pnl_post_fee: parseFiniteNumber(
-      value.pnl_post_fee,
-      `${label}.pnl_post_fee`,
-    ),
-  };
-}
-
-/**
  * Validates the full /api/user_pnl_ranking response payload.
  *
  * @param value - Parsed JSON body of unknown shape.
@@ -184,17 +138,6 @@ export function parseUserPnlBucketList(value: unknown): UserPnlBucket[] {
  */
 export function parseUserPnlPieList(value: unknown): UserPnlPie[] {
   return parseList(value, "user_pnl_pie", parseUserPnlPie);
-}
-
-/**
- * Validates the full /api/user_positions_pnl response payload.
- *
- * @param value - Parsed JSON body of unknown shape.
- * @returns Validated per-position PnL rows.
- * @throws Error when the payload is not an array of UserPositionPnl rows.
- */
-export function parseUserPositionPnlList(value: unknown): UserPositionPnl[] {
-  return parseList(value, "user_positions_pnl", parseUserPositionPnl);
 }
 
 /**
@@ -237,50 +180,4 @@ export async function fetchUserPnlPie(
 ): Promise<UserPnlPie[]> {
   const payload: unknown = await fetchJson("/api/user_pnl_pie", signal);
   return parseUserPnlPieList(payload);
-}
-
-/**
- * Fetches the aggregate post-fee PnL of a single trader from the backend.
- *
- * @param trader - Wallet address (hex) of the trader to look up.
- * @param signal - Optional abort signal forwarded to fetch.
- * @returns The trader's aggregate PnL row, or null when the backend
- *   responds 404 (the trader has no resolved positions).
- * @throws Error on non-2xx responses other than 404, or schema mismatches.
- */
-export async function fetchUserTotalPnl(
-  trader: string,
-  signal?: AbortSignal,
-): Promise<UserPnlRow | null> {
-  const payload: unknown = await fetchJsonOrNull(
-    `/api/user_pnl?trader=${encodeURIComponent(trader)}`,
-    signal,
-  );
-  if (payload === null) {
-    return null;
-  }
-  return parseUserPnlRow(payload, "user_pnl");
-}
-
-/**
- * Fetches per-position PnL breakdowns for a single trader from the backend.
- *
- * @param trader - Wallet address (hex) of the trader to look up.
- * @param signal - Optional abort signal forwarded to fetch.
- * @returns Validated rows ordered by post-fee PnL descending, or null when
- *   the backend responds 404 (the trader has no resolved positions).
- * @throws Error on non-2xx responses other than 404, or schema mismatches.
- */
-export async function fetchUserPositionsPnl(
-  trader: string,
-  signal?: AbortSignal,
-): Promise<UserPositionPnl[] | null> {
-  const payload: unknown = await fetchJsonOrNull(
-    `/api/user_positions_pnl?trader=${encodeURIComponent(trader)}`,
-    signal,
-  );
-  if (payload === null) {
-    return null;
-  }
-  return parseUserPositionPnlList(payload);
 }
