@@ -6,6 +6,10 @@ select
     trader,
     trade_type,
     usd,
+    shares_delta,
+    usd_fee,
+    usd_invested,
+    usd_realized,
     abs(shares_delta) as shares_notional,
     starts_with(trade_type, 'clob__') as is_clob
 from {{ source('raw', 'wc_events') }}

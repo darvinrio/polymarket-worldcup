@@ -1,0 +1,13 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PnlDashboard from "../components/PnlDashboard";
+---
+
+<BaseLayout
+  title="Trader PnL"
+  description="Distribution, bands, and rankings of post-fee trader PnL on Polymarket."
+>
+  <main class="mx-auto max-w-7xl px-6 py-10">
+    <PnlDashboard client:load />
+  </main>
+</BaseLayout>

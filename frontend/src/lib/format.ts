@@ -25,6 +25,23 @@ const postDateFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
+/** USD formatter for absolute signed amounts, e.g. "1,204.5". */
+const signedUsdFormatter = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 2,
+});
+
+/** Compact USD formatter with 2 decimals for signed amounts, e.g. "30.23M". */
+const signedCompactFormatter = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 2,
+});
+
+/** Percent formatter with exactly one decimal, e.g. "42.0". */
+const percentFormatter = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
 /**
  * Formats a number in compact K/M/B notation.
  *
@@ -69,4 +86,126 @@ export function formatTooltipDate(date: Date): string {
  */
 export function formatPostDate(date: Date): string {
   return postDateFormatter.format(date);
+}
+
+/**
+ * Truncates a hex wallet address for table cells, e.g.
+ * `0x1234567890ab…90ab12345678` — 10-char prefix ("0x" + 8 hex) and 8-char
+ * suffix split at a nibble boundary. Addresses that are not 42-char hex
+ * strings are returned unchanged so malformed input stays visible.
+ *
+ * @param address - Full wallet address to shorten.
+ * @returns Truncated `0x1234…abcd`-style label, or the input as-is.
+ */
+export function formatWalletAddress(address: string): string {
+  if (!/^0x[0-9a-fA-F]{40}$/.test(address)) {
+    return address;
+  }
+  return `${address.slice(0, 10)}…${address.slice(-8)}`;
+}
+
+/**
+ * Formats a signed USD amount with an explicit sign, e.g. `$+1,204` /
+ * `$-412` / `$0`. Zero renders without a sign; non-finite values render
+ * as "–".
+ *
+ * @param value - USD amount to format.
+ * @returns Signed, thousands-separated currency string.
+ */
+export function formatSignedUsd(value: number): string {
+  if (!Number.isFinite(value)) {
+    return "–";
+  }
+  if (value === 0) {
+    return "$0";
+  }
+  const sign = value > 0 ? "+" : "-";
+  return `$${sign}${signedUsdFormatter.format(Math.abs(value))}`;
+}
+
+/**
+ * Formats a signed USD amount for tables, axis ticks, and compact stat
+ * rows: compact K/M/B suffix (2 decimals) above the thousands mark, plain
+ * dollars below, e.g. `$+30.23M` / `$-1.2K` / `$+412`.
+ *
+ * @param value - USD amount to format.
+ * @returns Compact signed currency string.
+ */
+export function formatSignedUsdCompact(value: number): string {
+  if (!Number.isFinite(value)) {
+    return "–";
+  }
+  if (Math.abs(value) < 1000) {
+    return formatSignedUsd(value);
+  }
+  const sign = value > 0 ? "+" : "-";
+  return `$${sign}${signedCompactFormatter.format(Math.abs(value))}`;
+}
+
+/**
+ * Formats a percentage with one decimal, e.g. `42.0%`.
+ *
+ * @param value - Percentage value (already ×100, not a fraction).
+ * @returns Formatted percent string.
+ */
+export function formatPercent(value: number): string {
+  if (!Number.isFinite(value)) {
+    return "–";
+  }
+  return `${percentFormatter.format(value)}%`;
+}
+
+/**
+ * Formats a USD amount without an explicit plus sign, e.g. `$1,204` /
+ * `$-412` / `$0` — used for magnitude columns (invested, payout, fee).
+ *
+ * @param value - USD amount to format.
+ * @returns Currency string; negatives keep their minus sign.
+ */
+export function formatUsd(value: number): string {
+  if (!Number.isFinite(value)) {
+    return "–";
+  }
+  return `$${signedUsdFormatter.format(value)}`;
+}
+
+/**
+ * Truncates a long identifier to `headChars` … `tailChars` for table cells,
+ * e.g. `1099271…4231` for a CLOB token id. Values no longer than
+ * `headChars + tailChars + 1` render unchanged so short ids stay intact.
+ *
+ * @param value - String to shorten (token id, position key).
+ * @param headChars - Characters kept from the start.
+ * @param tailChars - Characters kept from the end.
+ * @returns Truncated middle-ellipsis label, or the input as-is.
+ */
+export function truncateMiddle(
+  value: string,
+  headChars: number,
+  tailChars: number,
+): string {
+  if (value.length <= headChars + tailChars + 1) {
+    return value;
+  }
+  return `${value.slice(0, headChars)}…${value.slice(-tailChars)}`;
+}
+
+/**
+ * Picks the semantic text color for a post-fee PnL cell: the chart palette's
+ * green (`chart-2`) for gains, its red (`chart-1`) for losses, plain ink for
+ * zero (DESIGN.md §2.3 — semantic colors are reserved for flagging, so they
+ * appear in post-fee PnL cells only). Reusing the chart tokens keeps the
+ * numbers visually consistent with the PnL charts.
+ *
+ * @param value - Post-fee PnL amount in USD.
+ * @returns The Tailwind text color class for the cell.
+ */
+export function pnlPostFeeColor(value: number): string {
+  if (value > 0) {
+    return "text-chart-2";
+  }
+  if (value < 0) {
+    return "text-chart-1";
+  }
+  return "text-ink";
 }

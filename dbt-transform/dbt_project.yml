@@ -28,5 +28,7 @@ models:
       +materialized: table
     staging:
       +materialized: ephemeral
+    intermediate:
+      +materialized: table
     marts:
       +materialized: table

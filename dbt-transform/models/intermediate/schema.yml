@@ -1,0 +1,91 @@
+version: 2
+
+models:
+  - name: int_positions_pnl
+    description: >
+      One row per (trader, token_id, settlement_value). Aggregates every ledger
+      event for a resolved position into the cash flows used to derive PnL:
+      USD invested to buy shares, USD realized from sales/redeems, and the USD
+      value of remaining shares on resolution. Matches the polars
+      `final_positions_lf` aggregation.
+    columns:
+      - name: position_key
+        description: Surrogate key = trader + token_id. Unique per resolved position.
+        data_tests:
+          - unique
+          - not_null
+      - name: trader
+        description: Wallet address holding the position.
+        data_tests:
+          - not_null
+      - name: token_id
+        description: Polymarket token id (market outcome asset).
+        data_tests:
+          - not_null
+      - name: settlement_value
+        description: USD value of the token on resolution (1.0 for a winner).
+        data_tests:
+          - not_null
+      - name: final_shares
+        description: Net share balance at resolution.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: usd_fee
+        description: Total fees paid across all events in the position.
+      - name: usd_on_resolution
+        description: USD value of all shares held at resolution = final_shares * settlement_value.
+      - name: usd_invested
+        description: Total USD spent acquiring shares.
+      - name: usd_realized
+        description: Total USD realized from selling/redeeming shares.
+      - name: pnl
+        description: usd_on_resolution - usd_invested + usd_realized.
+      - name: pnl_post_fee
+        description: pnl - usd_fee.
+
+  - name: int_user_pnl
+    description: >
+      One row per trader with their aggregate PnL across all resolved positions.
+      PnL is post-fee (pnl_post_fee), which is the measure used across the
+      reporting marts. Buckets replicate the polars signed power-of-10 bucketing
+      and are precomputed here so marts only group by already-baked columns.
+      Traders with no resolved position (null pnl_post_fee) are excluded.
+    columns:
+      - name: trader
+        description: Wallet address. Unique key.
+        data_tests:
+          - unique
+          - not_null
+      - name: pnl
+        description: Aggregate raw PnL excluding fees.
+        data_tests:
+          - not_null
+      - name: pnl_post_fee
+        description: Aggregate PnL net of fees; the measure bucketed downstream.
+        data_tests:
+          - not_null
+      - name: position_count
+        description: Number of resolved (trader, token_id, settlement_value) positions.
+        data_tests:
+          - not_null
+      - name: pnl_post_fee_sign
+        description: Sign of pnl_post_fee (1 when value is zero).
+        data_tests:
+          - not_null
+      - name: pnl_post_fee_signed_log10
+        description: Floor(log10(abs(pnl_post_fee))) scaled by sign; 0 for null/null within [-1, 1].
+        data_tests:
+          - not_null
+      - name: pnl_post_fee_bucket_low
+        description: Inclusive lower bound of the signed power-of-10 bucket.
+        data_tests:
+          - not_null
+      - name: pnl_post_fee_bucket_high
+        description: Exclusive upper bound of the signed power-of-10 bucket.
+        data_tests:
+          - not_null
+      - name: pie_bucket
+        description: Coarse gain/loss classification used for the pie chart.
+        data_tests:
+          - not_null

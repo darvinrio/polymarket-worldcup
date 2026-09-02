@@ -93,7 +93,7 @@ export function KpiDashboard(): JSX.Element {
       </header>
       <div className="grid items-start gap-8 lg:grid-cols-2">
         {CHART_SECTIONS.map((section) => (
-          <section key={section.id} className="flex flex-col gap-4">
+          <section key={section.id} className="flex min-w-0 flex-col gap-4">
             <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
               {section.heading}
             </h2>

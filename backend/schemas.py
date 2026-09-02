@@ -21,3 +21,56 @@ class DailyKpi(Struct):
     clob_total_users: int
     clob_volume_shares_notional: float
     clob_volume_usd: float
+
+
+class UserPnlRow(Struct):
+    """Aggregate post-fee PnL for a single trader."""
+
+    trader: str
+    pnl: float
+    pnl_post_fee: float
+    position_count: int
+
+
+class UserPnlRanking(Struct):
+    """Top and bottom traders by aggregate post-fee PnL."""
+
+    top: list[UserPnlRow]
+    bottom: list[UserPnlRow]
+
+
+class UserPnlBucket(Struct):
+    """One signed power-of-10 PnL bucket with a formatted range label."""
+
+    pnl_post_fee_sign: float
+    pnl_post_fee_signed_log10: float
+    pnl_post_fee_bucket_low: float
+    pnl_post_fee_bucket_high: float
+    bucket_range: str
+    trader_count: int
+    trader_pct: float
+    pnl_post_fee_sum: float
+
+
+class UserPnlPie(Struct):
+    """One coarse gain/loss band over post-fee user PnL."""
+
+    pie_bucket: str
+    trader_count: int
+    trader_pct: float
+    pnl_post_fee_sum: float
+
+
+class UserPositionPnl(Struct):
+    """PnL breakdown of a single resolved position."""
+
+    position_key: str
+    token_id: str
+    settlement_value: float
+    final_shares: float
+    usd_fee: float
+    usd_on_resolution: float
+    usd_invested: float
+    usd_realized: float
+    pnl: float
+    pnl_post_fee: float

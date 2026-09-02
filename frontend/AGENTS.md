@@ -14,7 +14,11 @@ Only use `bun` and `bunx`
 - The spec must have:
   - The overall task
   - The adjacent tasks
-  - TODO list - commit reference post human commits
+  - TODO list - commit reference post human commits (todo auto updates commit hash when asked to continue with next task)
+    - Every task ends in a human verifiable state: a page, a route. no blind dependancy for later
+    - Function before theme - wire data, route, behaviour first, add theme next - plain page better than broken page
+    - Each new integration is a new step - debug one new dependency at a time - especially when too many new parts are involved
+    - Each todo has a human reviewer criterion
   - Zero Code
   - Any key constants or config values (colors, endpoints)
 - Only the Human can commit code
