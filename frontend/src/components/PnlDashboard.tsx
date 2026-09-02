@@ -1,14 +1,14 @@
 import { useEffect, useState, type JSX } from "react";
 import {
-  fetchUserPnlBuckets,
-  fetchUserPnlPie,
-  fetchUserPnlRanking,
-} from "../lib/api/userPnl";
+  fetchWalletPnlBuckets,
+  fetchWalletPnlPie,
+  fetchWalletPnlRanking,
+} from "../lib/api/walletPnl";
 import type {
-  UserPnlBucket,
-  UserPnlPie,
-  UserPnlRanking,
-} from "../types/api/userPnl";
+  WalletPnlBucket,
+  WalletPnlPie,
+  WalletPnlRanking,
+} from "../types/api/walletPnl";
 import { ChartCard } from "./charts/ChartCard";
 import { BucketHistogramChart } from "./charts/BucketHistogramChart";
 import { PieChart, pieSliceColor } from "./charts/PieChart";
@@ -17,11 +17,11 @@ import { TraderRankingTable } from "./TraderRankingTable";
 /** All PnL payloads the island loads in parallel. */
 interface PnlData {
   /** Signed power-of-10 buckets for the distribution histogram. */
-  buckets: UserPnlBucket[];
+  buckets: WalletPnlBucket[];
   /** Coarse gain/loss bands for the donut pie. */
-  pie: UserPnlPie[];
+  pie: WalletPnlPie[];
   /** Top and bottom traders by aggregate post-fee PnL. */
-  ranking: UserPnlRanking;
+  ranking: WalletPnlRanking;
 }
 
 /**
@@ -40,9 +40,9 @@ export function PnlDashboard(): JSX.Element {
     const controller = new AbortController();
     let cancelled = false;
     Promise.all([
-      fetchUserPnlBuckets(controller.signal),
-      fetchUserPnlPie(controller.signal),
-      fetchUserPnlRanking(controller.signal),
+      fetchWalletPnlBuckets(controller.signal),
+      fetchWalletPnlPie(controller.signal),
+      fetchWalletPnlRanking(controller.signal),
     ])
       .then(([buckets, pie, ranking]) => {
         if (!cancelled) {

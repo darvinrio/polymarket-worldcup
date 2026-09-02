@@ -4,7 +4,7 @@ import duckdb
 from litestar import get
 from litestar.exceptions import NotFoundException
 
-from schemas import UserPnlRow, WalletDetail
+from schemas import WalletDetail, WalletPnlRow
 
 WALLET_USER_QUERY = """
 SELECT
@@ -12,7 +12,7 @@ SELECT
     CAST(pnl AS DOUBLE) AS pnl,
     CAST(pnl_post_fee AS DOUBLE) AS pnl_post_fee,
     position_count
-FROM int_user_pnl
+FROM int_wallet_pnl
 WHERE trader = ?
 """
 
@@ -76,4 +76,4 @@ def get_wallet_detail(db: duckdb.DuckDBPyConnection, wallet: str) -> WalletDetai
         )
         for row in rows
     ]
-    return WalletDetail(user=UserPnlRow(*user), positions=positions)
+    return WalletDetail(user=WalletPnlRow(*user), positions=positions)

@@ -23,7 +23,7 @@ class DailyKpi(Struct):
     clob_volume_usd: float
 
 
-class UserPnlRow(Struct):
+class WalletPnlRow(Struct):
     """Aggregate post-fee PnL for a single trader."""
 
     trader: str
@@ -32,14 +32,14 @@ class UserPnlRow(Struct):
     position_count: int
 
 
-class UserPnlRanking(Struct):
+class WalletPnlRanking(Struct):
     """Top and bottom traders by aggregate post-fee PnL."""
 
-    top: list[UserPnlRow]
-    bottom: list[UserPnlRow]
+    top: list[WalletPnlRow]
+    bottom: list[WalletPnlRow]
 
 
-class UserPnlBucket(Struct):
+class WalletPnlBucket(Struct):
     """One signed power-of-10 PnL bucket with a formatted range label."""
 
     pnl_post_fee_sign: float
@@ -52,7 +52,7 @@ class UserPnlBucket(Struct):
     pnl_post_fee_sum: float
 
 
-class UserPnlPie(Struct):
+class WalletPnlPie(Struct):
     """One coarse gain/loss band over post-fee user PnL."""
 
     pie_bucket: str
@@ -64,7 +64,7 @@ class UserPnlPie(Struct):
 class WalletDetail(Struct):
     """Combined aggregate and per-position PnL payload for the wallet page."""
 
-    user: UserPnlRow
+    user: WalletPnlRow
     positions: list[
         tuple[
             str,  # position_key

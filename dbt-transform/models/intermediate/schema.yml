@@ -44,7 +44,7 @@ models:
       - name: pnl_post_fee
         description: pnl - usd_fee.
 
-  - name: int_user_pnl
+  - name: int_wallet_pnl
     description: >
       One row per trader with their aggregate PnL across all resolved positions.
       PnL is post-fee (pnl_post_fee), which is the measure used across the

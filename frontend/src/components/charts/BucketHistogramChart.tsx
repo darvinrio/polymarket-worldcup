@@ -17,7 +17,7 @@ import {
   formatPercent,
   formatSignedUsdCompact,
 } from "../../lib/format";
-import type { UserPnlBucket } from "../../types/api/userPnl";
+import type { WalletPnlBucket } from "../../types/api/walletPnl";
 import { useChartSize } from "./useChartSize";
 
 /** Bar color (trader counts) from the shared chart palette. */
@@ -32,7 +32,7 @@ const CDF_TICKS = [0, 25, 50, 75, 100] as const;
 /** Props for the PnL bucket histogram. */
 export interface BucketHistogramChartProps {
   /** Buckets ordered by lower bound ascending (backend order). */
-  data: readonly UserPnlBucket[];
+  data: readonly WalletPnlBucket[];
   /** Chart height in px (defaults to 300). */
   height?: number;
 }
@@ -76,7 +76,7 @@ function formatPositionTick(position: number): string {
  * @param data - Buckets in ascending bound order.
  * @returns One cumulative point per bucket.
  */
-function toCdfPoints(data: readonly UserPnlBucket[]): CdfPoint[] {
+function toCdfPoints(data: readonly WalletPnlBucket[]): CdfPoint[] {
   let cumulative = 0;
   return data.map((bucket) => {
     cumulative = Math.min(cumulative + bucket.trader_pct, 100);
@@ -127,7 +127,7 @@ function barWidthFor(
  * @param bucket - Hovered bucket.
  * @returns Tooltip HTML string.
  */
-function tooltipHtml(bucket: UserPnlBucket): string {
+function tooltipHtml(bucket: WalletPnlBucket): string {
   return (
     `<div style="font-weight:600;">${bucket.bucket_range}</div>` +
     `<div style="display:flex;align-items:center;gap:6px;margin-top:3px;">` +

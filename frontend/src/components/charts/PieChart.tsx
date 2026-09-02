@@ -5,7 +5,7 @@ import {
   formatPercent,
   formatSignedUsdCompact,
 } from "../../lib/format";
-import type { UserPnlPie } from "../../types/api/userPnl";
+import type { WalletPnlPie } from "../../types/api/walletPnl";
 import { useChartSize } from "./useChartSize";
 
 /** Inner radius as a fraction of the outer radius (donut hole). */
@@ -14,7 +14,7 @@ const INNER_RADIUS_RATIO = 0.62;
 /** Props for the PnL pie chart. */
 export interface PieChartProps {
   /** Pie bands; slices are sized by `trader_count` in payload order. */
-  data: readonly UserPnlPie[];
+  data: readonly WalletPnlPie[];
   /** Fixed chart height in px; omit to fill the parent container's height. */
   height?: number;
 }
@@ -37,7 +37,7 @@ export function pieSliceColor(index: number): string {
  * @param data - Pie bands.
  * @returns Total trader count.
  */
-function totalTraders(data: readonly UserPnlPie[]): number {
+function totalTraders(data: readonly WalletPnlPie[]): number {
   return data.reduce((sum, band) => sum + band.trader_count, 0);
 }
 
@@ -49,7 +49,7 @@ function totalTraders(data: readonly UserPnlPie[]): number {
  * @param color - Fill color of the hovered slice.
  * @returns Tooltip HTML string.
  */
-function tooltipHtml(band: UserPnlPie, color: string): string {
+function tooltipHtml(band: WalletPnlPie, color: string): string {
   return (
     `<div style="font-weight:600;">${band.pie_bucket}</div>` +
     `<div style="display:flex;align-items:center;gap:6px;margin-top:3px;">` +
@@ -125,10 +125,10 @@ export function PieChart({ data, height }: PieChartProps): JSX.Element {
       .style("line-height", "1.4")
       .style("box-shadow", "0 4px 12px rgba(0, 0, 0, 0.25)");
 
-    const arcGenerator = arc<PieArcDatum<UserPnlPie>>()
+    const arcGenerator = arc<PieArcDatum<WalletPnlPie>>()
       .innerRadius(innerRadius)
       .outerRadius(outerRadius);
-    const pieGenerator = pie<UserPnlPie>()
+    const pieGenerator = pie<WalletPnlPie>()
       .sort(null)
       .value((band) => band.trader_count);
 
@@ -139,19 +139,19 @@ export function PieChart({ data, height }: PieChartProps): JSX.Element {
       .enter()
       .append("path")
       .attr("transform", `translate(${centerX}, ${centerY})`)
-      .attr("fill", (arcDatum: PieArcDatum<UserPnlPie>) =>
+      .attr("fill", (arcDatum: PieArcDatum<WalletPnlPie>) =>
         pieSliceColor(data.indexOf(arcDatum.data)),
       )
       .attr(
         "d",
-        (arcDatum: PieArcDatum<UserPnlPie>) => arcGenerator(arcDatum) ?? "",
+        (arcDatum: PieArcDatum<WalletPnlPie>) => arcGenerator(arcDatum) ?? "",
       )
       .on("mouseenter", function highlight(this: SVGPathElement) {
         select(this).attr("fill-opacity", 0.8);
       })
       .on(
         "mousemove",
-        (event: MouseEvent, arcDatum: PieArcDatum<UserPnlPie>) => {
+        (event: MouseEvent, arcDatum: PieArcDatum<WalletPnlPie>) => {
           const [pointerX, pointerY] = pointer(event, container);
           tooltip
             .style("display", null)

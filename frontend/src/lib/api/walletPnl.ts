@@ -1,9 +1,9 @@
 import type {
-  UserPnlBucket,
-  UserPnlPie,
-  UserPnlRanking,
-  UserPnlRow,
-} from "../../types/api/userPnl";
+  WalletPnlBucket,
+  WalletPnlPie,
+  WalletPnlRanking,
+  WalletPnlRow,
+} from "../../types/api/walletPnl";
 import {
   fetchJson,
   isRecord,
@@ -14,14 +14,14 @@ import {
 } from "./shared";
 
 /**
- * Validates one unknown response element into a UserPnlRow.
+ * Validates one unknown response element into a WalletPnlRow.
  *
  * @param value - Raw element from the JSON payload.
  * @param label - Field path used in error messages.
- * @returns A fully validated UserPnlRow.
- * @throws Error when the element does not match the UserPnlRow schema.
+ * @returns A fully validated WalletPnlRow.
+ * @throws Error when the element does not match the WalletPnlRow schema.
  */
-function parseUserPnlRow(value: unknown, label: string): UserPnlRow {
+function parseWalletPnlRow(value: unknown, label: string): WalletPnlRow {
   if (!isRecord(value)) {
     throw new Error(`${label}: expected an object`);
   }
@@ -40,14 +40,14 @@ function parseUserPnlRow(value: unknown, label: string): UserPnlRow {
 }
 
 /**
- * Validates one unknown response element into a UserPnlBucket.
+ * Validates one unknown response element into a WalletPnlBucket.
  *
  * @param value - Raw element from the JSON payload.
  * @param label - Field path used in error messages.
- * @returns A fully validated UserPnlBucket.
- * @throws Error when the element does not match the UserPnlBucket schema.
+ * @returns A fully validated WalletPnlBucket.
+ * @throws Error when the element does not match the WalletPnlBucket schema.
  */
-function parseUserPnlBucket(value: unknown, label: string): UserPnlBucket {
+function parseWalletPnlBucket(value: unknown, label: string): WalletPnlBucket {
   if (!isRecord(value)) {
     throw new Error(`${label}: expected an object`);
   }
@@ -79,14 +79,14 @@ function parseUserPnlBucket(value: unknown, label: string): UserPnlBucket {
 }
 
 /**
- * Validates one unknown response element into a UserPnlPie.
+ * Validates one unknown response element into a WalletPnlPie.
  *
  * @param value - Raw element from the JSON payload.
  * @param label - Field path used in error messages.
- * @returns A fully validated UserPnlPie.
- * @throws Error when the element does not match the UserPnlPie schema.
+ * @returns A fully validated WalletPnlPie.
+ * @throws Error when the element does not match the WalletPnlPie schema.
  */
-function parseUserPnlPie(value: unknown, label: string): UserPnlPie {
+function parseWalletPnlPie(value: unknown, label: string): WalletPnlPie {
   if (!isRecord(value)) {
     throw new Error(`${label}: expected an object`);
   }
@@ -102,42 +102,46 @@ function parseUserPnlPie(value: unknown, label: string): UserPnlPie {
 }
 
 /**
- * Validates the full /api/user_pnl_ranking response payload.
+ * Validates the full /api/wallet_pnl_ranking response payload.
  *
  * @param value - Parsed JSON body of unknown shape.
  * @returns A validated ranking with top and bottom trader rows.
- * @throws Error when the payload does not match the UserPnlRanking schema.
+ * @throws Error when the payload does not match the WalletPnlRanking schema.
  */
-export function parseUserPnlRanking(value: unknown): UserPnlRanking {
+export function parseWalletPnlRanking(value: unknown): WalletPnlRanking {
   if (!isRecord(value)) {
-    throw new Error("user_pnl_ranking: expected an object");
+    throw new Error("wallet_pnl_ranking: expected an object");
   }
   return {
-    top: parseList(value.top, "user_pnl_ranking.top", parseUserPnlRow),
-    bottom: parseList(value.bottom, "user_pnl_ranking.bottom", parseUserPnlRow),
+    top: parseList(value.top, "wallet_pnl_ranking.top", parseWalletPnlRow),
+    bottom: parseList(
+      value.bottom,
+      "wallet_pnl_ranking.bottom",
+      parseWalletPnlRow,
+    ),
   };
 }
 
 /**
- * Validates the full /api/user_pnl_buckets response payload.
+ * Validates the full /api/wallet_pnl_buckets response payload.
  *
  * @param value - Parsed JSON body of unknown shape.
  * @returns Validated PnL buckets.
- * @throws Error when the payload is not an array of UserPnlBucket rows.
+ * @throws Error when the payload is not an array of WalletPnlBucket rows.
  */
-export function parseUserPnlBucketList(value: unknown): UserPnlBucket[] {
-  return parseList(value, "user_pnl_buckets", parseUserPnlBucket);
+export function parseWalletPnlBucketList(value: unknown): WalletPnlBucket[] {
+  return parseList(value, "wallet_pnl_buckets", parseWalletPnlBucket);
 }
 
 /**
- * Validates the full /api/user_pnl_pie response payload.
+ * Validates the full /api/wallet_pnl_pie response payload.
  *
  * @param value - Parsed JSON body of unknown shape.
  * @returns Validated pie bands.
- * @throws Error when the payload is not an array of UserPnlPie rows.
+ * @throws Error when the payload is not an array of WalletPnlPie rows.
  */
-export function parseUserPnlPieList(value: unknown): UserPnlPie[] {
-  return parseList(value, "user_pnl_pie", parseUserPnlPie);
+export function parseWalletPnlPieList(value: unknown): WalletPnlPie[] {
+  return parseList(value, "wallet_pnl_pie", parseWalletPnlPie);
 }
 
 /**
@@ -147,11 +151,11 @@ export function parseUserPnlPieList(value: unknown): UserPnlPie[] {
  * @returns Validated ranking of the 10 most and 10 least profitable traders.
  * @throws Error on non-2xx responses or schema mismatches.
  */
-export async function fetchUserPnlRanking(
+export async function fetchWalletPnlRanking(
   signal?: AbortSignal,
-): Promise<UserPnlRanking> {
-  const payload: unknown = await fetchJson("/api/user_pnl_ranking", signal);
-  return parseUserPnlRanking(payload);
+): Promise<WalletPnlRanking> {
+  const payload: unknown = await fetchJson("/api/wallet_pnl_ranking", signal);
+  return parseWalletPnlRanking(payload);
 }
 
 /**
@@ -161,11 +165,11 @@ export async function fetchUserPnlRanking(
  * @returns Validated buckets ordered by lower bound ascending.
  * @throws Error on non-2xx responses or schema mismatches.
  */
-export async function fetchUserPnlBuckets(
+export async function fetchWalletPnlBuckets(
   signal?: AbortSignal,
-): Promise<UserPnlBucket[]> {
-  const payload: unknown = await fetchJson("/api/user_pnl_buckets", signal);
-  return parseUserPnlBucketList(payload);
+): Promise<WalletPnlBucket[]> {
+  const payload: unknown = await fetchJson("/api/wallet_pnl_buckets", signal);
+  return parseWalletPnlBucketList(payload);
 }
 
 /**
@@ -175,9 +179,9 @@ export async function fetchUserPnlBuckets(
  * @returns Validated bands ordered by trader count descending.
  * @throws Error on non-2xx responses or schema mismatches.
  */
-export async function fetchUserPnlPie(
+export async function fetchWalletPnlPie(
   signal?: AbortSignal,
-): Promise<UserPnlPie[]> {
-  const payload: unknown = await fetchJson("/api/user_pnl_pie", signal);
-  return parseUserPnlPieList(payload);
+): Promise<WalletPnlPie[]> {
+  const payload: unknown = await fetchJson("/api/wallet_pnl_pie", signal);
+  return parseWalletPnlPieList(payload);
 }

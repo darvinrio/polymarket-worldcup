@@ -6,7 +6,7 @@ with positions as (
 
 ),
 
-user_pnl as (
+wallet_pnl as (
 
     select
         trader,
@@ -30,7 +30,7 @@ signed as (
             when pnl_post_fee between -1 and 1 then 0.0
             else log10(abs(pnl_post_fee))
         end as pnl_post_fee_unsigned_log10
-    from user_pnl
+    from wallet_pnl
 
 ),
 

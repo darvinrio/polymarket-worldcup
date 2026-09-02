@@ -62,14 +62,14 @@ models:
         data_tests:
           - not_null
 
-  - name: fct_user_pnl_buckets
+  - name: fct_wallet_pnl_buckets
     description: >
       Histogram-ready fact: one row per signed power-of-10 PnL bucket over
-      post-fee user PnL. Each trader is counted once in exactly one bucket.
-      Mirrors the polars `bucket_pl` signed log10 bucketing applied to user
-      aggregate PnL (pnl_post_fee), built from int_user_pnl.
+      post-fee wallet PnL. Each trader is counted once in exactly one bucket.
+      Mirrors the polars `bucket_pl` signed log10 bucketing applied to wallet
+      aggregate PnL (pnl_post_fee), built from int_wallet_pnl.
       Composite uniqueness of (pnl_post_fee_sign, pnl_post_fee_signed_log10)
-      is enforced by the singular test tests/unique_fct_user_pnl_buckets.sql.
+      is enforced by the singular test tests/unique_fct_wallet_pnl_buckets.sql.
     columns:
       - name: pnl_post_fee_sign
         description: Sign of the bucketed measure (1 when zero).
@@ -96,9 +96,9 @@ models:
         data_tests:
           - not_null
 
-  - name: fct_user_pnl_pie
+  - name: fct_wallet_pnl_pie
     description: >
-      Pie-chart fact: one row per coarse gain/loss band over post-fee user PnL
+      Pie-chart fact: one row per coarse gain/loss band over post-fee wallet PnL
       (Significant Loss, Small Loss, Small Gain, Positive). Each trader counted
       once in exactly one band.
     columns:

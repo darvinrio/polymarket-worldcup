@@ -1,8 +1,8 @@
 {{ config(materialized='table') }}
 
-with user_pnl as (
+with wallet_pnl as (
 
-    select * from {{ ref('int_user_pnl') }}
+    select * from {{ ref('int_wallet_pnl') }}
 
 ),
 
@@ -12,7 +12,7 @@ final as (
         pie_bucket,
         count(*) as trader_count,
         sum(pnl_post_fee) as pnl_post_fee_sum
-    from user_pnl
+    from wallet_pnl
     group by 1
 
 )

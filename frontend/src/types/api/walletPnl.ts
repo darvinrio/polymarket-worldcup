@@ -1,10 +1,10 @@
 /**
- * Types mirroring the backend `UserPnl*` msgspec schemas
- * (see `backend/schemas.py` and `backend/controllers/user_pnl_controller.py`).
+ * Types mirroring the backend `WalletPnl*` msgspec schemas
+ * (see `backend/schemas.py` and `backend/controllers/wallet_pnl_controller.py`).
  */
 
 /** Aggregate post-fee PnL for a single trader. */
-export interface UserPnlRow {
+export interface WalletPnlRow {
   /** Wallet address (hex) of the trader. */
   trader: string;
   /** Aggregate PnL before fees, in USD. */
@@ -16,15 +16,15 @@ export interface UserPnlRow {
 }
 
 /** Top and bottom traders by aggregate post-fee PnL. */
-export interface UserPnlRanking {
+export interface WalletPnlRanking {
   /** The 10 most profitable traders, best first. */
-  top: UserPnlRow[];
+  top: WalletPnlRow[];
   /** The 10 least profitable traders, worst first. */
-  bottom: UserPnlRow[];
+  bottom: WalletPnlRow[];
 }
 
 /** One signed power-of-10 PnL bucket with a formatted range label. */
-export interface UserPnlBucket {
+export interface WalletPnlBucket {
   /** Sign of the bucket's post-fee PnL: -1, 0, or 1. */
   pnl_post_fee_sign: number;
   /** Signed log10 position of the bucket on the PnL axis. */
@@ -44,7 +44,7 @@ export interface UserPnlBucket {
 }
 
 /** One coarse gain/loss band over post-fee user PnL. */
-export interface UserPnlPie {
+export interface WalletPnlPie {
   /** Human-readable band label. */
   pie_bucket: string;
   /** Number of traders falling into the band. */

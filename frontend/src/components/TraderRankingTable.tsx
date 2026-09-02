@@ -4,7 +4,7 @@ import {
   formatWalletAddress,
   pnlPostFeeColor,
 } from "../lib/format";
-import type { UserPnlRow } from "../types/api/userPnl";
+import type { WalletPnlRow } from "../types/api/walletPnl";
 
 /** Props for the TraderRankingTable card. */
 export interface TraderRankingTableProps {
@@ -13,7 +13,7 @@ export interface TraderRankingTableProps {
   /** Optional one-line explanation under the title. */
   description?: string;
   /** Rows to render, already sorted in display order by the caller. */
-  traders: readonly UserPnlRow[];
+  traders: readonly WalletPnlRow[];
 }
 
 /**

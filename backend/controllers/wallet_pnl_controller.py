@@ -1,4 +1,4 @@
-"""User PnL endpoints: top/bottom traders and PnL distribution charts."""
+"""Wallet PnL endpoints: top/bottom traders and PnL distribution charts."""
 
 import math
 
@@ -6,10 +6,10 @@ import duckdb
 from litestar import get
 
 from schemas import (
-    UserPnlBucket,
-    UserPnlPie,
-    UserPnlRanking,
-    UserPnlRow,
+    WalletPnlBucket,
+    WalletPnlPie,
+    WalletPnlRanking,
+    WalletPnlRow,
 )
 
 TOP_PNL_QUERY = """
@@ -18,7 +18,7 @@ SELECT
     CAST(pnl AS DOUBLE) AS pnl,
     CAST(pnl_post_fee AS DOUBLE) AS pnl_post_fee,
     position_count
-FROM int_user_pnl
+FROM int_wallet_pnl
 ORDER BY pnl_post_fee DESC
 LIMIT 10
 """
@@ -29,7 +29,7 @@ SELECT
     CAST(pnl AS DOUBLE) AS pnl,
     CAST(pnl_post_fee AS DOUBLE) AS pnl_post_fee,
     position_count
-FROM int_user_pnl
+FROM int_wallet_pnl
 ORDER BY pnl_post_fee ASC
 LIMIT 10
 """
@@ -43,7 +43,7 @@ SELECT
     trader_count,
     ROUND(100.0 * trader_count / SUM(trader_count) OVER (), 1) AS trader_pct,
     CAST(pnl_post_fee_sum AS DOUBLE) AS pnl_post_fee_sum
-FROM fct_user_pnl_buckets
+FROM fct_wallet_pnl_buckets
 ORDER BY pnl_post_fee_bucket_low
 """
 
@@ -53,7 +53,7 @@ SELECT
     trader_count,
     ROUND(100.0 * trader_count / SUM(trader_count) OVER (), 1) AS trader_pct,
     CAST(pnl_post_fee_sum AS DOUBLE) AS pnl_post_fee_sum
-FROM fct_user_pnl_pie
+FROM fct_wallet_pnl_pie
 ORDER BY trader_count DESC
 """
 
@@ -89,8 +89,8 @@ def _format_range(low: float, high: float) -> str:
     return f"${_millify(low)} to ${_millify(high)}"
 
 
-@get("/user_pnl_ranking", sync_to_thread=False)
-def get_user_pnl_ranking(db: duckdb.DuckDBPyConnection) -> UserPnlRanking:
+@get("/wallet_pnl_ranking", sync_to_thread=False)
+def get_wallet_pnl_ranking(db: duckdb.DuckDBPyConnection) -> WalletPnlRanking:
     """Return the top and bottom 10 traders by aggregate post-fee PnL.
 
     Args:
@@ -100,7 +100,7 @@ def get_user_pnl_ranking(db: duckdb.DuckDBPyConnection) -> UserPnlRanking:
         The 10 most profitable and 10 least profitable traders.
     """
 
-    def _rows(query: str, descending: bool) -> list[UserPnlRow]:
+    def _rows(query: str, descending: bool) -> list[WalletPnlRow]:
         """Fetch and map ranking rows.
 
         Args:
@@ -111,27 +111,27 @@ def get_user_pnl_ranking(db: duckdb.DuckDBPyConnection) -> UserPnlRanking:
             Mapped trader PnL rows, most extreme first.
         """
         rows = db.execute(query).fetchall()
-        mapped = [UserPnlRow(*row) for row in rows]
+        mapped = [WalletPnlRow(*row) for row in rows]
         return sorted(mapped, key=lambda r: r.pnl_post_fee, reverse=descending)
 
     top = _rows(TOP_PNL_QUERY, descending=True)
     bottom = _rows(BOTTOM_PNL_QUERY, descending=False)
-    return UserPnlRanking(top=top, bottom=bottom)
+    return WalletPnlRanking(top=top, bottom=bottom)
 
 
-@get("/user_pnl_buckets", sync_to_thread=False)
-def get_user_pnl_buckets(db: duckdb.DuckDBPyConnection) -> list[UserPnlBucket]:
+@get("/wallet_pnl_buckets", sync_to_thread=False)
+def get_wallet_pnl_buckets(db: duckdb.DuckDBPyConnection) -> list[WalletPnlBucket]:
     """Return signed power-of-10 PnL buckets with formatted range labels.
 
     Args:
         db: Read-only DuckDB connection from the app lifespan.
 
     Returns:
-        One UserPnlBucket per bucket, ordered by lower bound ascending.
+        One WalletPnlBucket per bucket, ordered by lower bound ascending.
     """
     rows = db.execute(PNL_BUCKETS_QUERY).fetchall()
     return [
-        UserPnlBucket(
+        WalletPnlBucket(
             pnl_post_fee_sign=row[0],
             pnl_post_fee_signed_log10=row[1],
             pnl_post_fee_bucket_low=row[2],
@@ -145,15 +145,15 @@ def get_user_pnl_buckets(db: duckdb.DuckDBPyConnection) -> list[UserPnlBucket]:
     ]
 
 
-@get("/user_pnl_pie", sync_to_thread=False)
-def get_user_pnl_pie(db: duckdb.DuckDBPyConnection) -> list[UserPnlPie]:
+@get("/wallet_pnl_pie", sync_to_thread=False)
+def get_wallet_pnl_pie(db: duckdb.DuckDBPyConnection) -> list[WalletPnlPie]:
     """Return coarse gain/loss bands for the PnL pie chart.
 
     Args:
         db: Read-only DuckDB connection from the app lifespan.
 
     Returns:
-        One UserPnlPie per band, ordered by trader count descending.
+        One WalletPnlPie per band, ordered by trader count descending.
     """
     rows = db.execute(PIE_BUCKETS_QUERY).fetchall()
-    return [UserPnlPie(*row) for row in rows]
+    return [WalletPnlPie(*row) for row in rows]
