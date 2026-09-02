@@ -85,7 +85,7 @@ export function KpiDashboard(): JSX.Element {
     <div className="flex flex-col gap-8">
       <header>
         <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
-          Polymarket daily KPIs
+          Daily KPIs
         </h1>
         <p className="mt-1 text-sm text-neutral-500">
           {rows.length} days · {rangeLabel}

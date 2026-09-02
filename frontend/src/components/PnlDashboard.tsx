@@ -112,7 +112,7 @@ export function PnlDashboard(): JSX.Element {
     <div className="flex flex-col gap-8">
       <header>
         <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
-          Trader PnL
+          Trader PnL Distribution
         </h1>
         <p className="mt-1 text-sm text-neutral-500">
           Post-fee profit and loss across {totalTraders} traders with resolved
