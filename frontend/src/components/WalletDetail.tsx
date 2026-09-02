@@ -9,26 +9,24 @@ import {
 } from "../lib/format";
 import type { UserPnlRow, UserPositionPnl } from "../types/api/userPnl";
 
-/** Props for the TraderDrillPanel. */
-export interface TraderDrillPanelProps {
-  /** Wallet address (hex) of the drilled-in trader. */
-  trader: string;
-  /** Called when the panel should close (close button, Escape). */
-  onClose: () => void;
+/** Props for the WalletDetail island. */
+export interface WalletDetailProps {
+  /** Wallet address (hex) taken from the `/wallet/[wallet]` route param. */
+  wallet: string;
 }
 
 /** Aggregate and per-position PnL loaded for one trader. */
-interface DrillPayload {
+interface WalletPayload {
   /** Aggregate PnL row for the trader. */
   total: UserPnlRow;
   /** Per-position PnL rows, post-fee PnL descending (backend order). */
   positions: UserPositionPnl[];
 }
 
-/** Possible render states of the drill-in panel. */
-type DrillState =
+/** Possible render states of the wallet detail page. */
+type WalletState =
   | { status: "loading" }
-  | { status: "loaded"; payload: DrillPayload }
+  | { status: "loaded"; payload: WalletPayload }
   | { status: "missing" }
   | { status: "error"; message: string };
 
@@ -60,19 +58,19 @@ function Stat({ label, value }: { label: string; value: string }): JSX.Element {
 }
 
 /**
- * Drill-in panel for a single trader: fetches the aggregate PnL row and the
- * per-position breakdowns in parallel and shows an aggregate stats row plus
- * a positions table. A 404 from either endpoint (no resolved positions)
- * renders the empty state; Escape and the close button both close the panel.
+ * Page body for the dedicated wallet page: fetches the trader's aggregate
+ * PnL row and per-position breakdowns in parallel and shows an aggregate
+ * stats row plus a positions table. A 404 from either endpoint (no resolved
+ * positions) renders the empty state; any other failure renders the amber
+ * error box.
  *
- * @param props - Trader wallet address and close callback.
- * @returns The drill-in panel element.
+ * @param props - Wallet address from the route param.
+ * @returns The wallet detail element.
  */
-export function TraderDrillPanel({
-  trader,
-  onClose,
-}: TraderDrillPanelProps): JSX.Element {
-  const [state, setState] = useState<DrillState>({ status: "loading" });
+export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
+  const [state, setState] = useState<WalletState>({ status: "loading" });
+  // The backend queries by lowercased address; the URL segment may be mixed case.
+  const trader = wallet.toLowerCase();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -107,23 +105,7 @@ export function TraderDrillPanel({
       cancelled = true;
       controller.abort();
     };
-  }, [trader]);
-
-  useEffect(() => {
-    /**
-     * Closes the panel when Escape is pressed anywhere on the page.
-     *
-     * @param event - DOM keydown event.
-     * @returns Nothing; closes the panel as a side effect.
-     */
-    const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+  }, [wallet]);
 
   /** Columns of the positions table, in display order. */
   const positionColumns: readonly PositionColumn[] = [
@@ -195,21 +177,17 @@ export function TraderDrillPanel({
 
   return (
     <figure className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-4">
-        <figcaption className="flex flex-col gap-1">
-          <span className="text-sm font-semibold text-ink">Trader detail</span>
-          <span className="text-xs text-ink-muted" title={trader}>
-            {formatWalletAddress(trader)}
-          </span>
-        </figcaption>
-        <button
-          type="button"
-          onClick={onClose}
-          className="shrink-0 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink transition-colors duration-200 hover:border-ink-faint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      <figcaption className="flex flex-col gap-0.5">
+        <span
+          className="font-display text-lg font-bold tracking-tight text-ink"
+          title={trader}
         >
-          Close
-        </button>
-      </div>
+          {formatWalletAddress(trader)}
+        </span>
+        <span className="text-xs text-ink-muted">
+          Resolved positions, ordered by post-fee PnL
+        </span>
+      </figcaption>
       {state.status === "loading" ? (
         <p className="animate-pulse text-sm text-ink-muted">
           Loading trader detail…
@@ -286,3 +264,5 @@ export function TraderDrillPanel({
     </figure>
   );
 }
+
+export default WalletDetail;

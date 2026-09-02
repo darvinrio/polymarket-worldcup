@@ -21,6 +21,7 @@ Only use `bun` and `bunx`
     - Each todo has a human reviewer criterion
   - Zero Code
   - Any key constants or config values (colors, endpoints)
+- Do not progress past a task without explicit permission from the human (this includes spec generation too)
 - Only the Human can commit code
 
 ### Strict typing

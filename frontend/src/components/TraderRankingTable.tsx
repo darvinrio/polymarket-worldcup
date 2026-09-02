@@ -1,4 +1,4 @@
-import type { KeyboardEvent, JSX } from "react";
+import type { JSX } from "react";
 import {
   formatSignedUsdCompact,
   formatWalletAddress,
@@ -14,46 +14,23 @@ export interface TraderRankingTableProps {
   description?: string;
   /** Rows to render, already sorted in display order by the caller. */
   traders: readonly UserPnlRow[];
-  /** Wallet address of the currently drilled-in trader, if any. */
-  selectedTrader?: string | null;
-  /** Called with the full wallet address when a row is activated. */
-  onSelectTrader?: (trader: string) => void;
 }
 
 /**
  * Renders one trader ranking as a card with a table of rank, truncated
- * wallet, pre-fee PnL, post-fee PnL, and position count. Rows are clickable
- * when `onSelectTrader` is provided; the selected row is highlighted and the
- * full wallet address is exposed via the cell `title`.
+ * wallet, pre-fee PnL, post-fee PnL, and position count. Each row links to
+ * the trader's wallet page via a native anchor stretched across the row
+ * (full wallet address exposed via the anchor `title`); keyboard access
+ * comes from the link itself (Tab + Enter).
  *
- * @param props - Title, optional description, ordered rows, selection state, and row activation callback.
+ * @param props - Title, optional description, and ordered rows.
  * @returns The ranking table card element.
  */
 export function TraderRankingTable({
   title,
   description,
   traders,
-  selectedTrader = null,
-  onSelectTrader,
 }: TraderRankingTableProps): JSX.Element {
-  /**
-   * Activates a row via keyboard (Enter or Space), mirroring the click
-   * behaviour so the table stays keyboard accessible.
-   *
-   * @param event - Keyboard event on the row.
-   * @param trader - Full wallet address of the row's trader.
-   * @returns Nothing; activates the row as a side effect.
-   */
-  const handleRowKeyDown = (
-    event: KeyboardEvent<HTMLTableRowElement>,
-    trader: string,
-  ): void => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      onSelectTrader?.(trader);
-    }
-  };
-
   return (
     <figure className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm">
       <figcaption className="flex flex-col gap-1">
@@ -92,38 +69,20 @@ export function TraderRankingTable({
               </tr>
             ) : (
               traders.map((row, index) => {
-                const isSelected = row.trader === selectedTrader;
-                const selectable = onSelectTrader !== undefined;
                 return (
                   <tr
                     key={row.trader}
-                    tabIndex={selectable ? 0 : undefined}
-                    onClick={
-                      selectable
-                        ? () => onSelectTrader?.(row.trader)
-                        : undefined
-                    }
-                    onKeyDown={
-                      selectable
-                        ? (event) => handleRowKeyDown(event, row.trader)
-                        : undefined
-                    }
-                    className={[
-                      "border-t border-border tabular-nums transition-colors duration-150",
-                      selectable
-                        ? "cursor-pointer hover:bg-page focus-visible:bg-page focus-visible:outline-hidden"
-                        : "",
-                      isSelected ? "bg-accent-soft" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ")}
+                    className="relative border-t border-border tabular-nums transition-colors duration-150 hover:bg-page"
                   >
                     <td className="px-2 py-2 text-ink-faint">{index + 1}</td>
-                    <td
-                      className="px-2 py-2 font-medium whitespace-nowrap text-ink"
-                      title={row.trader}
-                    >
-                      {formatWalletAddress(row.trader)}
+                    <td className="px-2 py-2 font-medium whitespace-nowrap text-ink">
+                      <a
+                        href={`/wallet/${row.trader}`}
+                        title={row.trader}
+                        className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      >
+                        {formatWalletAddress(row.trader)}
+                      </a>
                     </td>
                     <td className="px-2 py-2 text-right text-ink-muted">
                       {formatSignedUsdCompact(row.pnl)}
