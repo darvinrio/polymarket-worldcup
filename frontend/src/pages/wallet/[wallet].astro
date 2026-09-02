@@ -1,0 +1,28 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import WalletDetail from "../../components/WalletDetail";
+
+// Required so this dynamic route is server-rendered on demand (no
+// getStaticPaths); Astro 7 static output prerenders every other route.
+export const prerender = false;
+---
+
+<BaseLayout
+  title="Wallet"
+  description="Aggregate and per-position resolved PnL for a single Polymarket trader."
+>
+  <main class="mx-auto max-w-7xl px-6 py-10">
+    <a
+      href="/pnl"
+      class="text-xs font-semibold tracking-wide text-ink-faint uppercase transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      ← Trader PnL
+    </a>
+    <h1 class="mt-4 font-display text-2xl font-bold tracking-tight text-ink">
+      Wallet
+    </h1>
+    <div class="mt-6">
+      <WalletDetail client:load wallet={Astro.params.wallet ?? ""} />
+    </div>
+  </main>
+</BaseLayout>
