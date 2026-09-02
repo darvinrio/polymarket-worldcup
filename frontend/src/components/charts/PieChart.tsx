@@ -75,7 +75,9 @@ function tooltipHtml(band: UserPnlPie, color: string): string {
  * trader count. Zero-count bands render no slice but keep their palette
  * slot so legends stay aligned. React owns the container and lifecycle;
  * d3 owns the SVG and the tooltip. Without an explicit `height` the chart
- * fills its parent so stretched card layouts keep the donut centered.
+ * fills its parent so stretched card layouts keep the donut centered;
+ * a min-height fallback keeps the donut visible inside auto-height
+ * parents (e.g. single-column mobile stacking) where `h-full` collapses.
  *
  * @param props - Pie bands and optional fixed chart height.
  * @returns The responsive chart element.
@@ -212,7 +214,9 @@ export function PieChart({ data, height }: PieChartProps): JSX.Element {
       role="img"
       aria-label="Donut chart of trader counts per post-fee PnL band"
       className={
-        height === undefined ? "relative h-full w-full" : "relative w-full"
+        height === undefined
+          ? "relative h-full min-h-56 w-full"
+          : "relative w-full"
       }
       style={height === undefined ? undefined : { height }}
     />
