@@ -69,7 +69,8 @@ const DEFAULT_DESCRIPTION =
         >
           Polymarket Explorer
         </a>
-        <nav class="flex items-center gap-5">
+        <!-- Desktop: inline links + theme toggle -->
+        <nav class="hidden items-center gap-5 md:flex">
           <a
             href="/dashboard"
             class="text-sm text-ink-muted transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -90,8 +91,125 @@ const DEFAULT_DESCRIPTION =
           </a>
           <ThemeToggle />
         </nav>
+        <!-- Mobile: theme toggle + hamburger -->
+        <div class="flex items-center gap-3 md:hidden">
+          <ThemeToggle />
+          <button
+            type="button"
+            data-mobile-menu-toggle
+            aria-expanded="false"
+            aria-controls="mobile-menu"
+            aria-label="Open menu"
+            class="group inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-ink-muted transition-colors duration-200 hover:border-ink-faint hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <!-- hamburger: shown while menu is closed -->
+            <svg
+              class="block size-4 group-aria-expanded:hidden"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M4 6h16M4 12h16M4 18h16"></path>
+            </svg>
+            <!-- close: shown while menu is open -->
+            <svg
+              class="hidden size-4 group-aria-expanded:block"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6L6 18"></path>
+            </svg>
+          </button>
+        </div>
       </div>
+      <!-- Mobile menu panel (toggled by data-mobile-menu-toggle) -->
+      <nav
+        id="mobile-menu"
+        hidden
+        class="border-t border-border md:hidden"
+        aria-label="Mobile navigation"
+      >
+        <div class="mx-auto flex max-w-7xl flex-col px-6 py-2">
+          <a
+            href="/dashboard"
+            class="border-b border-border py-3 text-base text-ink-muted transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            Dashboard
+          </a>
+          <a
+            href="/pnl"
+            class="border-b border-border py-3 text-base text-ink-muted transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            PnL
+          </a>
+          <a
+            href="/blog"
+            class="py-3 text-base text-ink-muted transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            Blog
+          </a>
+        </div>
+      </nav>
     </header>
+
+    <script>
+      /**
+       * Wires the mobile menu: the header hamburger toggles the `#mobile-menu`
+       * panel, syncing `aria-expanded`/`aria-label` on the button (which also
+       * swaps the hamburger/close icons via `group-aria-expanded` classes).
+       * The panel closes on link click (in-page navigation safety) and Escape.
+       */
+      function wireMobileMenu(): void {
+        const toggle = document.querySelector<HTMLButtonElement>(
+          "[data-mobile-menu-toggle]",
+        );
+        const menu = document.getElementById("mobile-menu");
+        if (!toggle || !menu) {
+          return;
+        }
+        const menuToggle = toggle;
+        const menuPanel = menu;
+
+        /**
+         * Sets the menu open state and keeps button/panel attributes in sync.
+         *
+         * @param open - Whether the menu should be visible.
+         */
+        function setOpen(open: boolean): void {
+          menuToggle.setAttribute("aria-expanded", open ? "true" : "false");
+          menuToggle.setAttribute(
+            "aria-label",
+            open ? "Close menu" : "Open menu",
+          );
+          menuPanel.toggleAttribute("hidden", !open);
+        }
+
+        toggle.addEventListener("click", () => {
+          setOpen(toggle.getAttribute("aria-expanded") !== "true");
+        });
+
+        menu.addEventListener("click", (event) => {
+          if (event.target instanceof Element && event.target.closest("a")) {
+            setOpen(false);
+          }
+        });
+
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            setOpen(false);
+          }
+        });
+      }
+
+      wireMobileMenu();
+    </script>
     <slot />
   </body>
 </html>
