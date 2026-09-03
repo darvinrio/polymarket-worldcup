@@ -14,10 +14,16 @@ import {
 import {
   formatSignedUsdCompact,
   formatUsd,
-  formatWalletAddress,
   pnlPostFeeColor,
   truncateMiddle,
 } from "../lib/format";
+
+/** Shared card shell, matching ChartCard / TraderRankingTable. */
+const CARD_CLASSES =
+  "flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm";
+
+/** Header of the positions card, shown above the table (or its state notice). */
+const POSITIONS_HEADING = "Resolved positions, ordered by post-fee PnL";
 
 /** Props for the WalletDetail island. */
 export interface WalletDetailProps {
@@ -175,92 +181,116 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
   ];
 
   return (
-    <figure className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm">
-      <figcaption className="flex flex-col gap-0.5">
-        <span
-          className="font-display text-lg font-bold tracking-tight text-ink"
-          title={trader}
-        >
-          {formatWalletAddress(trader)}
+    <div className="flex flex-col gap-4">
+      <section className={CARD_CLASSES}>
+        <span className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+          Wallet address
         </span>
-        <span className="text-xs text-ink-muted">
-          Resolved positions, ordered by post-fee PnL
-        </span>
-      </figcaption>
+        <span className="font-mono text-sm break-all text-ink">{trader}</span>
+      </section>
       {state.status === "loading" ? (
-        <p className="animate-pulse text-sm text-ink-muted">
-          Loading trader detail…
-        </p>
+        <>
+          <section className={CARD_CLASSES}>
+            <p className="animate-pulse text-sm text-ink-muted">
+              Loading stats…
+            </p>
+          </section>
+          <section className={CARD_CLASSES}>
+            <h2 className="text-sm font-semibold text-ink">
+              {POSITIONS_HEADING}
+            </h2>
+            <p className="animate-pulse text-sm text-ink-muted">
+              Loading positions…
+            </p>
+          </section>
+        </>
       ) : state.status === "missing" ? (
-        <p className="text-sm text-ink-muted">
-          No resolved positions for {formatWalletAddress(trader)}.
-        </p>
+        <section className={CARD_CLASSES}>
+          <h2 className="text-sm font-semibold text-ink">
+            {POSITIONS_HEADING}
+          </h2>
+          <p className="text-sm text-ink-muted">
+            No resolved positions for {trader}.
+          </p>
+        </section>
       ) : state.status === "error" ? (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-          <p className="font-semibold">Could not load trader detail</p>
-          <p className="mt-1">{state.message}</p>
-        </div>
+        <section className={CARD_CLASSES}>
+          <h2 className="text-sm font-semibold text-ink">
+            {POSITIONS_HEADING}
+          </h2>
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            <p className="font-semibold">Could not load trader detail</p>
+            <p className="mt-1">{state.message}</p>
+          </div>
+        </section>
       ) : (
         <>
-          <dl className="flex flex-wrap gap-x-10 gap-y-3">
-            <Stat
-              label="PnL"
-              value={formatSignedUsdCompact(state.payload.user.pnl)}
-            />
-            <Stat
-              label="PnL post-fee"
-              value={formatSignedUsdCompact(state.payload.user.pnl_post_fee)}
-            />
-            <Stat
-              label="Positions"
-              value={String(state.payload.user.position_count)}
-            />
-          </dl>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[44rem] border-collapse text-sm">
-              <thead>
-                <tr className="text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">
-                  {positionColumns.map((column, index) => (
-                    <th
-                      key={column.label}
-                      scope="col"
-                      className={
-                        index >= 2
-                          ? "px-2 py-2 text-right font-semibold"
-                          : "px-2 py-2 font-semibold"
-                      }
-                    >
-                      {column.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {state.payload.positions.length === 0 ? (
-                  <tr>
-                    <td
-                      className="px-2 py-4 text-sm text-ink-muted"
-                      colSpan={positionColumns.length}
-                    >
-                      No resolved positions.
-                    </td>
+          <section className={CARD_CLASSES}>
+            <dl className="flex flex-wrap gap-x-10 gap-y-3">
+              <Stat
+                label="PnL"
+                value={formatSignedUsdCompact(state.payload.user.pnl)}
+              />
+              <Stat
+                label="PnL post-fee"
+                value={formatSignedUsdCompact(state.payload.user.pnl_post_fee)}
+              />
+              <Stat
+                label="Positions"
+                value={String(state.payload.user.position_count)}
+              />
+            </dl>
+          </section>
+          <section className={CARD_CLASSES}>
+            <h2 className="text-sm font-semibold text-ink">
+              {POSITIONS_HEADING}
+            </h2>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[44rem] border-collapse text-sm">
+                <thead>
+                  <tr className="text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                    {positionColumns.map((column, index) => (
+                      <th
+                        key={column.label}
+                        scope="col"
+                        className={
+                          index >= 2
+                            ? "px-2 py-2 text-right font-semibold"
+                            : "px-2 py-2 font-semibold"
+                        }
+                      >
+                        {column.label}
+                      </th>
+                    ))}
                   </tr>
-                ) : (
-                  state.payload.positions.map((row) => (
-                    <tr
-                      key={row[POSITION_KEY]}
-                      className="border-t border-border tabular-nums"
-                    >
-                      {positionColumns.map((column) => column.render(row))}
+                </thead>
+                <tbody>
+                  {state.payload.positions.length === 0 ? (
+                    <tr>
+                      <td
+                        className="px-2 py-4 text-sm text-ink-muted"
+                        colSpan={positionColumns.length}
+                      >
+                        No resolved positions.
+                      </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : (
+                    state.payload.positions.map((row) => (
+                      <tr
+                        key={row[POSITION_KEY]}
+                        className="border-t border-border tabular-nums"
+                      >
+                        {positionColumns.map((column) => column.render(row))}
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
         </>
       )}
-    </figure>
+    </div>
   );
 }
 
