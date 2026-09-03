@@ -40,13 +40,10 @@ class WalletPnlRanking(Struct):
 
 
 class WalletPnlBucket(Struct):
-    """One signed power-of-10 PnL bucket with a formatted range label."""
+    """One signed power-of-10 PnL bucket."""
 
-    pnl_post_fee_sign: float
-    pnl_post_fee_signed_log10: float
     pnl_post_fee_bucket_low: float
     pnl_post_fee_bucket_high: float
-    bucket_range: str
     trader_count: int
     trader_pct: float
     pnl_post_fee_sum: float

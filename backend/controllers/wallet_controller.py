@@ -18,24 +18,23 @@ WHERE trader = ?
 
 WALLET_POSITIONS_PNL_QUERY = """
 SELECT
-    p.position_key,
-    p.token_id,
-    CAST(p.settlement_value AS DOUBLE) AS settlement_value,
-    CAST(p.final_shares AS DOUBLE) AS final_shares,
-    CAST(p.usd_fee AS DOUBLE) AS usd_fee,
-    CAST(p.usd_on_resolution AS DOUBLE) AS usd_on_resolution,
-    CAST(p.usd_invested AS DOUBLE) AS usd_invested,
-    CAST(p.usd_realized AS DOUBLE) AS usd_realized,
-    CAST(p.pnl AS DOUBLE) AS pnl,
-    CAST(p.pnl_post_fee AS DOUBLE) AS pnl_post_fee,
-    m.question,
-    m.condition_id,
-    m.token_outcome,
-    m.final_outcome
-FROM int_positions_pnl p
-LEFT JOIN stg_wc_markets m USING (token_id)
-WHERE p.trader = ?
-ORDER BY p.pnl_post_fee DESC
+    position_key,
+    token_id,
+    CAST(settlement_value AS DOUBLE) AS settlement_value,
+    CAST(final_shares AS DOUBLE) AS final_shares,
+    CAST(usd_fee AS DOUBLE) AS usd_fee,
+    CAST(usd_on_resolution AS DOUBLE) AS usd_on_resolution,
+    CAST(usd_invested AS DOUBLE) AS usd_invested,
+    CAST(usd_realized AS DOUBLE) AS usd_realized,
+    CAST(pnl AS DOUBLE) AS pnl,
+    CAST(pnl_post_fee AS DOUBLE) AS pnl_post_fee,
+    question,
+    condition_id,
+    token_outcome,
+    final_outcome
+FROM int_positions_pnl_enriched
+WHERE trader = ?
+ORDER BY pnl_post_fee DESC
 """
 
 
