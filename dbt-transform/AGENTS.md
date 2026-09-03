@@ -13,7 +13,7 @@ DBT + DuckDB
 ## Pre-requisites
 
 - Run `uv run dbt debug` to verify it works before any session
-- Run `uv run dbt config` to check SQL errors before `uv run dbt run`
+- Run `uv run dbt parse` to check SQL errors before `uv run dbt run`
 
 ## SQL Standards
 
