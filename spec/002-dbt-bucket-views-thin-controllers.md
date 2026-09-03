@@ -152,12 +152,14 @@ each human commit. Do not proceed past a section without explicit permission.
   wallet page needs). Add to `intermediate/schema.yml`.
 - **Human reviewer criterion:** view returns market metadata per position;
   `dbt test` passes.
+- **Commit:** `04959a1` 
 
 ### 6. dbt verification
 - `uv run dbt debug`, `uv run dbt config`, `uv run dbt run`, `uv run dbt test`
   all green.
 - **Human reviewer criterion:** full dbt pipeline green with no changed
   warnings.
+- **Commit:** None
 
 ### 7. Backend schemas + `wallet_pnl_controller`
 - Slim `WalletPnlBucket` to `{pnl_post_fee_bucket_low, pnl_post_fee_bucket_high,
