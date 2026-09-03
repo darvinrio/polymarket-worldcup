@@ -63,7 +63,7 @@ Rebuild `/wallet/{wallet}` (frontend-only — backend, API contract, types untou
 - **Human reviewer criterion:** copy button copies the full address; both links open the
   correct Polymarket profile and Polygonscan address page in a new tab; icons swap with
   the theme toggle.
-- **Commit:** _(pending human review)_
+- **Commit:** `3f77339` (refined post-review: icon-only links + icon copy button)
 
 ### 3. Custom 404 page
 
