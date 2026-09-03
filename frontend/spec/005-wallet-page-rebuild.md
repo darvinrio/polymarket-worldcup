@@ -48,7 +48,7 @@ Rebuild `/wallet/{wallet}` (frontend-only — backend, API contract, types untou
 - **Human reviewer criterion:** `/wallet/{addr}` shows no back link, the full address as
   h1 + tab title, three visually distinct cards, and the still-populated 7-column table;
   light/dark + 375px pass (no page-level horizontal scroll; address wraps).
-- **Commit:** _(pending human review)_
+- **Commit:** `5d8db73`
 
 ### 2. Address card actions
 

@@ -1,4 +1,9 @@
-import { useEffect, useState, type JSX } from "react";
+import { useEffect, useRef, useState, type JSX } from "react";
+import type { ImageMetadata } from "astro";
+import etherscanDark from "../assets/logos/etherscan-dark.svg";
+import etherscanLight from "../assets/logos/etherscan-light.svg";
+import polymarketDark from "../assets/logos/polymarket-dark.svg";
+import polymarketLight from "../assets/logos/polymarket-light.svg";
 import { fetchWalletDetail } from "../lib/api/walletDetail";
 import {
   PNL_POST_FEE,
@@ -25,6 +30,34 @@ const CARD_CLASSES =
 /** Header of the positions card, shown above the table (or its state notice). */
 const POSITIONS_HEADING = "Resolved positions, ordered by post-fee PnL";
 
+/** Duration of the "Copied" feedback before the copy button reverts (ms). */
+const COPY_FEEDBACK_MS = 1500;
+
+/** External links shown in the address card, keyed by brand. */
+const EXTERNAL_LINKS: readonly {
+  /** Accessible + visible link text. */
+  label: string;
+  /** Builds the target URL from the lowercased wallet address. */
+  href: (address: string) => string;
+  /** Light-theme icon (svg URL import). */
+  iconLight: ImageMetadata;
+  /** Dark-theme icon (svg URL import). */
+  iconDark: ImageMetadata;
+}[] = [
+  {
+    label: "Polymarket",
+    href: (address) => `https://polymarket.com/profile/${address}`,
+    iconLight: polymarketLight,
+    iconDark: polymarketDark,
+  },
+  {
+    label: "Polygonscan",
+    href: (address) => `https://polygonscan.com/address/${address}`,
+    iconLight: etherscanLight,
+    iconDark: etherscanDark,
+  },
+];
+
 /** Props for the WalletDetail island. */
 export interface WalletDetailProps {
   /** Wallet address (hex) taken from the `/wallet/[wallet]` route param. */
@@ -44,6 +77,53 @@ interface PositionColumn {
   label: string;
   /** Renders one cell of the column for a position row. */
   render: (row: WalletPosition) => JSX.Element;
+}
+
+/**
+ * Renders one icon-only external link in the address card: the brand icon
+ * (theme-swapped via two `<img>` variants) with the label as a hover
+ * tooltip via `title`.
+ *
+ * @param props - Label (tooltip + accessible name), URL, and the light/dark
+ *   icon image metadata.
+ * @returns The external link element.
+ */
+function ExternalLink({
+  label,
+  href,
+  iconLight,
+  iconDark,
+}: {
+  label: string;
+  href: string;
+  iconLight: ImageMetadata;
+  iconDark: ImageMetadata;
+}): JSX.Element {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={label}
+      title={label}
+      className="inline-flex items-center justify-center rounded-md p-1 text-ink-muted transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      <img
+        src={iconLight.src}
+        alt=""
+        width={16}
+        height={16}
+        className="size-4 dark:hidden"
+      />
+      <img
+        src={iconDark.src}
+        alt=""
+        width={16}
+        height={16}
+        className="hidden size-4 dark:block"
+      />
+    </a>
+  );
 }
 
 /**
@@ -77,8 +157,42 @@ function Stat({ label, value }: { label: string; value: string }): JSX.Element {
  */
 export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
   const [state, setState] = useState<WalletState>({ status: "loading" });
+  const [copied, setCopied] = useState(false);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The backend queries by lowercased address; the URL segment may be mixed case.
   const trader = wallet.toLowerCase();
+
+  /**
+   * Copies the full address to the clipboard and shows transient
+   * "Copied" feedback that reverts after COPY_FEEDBACK_MS.
+   *
+   * @returns Nothing; state updates drive the feedback label.
+   */
+  function handleCopy(): void {
+    navigator.clipboard
+      .writeText(trader)
+      .then(() => {
+        setCopied(true);
+        if (copyTimer.current !== null) {
+          clearTimeout(copyTimer.current);
+        }
+        copyTimer.current = setTimeout(
+          () => setCopied(false),
+          COPY_FEEDBACK_MS,
+        );
+      })
+      .catch(() => {
+        // Clipboard unavailable/denied: no feedback, address stays visible.
+      });
+  }
+
+  useEffect(() => {
+    return () => {
+      if (copyTimer.current !== null) {
+        clearTimeout(copyTimer.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -186,7 +300,58 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
         <span className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
           Wallet address
         </span>
-        <span className="font-mono text-sm break-all text-ink">{trader}</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="font-mono text-sm break-all text-ink">{trader}</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="inline-flex items-center justify-center rounded-md p-1 text-ink-muted transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              aria-label={
+                copied ? "Address copied" : `Copy wallet address ${trader}`
+              }
+              title={copied ? "Copied" : "Copy address"}
+            >
+              {copied ? (
+                <svg
+                  className="size-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20 6 9 17l-5-5"></path>
+                </svg>
+              ) : (
+                <svg
+                  className="size-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                </svg>
+              )}
+            </button>
+            {EXTERNAL_LINKS.map((link) => (
+              <ExternalLink
+                key={link.label}
+                label={link.label}
+                href={link.href(trader)}
+                iconLight={link.iconLight}
+                iconDark={link.iconDark}
+              />
+            ))}
+          </div>
+        </div>
       </section>
       {state.status === "loading" ? (
         <>
