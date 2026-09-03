@@ -143,6 +143,8 @@ each human commit. Do not proceed past a section without explicit permission.
 - Update `models/marts/schema.yml`.
 - **Human reviewer criterion:** views query correctly; `sum(trader_pct)` ≈ 100
   with ROUND(,1); uniqueness test passes.
+- **Commit:** `f9b76c4` (fcts to views + trader_pct; human also added
+  `not_null` on `int_wallet_pnl_bucketed` low/high/pie in merger)
 
 ### 5. `int_positions_pnl_enriched` view
 - New view = `int_positions_pnl` LEFT JOIN `stg_wc_markets` selecting
