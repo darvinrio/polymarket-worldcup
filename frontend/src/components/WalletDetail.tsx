@@ -8,7 +8,9 @@ import { fetchWalletDetail } from "../lib/api/walletDetail";
 import {
   PNL_POST_FEE,
   POSITION_KEY,
+  QUESTION,
   TOKEN_ID,
+  TOKEN_OUTCOME,
   USD_FEE,
   USD_INVESTED,
   USD_ON_RESOLUTION,
@@ -20,7 +22,6 @@ import {
   formatSignedUsdCompact,
   formatUsd,
   pnlPostFeeColor,
-  truncateMiddle,
 } from "../lib/format";
 
 /** Shared card shell, matching ChartCard / TraderRankingTable. */
@@ -229,24 +230,24 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
   /** Columns of the positions table, in display order. */
   const positionColumns: readonly PositionColumn[] = [
     {
-      label: "Position key",
+      label: "Question",
       render: (row) => (
-        <td
-          className="max-w-[14rem] px-2 py-2 break-all whitespace-normal text-ink-muted"
-          title={row[POSITION_KEY]}
-        >
-          {truncateMiddle(row[POSITION_KEY], 12, 8)}
+        <td className="max-w-[24rem] px-2 py-2 whitespace-normal">
+          <a
+            href={`/token/${row[TOKEN_ID]}`}
+            title={row[TOKEN_ID]}
+            className="break-all text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {row[QUESTION]}
+          </a>
         </td>
       ),
     },
     {
-      label: "Token",
+      label: "Token outcome",
       render: (row) => (
-        <td
-          className="max-w-[10rem] px-2 py-2 break-all whitespace-normal text-ink-muted"
-          title={row[TOKEN_ID]}
-        >
-          {truncateMiddle(row[TOKEN_ID], 8, 6)}
+        <td className="px-2 py-2 whitespace-normal text-ink">
+          {row[TOKEN_OUTCOME]}
         </td>
       ),
     },
@@ -410,8 +411,11 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
             <h2 className="text-sm font-semibold text-ink">
               {POSITIONS_HEADING}
             </h2>
+            <p className="text-xs text-ink-faint">
+              Click a question to open its token page.
+            </p>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[44rem] border-collapse text-sm">
+              <table className="w-full min-w-[48rem] border-collapse text-sm">
                 <thead>
                   <tr className="text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">
                     {positionColumns.map((column, index) => (

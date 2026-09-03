@@ -72,7 +72,7 @@ Rebuild `/wallet/{wallet}` (frontend-only — backend, API contract, types untou
   page (function before theme).
 - **Human reviewer criterion:** any unmatched route (e.g. `/nope`) renders the custom
   404 page, not Astro's default; `bun run build` emits it.
-- **Commit:** _(pending human review)_
+- **Commit:** `cd8d4c6`
 
 ### 4. Positions table rebuild
 
