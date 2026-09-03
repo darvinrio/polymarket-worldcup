@@ -111,6 +111,8 @@ each human commit. Do not proceed past a section without explicit permission.
   views; backend controllers only filter and cast."
 - **Human reviewer criterion:** read the three AGENTS.md files and confirm
   the convention is stated clearly.
+- **Commit:** `4ae5f72` (backend + dbt-transform only; root AGENTS.md
+  conventions section uncommitted at continue time)
 
 ### 2. Macro `signed_bucket`
 - Create `dbt-transform/macros/signed_bucket.sql` emitting
