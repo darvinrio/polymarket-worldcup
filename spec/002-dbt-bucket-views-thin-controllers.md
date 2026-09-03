@@ -199,10 +199,13 @@ each human commit. Do not proceed past a section without explicit permission.
 - **Human reviewer criterion:** `bun run build` succeeds with the backend up,
   fails with a clear message with the backend down; pnl page renders from
   static data.
+- **Commit:** `6363b72` (9 + 10 + 11 landed together — the typing change,
+  categorical chart, and build-time page are inherently coupled and only
+  compile as a unit)
 
 ### 12. Full verification
 - Backend: `ruff format`, `ruff check`, `ty check`.
 - Frontend: `bun format`, `bun run build`.
-- dbt: `debug`, `config`, `run`, `test`.
+- dbt: `debug`, `parse`, `run`, `test`.
 - **Human reviewer criterion:** all four checklists green; spot-check pages
   (pnl, daily kpi, wallet) render correctly.
