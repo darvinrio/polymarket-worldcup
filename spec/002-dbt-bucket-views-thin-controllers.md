@@ -122,6 +122,7 @@ each human commit. Do not proceed past a section without explicit permission.
 - **Human reviewer criterion:** macro expands via `uv run dbt compile`; a
   scratch query over `int_wallet_pnl` shows 14 rows with bounds matching the
   current `int_wallet_pnl` buckets and the 4 canonical pie labels.
+- **Commit:** `200b022` (macro + parity check analysis; spec recorded)
 
 ### 3. Slim `int_wallet_pnl` + `int_wallet_pnl_bucketed` view
 - Slim `int_wallet_pnl.sql` to `trader, pnl, pnl_post_fee, position_count`

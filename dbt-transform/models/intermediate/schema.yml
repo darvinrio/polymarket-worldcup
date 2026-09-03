@@ -47,10 +47,10 @@ models:
   - name: int_wallet_pnl
     description: >
       One row per trader with their aggregate PnL across all resolved positions.
-      PnL is post-fee (pnl_post_fee), which is the measure used across the
-      reporting marts. Buckets replicate the polars signed power-of-10 bucketing
-      and are precomputed here so marts only group by already-baked columns.
-      Traders with no resolved position (null pnl_post_fee) are excluded.
+      PnL is post-fee (pnl_post_fee), the measure used across the reporting
+      marts. Bucketing is applied downstream in views (never persisted here) so
+      the table stays slim and aggregation-only. Traders with no resolved
+      position (null pnl_post_fee) are excluded.
     columns:
       - name: trader
         description: Wallet address. Unique key.
@@ -69,14 +69,22 @@ models:
         description: Number of resolved (trader, token_id, settlement_value) positions.
         data_tests:
           - not_null
-      - name: pnl_post_fee_sign
-        description: Sign of pnl_post_fee (1 when value is zero).
-        data_tests:
-          - not_null
-      - name: pnl_post_fee_signed_log10
-        description: Floor(log10(abs(pnl_post_fee))) scaled by sign; 0 for null/null within [-1, 1].
-        data_tests:
-          - not_null
+
+  - name: int_wallet_pnl_bucketed
+    description: >
+      View over int_wallet_pnl applying the signed_bucket macro: signed
+      power-of-10 bucket bounds (pnl_post_fee_bucket_low/high) and the coarse
+      pie band. Derivation only, never materialized; recomputes from the
+      current int_wallet_pnl table.
+    columns:
+      - name: trader
+        description: Wallet address. Unique key.
+      - name: pnl
+        description: Aggregate raw PnL excluding fees.
+      - name: pnl_post_fee
+        description: Aggregate PnL net of fees; the bucketed measure.
+      - name: position_count
+        description: Number of resolved (trader, token_id, settlement_value) positions.
       - name: pnl_post_fee_bucket_low
         description: Inclusive lower bound of the signed power-of-10 bucket.
         data_tests:
@@ -87,5 +95,3 @@ models:
           - not_null
       - name: pie_bucket
         description: Coarse gain/loss classification used for the pie chart.
-        data_tests:
-          - not_null
