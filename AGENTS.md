@@ -42,5 +42,5 @@ Convention on where to store what data and its processing
     - Each todo has a human reviewer criterion
   - Zero Code
   - Any key constants or config values (colors, endpoints)
-- Do not progress past a task without explicit permission from the human (this includes spec generation too)
+- Do not progress past a task without explicit permission from the human (this includes spec generation and saving too)
 - Only the Human can commit code
