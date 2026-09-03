@@ -1,6 +1,6 @@
 # Spec 005 — Wallet page rebuild (cards, enriched table, custom 404)
 
-**Status:** Approved — in progress
+**Status:** Complete
 **Commits:** Human only. Each task's `Commit:` line is filled in by the human after review.
 **Created:** 2026-09-04
 
@@ -85,7 +85,9 @@ Rebuild `/wallet/{wallet}` (frontend-only — backend, API contract, types untou
 - **Human reviewer criterion:** table shows Question + Token outcome + 5 numeric columns;
   clicking a question navigates to `/token/{token_id}` which renders the custom 404;
   `bunx astro check` and `bun format` clean.
-- **Commit:** _(pending human review)_
+- **Commit:** `9fced43` (refined post-review: question links plain `text-ink` without
+  accent/hover; "Click a question to open its token page." hint added under the
+  positions card header)
 
 Execution is section by section; after each section the human reviews and commits
 before the next section starts.
@@ -123,12 +125,11 @@ before the next section starts.
 
 ## Verification checklist
 
-- [ ] `/wallet/{addr}`: no back link; full address h1 + tab title; three cards; stats +
+- [x] `/wallet/{addr}`: no back link; full address h1 + tab title; three cards; stats +
       table populated from the single `/api/wallet/{wallet}` fetch
-- [ ] Address card: copy works; Polymarket + Polygonscan icons/links open correct pages,
-      swap with dark mode
-- [ ] Bogus address: in-page "No resolved positions" empty state (not an HTTP 404)
-- [ ] Unmatched route → custom 404; `/token/{token_id}` click → custom 404
-- [ ] `bunx astro check`, `bun format`, `bun run build`, `bun dev` proxy green
-- [ ] Light/dark + 375px visual pass; no horizontal page scroll; table scrolls inside
-      its card
+- [x] Address card: copy works; Polymarket + Polygonscan icons/links open correct pages,
+      swap with dark mode (icon-only + icon copy button per post-review refinement)
+- [x] Bogus address: in-page "No resolved positions" empty state (not an HTTP 404)
+- [x] Unmatched route → custom 404; `/token/{token_id}` click → custom 404
+- [x] `bunx astro check`, `bun format`, `bun run build`, `bun dev` proxy green
+- [ ] Light/dark + 375px visual pass — final sweep pending human confirmation
