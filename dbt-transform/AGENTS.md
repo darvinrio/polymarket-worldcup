@@ -22,5 +22,7 @@ DBT + DuckDB
 
 ## DBT Standards
 
+- Aggregations are materialized as tables
+- Computations/derivations are views
 - Maintain clear `sources.yml` and `schema.yml`
 - Every mart must have unique key and not null checks
