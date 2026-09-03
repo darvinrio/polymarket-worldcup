@@ -133,6 +133,7 @@ each human commit. Do not proceed past a section without explicit permission.
 - **Human reviewer criterion:** `uv run dbt run` and `uv run dbt test` pass;
   `int_wallet_pnl_bucketed` returns 14 distinct (low, high) rows matching the
   old bucket bounds.
+- **Commit:** `84aef09` (slim table + bucketed view; scoped run/test green)
 
 ### 4. fct views (buckets + pie)
 - Rewrite `fct_wallet_pnl_buckets.sql` and `fct_wallet_pnl_pie.sql` as

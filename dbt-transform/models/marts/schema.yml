@@ -64,21 +64,13 @@ models:
 
   - name: fct_wallet_pnl_buckets
     description: >
-      Histogram-ready fact: one row per signed power-of-10 PnL bucket over
-      post-fee wallet PnL. Each trader is counted once in exactly one bucket.
-      Mirrors the polars `bucket_pl` signed log10 bucketing applied to wallet
-      aggregate PnL (pnl_post_fee), built from int_wallet_pnl.
-      Composite uniqueness of (pnl_post_fee_sign, pnl_post_fee_signed_log10)
+      Histogram-ready fact view: one row per signed power-of-10 PnL bucket over
+      post-fee wallet PnL, derived from int_wallet_pnl_bucketed. Each trader is
+      counted once in exactly one bucket. trader_pct is a derived ratio over the
+      base int_wallet_pnl table count, so it can never go stale.
+      Composite uniqueness of (pnl_post_fee_bucket_low, pnl_post_fee_bucket_high)
       is enforced by the singular test tests/unique_fct_wallet_pnl_buckets.sql.
     columns:
-      - name: pnl_post_fee_sign
-        description: Sign of the bucketed measure (1 when zero).
-        data_tests:
-          - not_null
-      - name: pnl_post_fee_signed_log10
-        description: Log10 magnitude of the bucket, signed.
-        data_tests:
-          - not_null
       - name: pnl_post_fee_bucket_low
         description: Inclusive lower bound of the bucket in USD.
         data_tests:
@@ -91,6 +83,10 @@ models:
         description: Number of traders in this bucket.
         data_tests:
           - not_null
+      - name: trader_pct
+        description: Percent of all traders in this bucket.
+        data_tests:
+          - not_null
       - name: pnl_post_fee_sum
         description: Sum of post-fee PnL across traders in the bucket.
         data_tests:
@@ -98,9 +94,10 @@ models:
 
   - name: fct_wallet_pnl_pie
     description: >
-      Pie-chart fact: one row per coarse gain/loss band over post-fee wallet PnL
-      (Significant Loss, Small Loss, Small Gain, Positive). Each trader counted
-      once in exactly one band.
+      Pie-chart fact view over post-fee wallet PnL (Significant Loss, Small Loss,
+      Small Gain, Positive), derived from int_wallet_pnl_bucketed. Each trader is
+      counted once in exactly one band. trader_pct is a derived ratio over the
+      base int_wallet_pnl table count, so it can never go stale.
     columns:
       - name: pie_bucket
         description: Coarse PnL band label.
@@ -109,6 +106,10 @@ models:
           - not_null
       - name: trader_count
         description: Number of traders in the band.
+        data_tests:
+          - not_null
+      - name: trader_pct
+        description: Percent of all traders in this band.
         data_tests:
           - not_null
       - name: pnl_post_fee_sum
