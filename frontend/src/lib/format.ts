@@ -209,3 +209,20 @@ export function pnlPostFeeColor(value: number): string {
   }
   return "text-ink";
 }
+
+/**
+ * Formats a PnL bucket's inclusive low / exclusive high bounds as a
+ * low-to-high range in compact currency, e.g. `$-1K to $-100`. Used for
+ * the histogram tooltip's bucket label; the axis shows single compact
+ * endpoints instead so bars stay readable.
+ *
+ * @param low - Inclusive lower bound of the bucket in USD.
+ * @param high - Exclusive upper bound of the bucket in USD.
+ * @returns Compact currency range label.
+ */
+export function formatRange(low: number, high: number): string {
+  if (!Number.isFinite(low) || !Number.isFinite(high)) {
+    return "–";
+  }
+  return `$${formatCompactNumber(low)} to $${formatCompactNumber(high)}`;
+}

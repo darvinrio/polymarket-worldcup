@@ -3,10 +3,10 @@ import {
   axisBottom,
   axisLeft,
   axisRight,
-  bisector,
   curveStepAfter,
   line,
   pointer,
+  scaleBand,
   scaleLinear,
   select,
   tickStep,
@@ -15,6 +15,7 @@ import {
 import {
   formatCompactNumber,
   formatPercent,
+  formatRange,
   formatSignedUsdCompact,
 } from "../../lib/format";
 import type { WalletPnlBucket } from "../../types/api/walletPnl";
@@ -37,10 +38,10 @@ export interface BucketHistogramChartProps {
   height?: number;
 }
 
-/** Internal position/cumulative pair consumed by the step-line generator. */
+/** Internal band/cumulative pair consumed by the step-line generator. */
 interface CdfPoint {
-  /** Signed log10 x-position of the bucket. */
-  position: number;
+  /** Index of the bucket in payload order (categorical x position). */
+  bandIndex: number;
   /** Cumulative trader share through this bucket, in percent. */
   cumulativePct: number;
 }
@@ -54,70 +55,20 @@ interface Margins {
 }
 
 /**
- * Formats a signed log10 bucket position as a currency label for x-axis
- * ticks, e.g. -3 → "$-1K", 0 → "$0", 2 → "$100", 6 → "$1M", 9 → "$1B".
- *
- * @param position - Signed log10 value of the bucket.
- * @returns Currency label for the axis tick.
- */
-function formatPositionTick(position: number): string {
-  if (position === 0) {
-    return "$0";
-  }
-  const sign = position < 0 ? "-" : "";
-  return `$${sign}${formatCompactNumber(10 ** Math.abs(position))}`;
-}
-
-/**
  * Builds the cumulative-% step points for the CDF overlay, accumulating
- * `trader_pct` in payload order (ascending bucket bounds). Values clamp at
- * 100 so rounding noise cannot push the line past the fixed right axis.
+ * `trader_pct` in payload order (ascending bucket bounds) and placing each
+ * point on the bucket's band index. Values clamp at 100 so rounding noise
+ * cannot push the line past the fixed right axis.
  *
  * @param data - Buckets in ascending bound order.
  * @returns One cumulative point per bucket.
  */
 function toCdfPoints(data: readonly WalletPnlBucket[]): CdfPoint[] {
   let cumulative = 0;
-  return data.map((bucket) => {
+  return data.map((bucket, bandIndex) => {
     cumulative = Math.min(cumulative + bucket.trader_pct, 100);
-    return {
-      position: bucket.pnl_post_fee_signed_log10,
-      cumulativePct: cumulative,
-    };
+    return { bandIndex, cumulativePct: cumulative };
   });
-}
-
-/**
- * Finds the smallest pixel gap between adjacent bucket positions so bars
- * never overlap, with a floor so thin buckets (e.g. the zero bucket next
- * to a gap) stay visible.
- *
- * @param positions - Bucket x-positions in ascending order.
- * @param scale - The x scale mapping positions to pixels.
- * @param innerWidth - Usable plot width in px.
- * @returns Bar width in px, at least 2.
- */
-function barWidthFor(
-  positions: readonly number[],
-  scale: (value: number) => number,
-  innerWidth: number,
-): number {
-  if (positions.length <= 1) {
-    return Math.min(innerWidth * 0.4, 80);
-  }
-  let step = Number.POSITIVE_INFINITY;
-  for (let index = 1; index < positions.length; index += 1) {
-    const previous = positions[index - 1];
-    const current = positions[index];
-    if (previous === undefined || current === undefined) {
-      continue;
-    }
-    step = Math.min(step, Math.abs(scale(current) - scale(previous)));
-  }
-  if (!Number.isFinite(step)) {
-    return Math.min(innerWidth * 0.4, 80);
-  }
-  return Math.max(Math.min(step * 0.7, 80), 2);
 }
 
 /**
@@ -129,7 +80,7 @@ function barWidthFor(
  */
 function tooltipHtml(bucket: WalletPnlBucket): string {
   return (
-    `<div style="font-weight:600;">${bucket.bucket_range}</div>` +
+    `<div style="font-weight:600;">${formatRange(bucket.pnl_post_fee_bucket_low, bucket.pnl_post_fee_bucket_high)}</div>` +
     `<div style="display:flex;align-items:center;gap:6px;margin-top:3px;">` +
     `<span style="width:8px;height:8px;border-radius:2px;background:${BAR_COLOR};flex:none;"></span>` +
     `<span style="flex:1;color:#d4d4d4;">Traders</span>` +
@@ -148,10 +99,12 @@ function tooltipHtml(bucket: WalletPnlBucket): string {
 
 /**
  * Histogram of trader counts per signed power-of-10 post-fee PnL bucket
- * with a cumulative-% step line (CDF) on a fixed 0–100% right axis.
- * React owns the container and lifecycle; d3 owns everything inside the
- * SVG plus the tooltip. The x axis shows currency positions, not log
- * exponents.
+ * with a cumulative-% step line (CDF) on a fixed 0–100% right axis. Bars
+ * sit on a categorical `scaleBand` x axis — one even-width band per bucket
+ * in payload order — with compact range-endpoint ticks (every other one
+ * skipped for readability); the full low-to-high range label lives in the
+ * tooltip. React owns the container and lifecycle; d3 owns everything
+ * inside the SVG plus the tooltip.
  *
  * @param props - Bucket rows and optional chart height.
  * @returns The responsive chart element.
@@ -174,9 +127,6 @@ export function BucketHistogramChart({
       return undefined;
     }
 
-    const positions = data.map((bucket) => bucket.pnl_post_fee_signed_log10);
-    const minPosition = Math.min(...positions);
-    const maxPosition = Math.max(...positions);
     const maxCount = Math.max(...data.map((bucket) => bucket.trader_count));
     const cdfPoints = toCdfPoints(data);
 
@@ -203,9 +153,11 @@ export function BucketHistogramChart({
       .append("g")
       .attr("transform", `translate(${margins.left}, ${margins.top})`);
 
-    const xScale = scaleLinear()
-      .domain([minPosition - 0.5, maxPosition + 0.5])
-      .range([0, innerWidth]);
+    const xScale = scaleBand<number>()
+      .domain(data.map((_, index) => index))
+      .range([0, innerWidth])
+      .paddingInner(0.35)
+      .paddingOuter(0.2);
 
     // Integer-only count ticks: pick a nice step, then round the top up to
     // a multiple of it so the axis always ends on a tick.
@@ -230,47 +182,52 @@ export function BucketHistogramChart({
       .attr("stroke", "var(--pm-chart-grid)")
       .attr("stroke-dasharray", "3 3");
 
-    const barWidth = barWidthFor(positions, xScale, innerWidth);
     const bars = plot.append("g");
-    data.forEach((bucket) => {
+    data.forEach((bucket, index) => {
       if (bucket.trader_count <= 0) {
         return;
       }
       bars
         .append("rect")
-        .attr("x", xScale(bucket.pnl_post_fee_signed_log10) - barWidth / 2)
+        .attr("x", xScale(index) ?? 0)
         .attr("y", yCount(bucket.trader_count))
-        .attr("width", barWidth)
+        .attr("width", xScale.bandwidth())
         .attr("height", Math.max(yCount(0) - yCount(bucket.trader_count), 0))
         .attr("fill", BAR_COLOR);
     });
 
+    const bandRight = (bandIndex: number): number =>
+      (xScale(bandIndex) ?? 0) + xScale.bandwidth();
     const cdfLine = line<CdfPoint>()
-      .x((point) => xScale(point.position))
+      .x((point) => bandRight(point.bandIndex))
       .y((point) => yPct(point.cumulativePct))
       .curve(curveStepAfter);
     plot
       .append("path")
-      .datum(toCdfPoints(data))
+      .datum(cdfPoints)
       .attr("fill", "none")
       .attr("stroke", CDF_COLOR)
       .attr("stroke-width", 2)
       .attr("stroke-linejoin", "round")
       .attr("d", cdfLine);
 
-    const xTickValues = positions.filter(
-      (position, index) =>
-        Number.isInteger(position) && positions.indexOf(position) === index,
-    );
+    const xTickIndices = data
+      .map((_, index) => index)
+      .filter((index) => index % 2 === 0);
     plot
       .append("g")
       .attr("transform", `translate(0, ${innerHeight})`)
       .call(
         axisBottom(xScale)
-          .tickValues(xTickValues)
-          .tickFormat((value: NumberValue) =>
-            formatPositionTick(Number(value)),
-          ),
+          .tickValues(xTickIndices)
+          .tickSizeOuter(0)
+          .tickFormat((index: NumberValue) => {
+            const bucket = data[Number(index)];
+            if (bucket === undefined) {
+              return "";
+            }
+            return `$${formatCompactNumber(bucket.pnl_post_fee_bucket_low)}`;
+          }),
       )
       .selectAll("text")
       .attr("font-size", 10)
@@ -315,15 +272,12 @@ export function BucketHistogramChart({
       .style("line-height", "1.4")
       .style("box-shadow", "0 4px 12px rgba(0, 0, 0, 0.25)");
 
-    const bisectPosition = bisector<CdfPoint, number>(
-      (point) => point.position,
-    ).center;
-
     svg.on("mousemove", (event: MouseEvent) => {
       const [pointerX, pointerY] = pointer(event, container);
-      const index = bisectPosition(
-        cdfPoints,
-        xScale.invert(pointerX - margins.left),
+      const relX = pointerX - margins.left;
+      const index = Math.min(
+        data.length - 1,
+        Math.max(0, Math.round(relX / xScale.step())),
       );
       const bucket = data[index];
       if (bucket === undefined) {

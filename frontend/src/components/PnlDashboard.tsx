@@ -1,9 +1,4 @@
-import { useEffect, useState, type JSX } from "react";
-import {
-  fetchWalletPnlBuckets,
-  fetchWalletPnlPie,
-  fetchWalletPnlRanking,
-} from "../lib/api/walletPnl";
+import type { JSX } from "react";
 import type {
   WalletPnlBucket,
   WalletPnlPie,
@@ -14,82 +9,32 @@ import { BucketHistogramChart } from "./charts/BucketHistogramChart";
 import { PieChart, pieSliceColor } from "./charts/PieChart";
 import { TraderRankingTable } from "./TraderRankingTable";
 
-/** All PnL payloads the island loads in parallel. */
-interface PnlData {
+/** Props for the prop-driven PnL dashboard, prefetched at build time. */
+export interface PnlDashboardProps {
   /** Signed power-of-10 buckets for the distribution histogram. */
-  buckets: WalletPnlBucket[];
+  buckets: readonly WalletPnlBucket[];
   /** Coarse gain/loss bands for the donut pie. */
-  pie: WalletPnlPie[];
+  pie: readonly WalletPnlPie[];
   /** Top and bottom traders by aggregate post-fee PnL. */
   ranking: WalletPnlRanking;
 }
 
 /**
- * PnL island: loads buckets, pie bands, and the trader ranking from the
- * backend in parallel and renders the distribution chart, pie, and top /
- * bottom ranking tables with loading, error, and empty states. Ranking rows
- * are links to the trader's `/wallet/{address}` page.
+ * Trader PnL page: statically renders buckets, pie bands, and the top /
+ * bottom trader rankings from build-time props (fetched once in
+ * `pnl.astro` frontmatter; the build fails if the backend is unreachable so
+ * stale data never ships). Rendering is synchronous — no runtime fetch,
+ * loading, or error states. Ranking rows link to each trader's
+ * `/wallet/{address}` page.
  *
+ * @param props - Build-time buckets, pie bands, and ranking.
  * @returns The trader PnL page element.
  */
-export function PnlDashboard(): JSX.Element {
-  const [data, setData] = useState<PnlData | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let cancelled = false;
-    Promise.all([
-      fetchWalletPnlBuckets(controller.signal),
-      fetchWalletPnlPie(controller.signal),
-      fetchWalletPnlRanking(controller.signal),
-    ])
-      .then(([buckets, pie, ranking]) => {
-        if (!cancelled) {
-          setData({ buckets, pie, ranking });
-        }
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          setErrorMessage(
-            error instanceof Error
-              ? error.message
-              : "Failed to load trader PnL.",
-          );
-        }
-      });
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, []);
-
-  if (errorMessage !== null) {
-    return (
-      <div className="rounded-xl border border-amber-300 bg-amber-50 p-6 text-sm text-amber-900">
-        <p className="font-semibold">Could not load trader PnL</p>
-        <p className="mt-1">{errorMessage}</p>
-        <p className="mt-3 text-xs">
-          Make sure the backend is running:{" "}
-          <code className="rounded bg-amber-100 px-1 py-0.5">
-            uv run litestar --app main:app run --reload
-          </code>{" "}
-          from{" "}
-          <code className="rounded bg-amber-100 px-1 py-0.5">backend/</code>.
-        </p>
-      </div>
-    );
-  }
-
-  if (data === null) {
-    return (
-      <p className="animate-pulse text-sm text-ink-muted">
-        Loading trader PnL…
-      </p>
-    );
-  }
-
-  const { buckets, pie, ranking } = data;
+export function PnlDashboard({
+  buckets,
+  pie,
+  ranking,
+}: PnlDashboardProps): JSX.Element {
   if (
     buckets.length === 0 &&
     pie.length === 0 &&

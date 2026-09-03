@@ -23,18 +23,12 @@ export interface WalletPnlRanking {
   bottom: WalletPnlRow[];
 }
 
-/** One signed power-of-10 PnL bucket with a formatted range label. */
+/** One signed power-of-10 PnL bucket. */
 export interface WalletPnlBucket {
-  /** Sign of the bucket's post-fee PnL: -1, 0, or 1. */
-  pnl_post_fee_sign: number;
-  /** Signed log10 position of the bucket on the PnL axis. */
-  pnl_post_fee_signed_log10: number;
   /** Inclusive lower bound of the bucket in USD. */
   pnl_post_fee_bucket_low: number;
   /** Exclusive upper bound of the bucket in USD. */
   pnl_post_fee_bucket_high: number;
-  /** Human-readable range label, e.g. "$-1k to $-100". */
-  bucket_range: string;
   /** Number of traders falling into the bucket. */
   trader_count: number;
   /** Share of all traders in the bucket, in percent. */
