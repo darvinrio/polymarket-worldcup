@@ -35,6 +35,74 @@ function parseWalletPnlRow(value: unknown, label: string): WalletPnlRow {
       value.position_count,
       `${label}.position_count`,
     ),
+    usd_fee: parseFiniteNumber(value.usd_fee, `${label}.usd_fee`),
+    usd_on_resolution: parseFiniteNumber(
+      value.usd_on_resolution,
+      `${label}.usd_on_resolution`,
+    ),
+    usd_invested: parseFiniteNumber(
+      value.usd_invested,
+      `${label}.usd_invested`,
+    ),
+    usd_realized: parseFiniteNumber(
+      value.usd_realized,
+      `${label}.usd_realized`,
+    ),
+    buy_market_fills: parseInteger(
+      value.buy_market_fills,
+      `${label}.buy_market_fills`,
+    ),
+    sell_market_fills: parseInteger(
+      value.sell_market_fills,
+      `${label}.sell_market_fills`,
+    ),
+    buy_limit_fills: parseInteger(
+      value.buy_limit_fills,
+      `${label}.buy_limit_fills`,
+    ),
+    sell_limit_fills: parseInteger(
+      value.sell_limit_fills,
+      `${label}.sell_limit_fills`,
+    ),
+    buy_market_fills_usd: parseFiniteNumber(
+      value.buy_market_fills_usd,
+      `${label}.buy_market_fills_usd`,
+    ),
+    sell_market_fills_usd: parseFiniteNumber(
+      value.sell_market_fills_usd,
+      `${label}.sell_market_fills_usd`,
+    ),
+    buy_limit_fills_usd: parseFiniteNumber(
+      value.buy_limit_fills_usd,
+      `${label}.buy_limit_fills_usd`,
+    ),
+    sell_limit_fills_usd: parseFiniteNumber(
+      value.sell_limit_fills_usd,
+      `${label}.sell_limit_fills_usd`,
+    ),
+    split_count: parseInteger(value.split_count, `${label}.split_count`),
+    merge_count: parseInteger(value.merge_count, `${label}.merge_count`),
+    convert_count: parseInteger(value.convert_count, `${label}.convert_count`),
+    transfer_count: parseInteger(
+      value.transfer_count,
+      `${label}.transfer_count`,
+    ),
+    split_count_usd: parseFiniteNumber(
+      value.split_count_usd,
+      `${label}.split_count_usd`,
+    ),
+    merge_count_usd: parseFiniteNumber(
+      value.merge_count_usd,
+      `${label}.merge_count_usd`,
+    ),
+    convert_count_usd: parseFiniteNumber(
+      value.convert_count_usd,
+      `${label}.convert_count_usd`,
+    ),
+    transfer_count_usd: parseFiniteNumber(
+      value.transfer_count_usd,
+      `${label}.transfer_count_usd`,
+    ),
   };
 }
 

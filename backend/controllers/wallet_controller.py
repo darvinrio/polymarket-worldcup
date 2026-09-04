@@ -16,7 +16,27 @@ SELECT
     trader,
     CAST(pnl AS DOUBLE) AS pnl,
     CAST(pnl_post_fee AS DOUBLE) AS pnl_post_fee,
-    position_count
+    position_count,
+    CAST(usd_fee AS DOUBLE) AS usd_fee,
+    CAST(usd_on_resolution AS DOUBLE) AS usd_on_resolution,
+    CAST(usd_invested AS DOUBLE) AS usd_invested,
+    CAST(usd_realized AS DOUBLE) AS usd_realized,
+    CAST(buy_market_fills AS BIGINT) AS buy_market_fills,
+    CAST(sell_market_fills AS BIGINT) AS sell_market_fills,
+    CAST(buy_limit_fills AS BIGINT) AS buy_limit_fills,
+    CAST(sell_limit_fills AS BIGINT) AS sell_limit_fills,
+    COALESCE(CAST(buy_market_fills_usd AS DOUBLE), 0.0) AS buy_market_fills_usd,
+    COALESCE(CAST(sell_market_fills_usd AS DOUBLE), 0.0) AS sell_market_fills_usd,
+    COALESCE(CAST(buy_limit_fills_usd AS DOUBLE), 0.0) AS buy_limit_fills_usd,
+    COALESCE(CAST(sell_limit_fills_usd AS DOUBLE), 0.0) AS sell_limit_fills_usd,
+    CAST(split_count AS BIGINT) AS split_count,
+    CAST(merge_count AS BIGINT) AS merge_count,
+    CAST(convert_count AS BIGINT) AS convert_count,
+    CAST(transfer_count AS BIGINT) AS transfer_count,
+    COALESCE(CAST(split_count_usd AS DOUBLE), 0.0) AS split_count_usd,
+    COALESCE(CAST(merge_count_usd AS DOUBLE), 0.0) AS merge_count_usd,
+    COALESCE(CAST(convert_count_usd AS DOUBLE), 0.0) AS convert_count_usd,
+    COALESCE(CAST(transfer_count_usd AS DOUBLE), 0.0) AS transfer_count_usd
 FROM int_wallet_pnl
 WHERE trader = ?
 """

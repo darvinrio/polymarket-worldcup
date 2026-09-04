@@ -24,12 +24,32 @@ class DailyKpi(Struct):
 
 
 class WalletPnlRow(Struct):
-    """Aggregate post-fee PnL for a single trader."""
+    """Aggregate PnL and activity for a single trader."""
 
     trader: str
     pnl: float
     pnl_post_fee: float
     position_count: int
+    usd_fee: float
+    usd_on_resolution: float
+    usd_invested: float
+    usd_realized: float
+    buy_market_fills: int
+    sell_market_fills: int
+    buy_limit_fills: int
+    sell_limit_fills: int
+    buy_market_fills_usd: float
+    sell_market_fills_usd: float
+    buy_limit_fills_usd: float
+    sell_limit_fills_usd: float
+    split_count: int
+    merge_count: int
+    convert_count: int
+    transfer_count: int
+    split_count_usd: float
+    merge_count_usd: float
+    convert_count_usd: float
+    transfer_count_usd: float
 
 
 class WalletPnlRanking(Struct):
