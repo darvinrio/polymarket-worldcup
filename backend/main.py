@@ -4,7 +4,11 @@ from litestar import Litestar, get
 from litestar.di import Provide
 
 from controllers.daily_kpi_controller import get_daily_kpi
-from controllers.wallet_controller import get_wallet_detail
+from controllers.wallet_controller import (
+    get_wallet_detail,
+    get_wallet_position_buckets,
+    get_wallet_position_pie,
+)
 from controllers.wallet_pnl_controller import (
     get_wallet_pnl_buckets,
     get_wallet_pnl_pie,
@@ -26,6 +30,8 @@ app = Litestar(
         get_wallet_pnl_buckets,
         get_wallet_pnl_pie,
         get_wallet_detail,
+        get_wallet_position_buckets,
+        get_wallet_position_pie,
         hello_there,
     ],
     lifespan=[db_lifespan],

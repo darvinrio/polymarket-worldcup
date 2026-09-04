@@ -58,6 +58,25 @@ class WalletPnlPie(Struct):
     pnl_post_fee_sum: float
 
 
+class WalletPositionBucket(Struct):
+    """One signed power-of-10 PnL bucket over a trader's positions."""
+
+    pnl_post_fee_bucket_low: float
+    pnl_post_fee_bucket_high: float
+    position_count: int
+    position_pct: float
+    pnl_post_fee_sum: float
+
+
+class WalletPositionPie(Struct):
+    """One coarse gain/loss band over a trader's positions."""
+
+    pie_bucket: str
+    position_count: int
+    position_pct: float
+    pnl_post_fee_sum: float
+
+
 class WalletDetail(Struct):
     """Combined aggregate and per-position PnL payload for the wallet page."""
 

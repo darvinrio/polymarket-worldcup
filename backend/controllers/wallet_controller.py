@@ -4,7 +4,12 @@ import duckdb
 from litestar import get
 from litestar.exceptions import NotFoundException
 
-from schemas import WalletDetail, WalletPnlRow
+from schemas import (
+    WalletDetail,
+    WalletPnlRow,
+    WalletPositionBucket,
+    WalletPositionPie,
+)
 
 WALLET_USER_QUERY = """
 SELECT
@@ -35,6 +40,29 @@ SELECT
 FROM int_positions_pnl_enriched
 WHERE trader = ?
 ORDER BY pnl_post_fee DESC
+"""
+
+WALLET_POSITION_BUCKETS_QUERY = """
+SELECT
+    pnl_post_fee_bucket_low,
+    pnl_post_fee_bucket_high,
+    position_count,
+    position_pct,
+    CAST(pnl_post_fee_sum AS DOUBLE) AS pnl_post_fee_sum
+FROM fct_wallet_position_buckets
+WHERE trader = ?
+ORDER BY pnl_post_fee_bucket_low
+"""
+
+WALLET_POSITION_PIE_QUERY = """
+SELECT
+    pie_bucket,
+    position_count,
+    position_pct,
+    CAST(pnl_post_fee_sum AS DOUBLE) AS pnl_post_fee_sum
+FROM fct_wallet_position_pie
+WHERE trader = ?
+ORDER BY position_count DESC
 """
 
 
@@ -76,3 +104,39 @@ def get_wallet_detail(db: duckdb.DuckDBPyConnection, wallet: str) -> WalletDetai
         for row in rows
     ]
     return WalletDetail(user=WalletPnlRow(*user), positions=positions)
+
+
+@get("/wallet/{wallet:str}/position_buckets", sync_to_thread=False)
+def get_wallet_position_buckets(
+    db: duckdb.DuckDBPyConnection, wallet: str
+) -> list[WalletPositionBucket]:
+    """Return one trader's per-position signed power-of-10 PnL buckets.
+
+    Args:
+        db: Read-only DuckDB connection from the app lifespan.
+        wallet: Wallet address (hex) of the trader to look up.
+
+    Returns:
+        One WalletPositionBucket per bucket, ordered by lower bound ascending.
+        Empty when the trader has no resolved positions.
+    """
+    rows = db.execute(WALLET_POSITION_BUCKETS_QUERY, [wallet.lower()]).fetchall()
+    return [WalletPositionBucket(*row) for row in rows]
+
+
+@get("/wallet/{wallet:str}/position_pie", sync_to_thread=False)
+def get_wallet_position_pie(
+    db: duckdb.DuckDBPyConnection, wallet: str
+) -> list[WalletPositionPie]:
+    """Return one trader's per-position coarse gain/loss bands.
+
+    Args:
+        db: Read-only DuckDB connection from the app lifespan.
+        wallet: Wallet address (hex) of the trader to look up.
+
+    Returns:
+        One WalletPositionPie per band, ordered by position count descending.
+        Empty when the trader has no resolved positions.
+    """
+    rows = db.execute(WALLET_POSITION_PIE_QUERY, [wallet.lower()]).fetchall()
+    return [WalletPositionPie(*row) for row in rows]
