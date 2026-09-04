@@ -1,0 +1,103 @@
+import plotly.graph_objects as go
+import polars as pl
+from loguru import logger
+from plotly.subplots import make_subplots
+
+from load import gib_dataset
+
+logger.info("START")
+
+DATA = "best2025"
+# DATA = "wc"
+logger.info(f"Data of {DATA}")
+
+events_enhanced_lf, final_positions_lf = gib_dataset(
+    DATA,
+)
+markets_lf = pl.scan_parquet(f"../data/raw/{DATA}_markets.parquet").filter(
+    pl.col("tags").str.contains("Google Search")
+)
+
+# creating a price df
+price_df = (
+    events_enhanced_lf.filter(
+        # filter for clob trades
+        pl.col("trade_type").is_in(
+            [
+                "clob__buy__full_order",
+                "clob__sell__full_order",
+                "clob__buy__swap_fill",
+                "clob__sell__swap_fill",
+                "clob__buy__split",
+                "clob__sell__merge",
+            ]
+        )
+    )
+    .with_columns(
+        pl.col("usd").truediv(pl.col("shares_delta").abs()).alias("price"),
+        pl.col("block_time").shift(-1).alias("next_block_time"),
+        pl.col("block_number").shift(-1).alias("next_block_number"),
+        pl.col("evt_index").shift(-1).alias("next_evt_index"),
+    )
+    .select(
+        "block_time",
+        "condition_id",
+        "token_id",
+        "question",
+        "token_outcome",
+        "price",
+        "next_block_time",
+        "next_block_number",
+        "next_evt_index",
+    )
+)
+resolution_price_df = markets_lf.with_columns(
+    pl.col("resolved_on_timestamp").alias("block_time"),
+    pl.col("condition_id").alias("condition_id"),
+    pl.col("token_id").alias("token_id"),
+    pl.col("question").alias("question"),
+    pl.col("token_outcome").alias("token_outcome"),
+    pl.col("settlement_value").alias("price"),
+    pl.col("market_end_time").alias("next_block_time"),
+    pl.lit(None).alias("next_block_number"),
+    pl.lit(None).alias("next_evt_index"),
+)
+final_price_df = pl.concat([price_df, resolution_price_df])
+
+# Donald Trump Market:
+condition_id = "0x7a461888f0011b1730d74422388d76626b800033eb10a8fff4643984fb9f8806"
+# Alpha Racoon:
+wallet = "0xee50a31c3f5a7c77824b12a941a54388a2827ed6"
+
+
+dt_price_df = price_df.filter(pl.col("condition_id") == condition_id).collect()
+ar_activity_df = events_enhanced_lf.filter(
+    pl.col("trader") == wallet & pl.col("condition_id") == condition_id
+).collect()
+
+fig = make_subplots(rows=1, cols=1)
+
+for token_outcome, group in dt_price_df.group_by("token_outcome"):
+    logger.info(f"Processing token_outcome: {token_outcome}")
+    time = group.select("block_time").to_series().to_list()
+    price = group.select("price").to_series().to_list()
+    tokens = group.select("token_id").to_series().to_list()
+
+    fig.add_trace(go.Scatter(x=time, y=price, name=token_outcome[0]))
+
+title = dt_price_df.select("question").head(1).to_series().to_list()[0]
+
+
+fig.update_layout(
+    height=600,
+    width=900,
+    title={
+        "text": title,
+        "subtitle": {"text": f"Condition ID: {condition_id}"},
+        "x": 0.5,
+        "y": 0.95,
+    },
+    template="seaborn",
+)
+
+fig.write_html("dt_price.html")
