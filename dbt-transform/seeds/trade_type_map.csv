@@ -1,0 +1,13 @@
+trade_type,side,fill_kind,category
+clob__buy__full_order,buy,market,buy_market
+clob__sell__full_order,sell,market,sell_market
+clob__buy__swap_fill,buy,limit,buy_limit
+clob__sell__swap_fill,sell,limit,sell_limit
+clob__buy__split,buy,limit,buy_limit
+clob__sell__merge,sell,limit,sell_limit
+split,,,split
+merge,,,merge
+convert_to_yes,,,convert
+convert_from_no,,,convert
+transfer_in,,,transfer
+transfer_out,,,transfer

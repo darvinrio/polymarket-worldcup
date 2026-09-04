@@ -1,0 +1,23 @@
+version: 2
+
+seeds:
+  - name: trade_type_map
+    description: >
+      Source-of-truth classification of trade_type into fill taxonomy.
+      The six clob__ types map to a market/limit fill on a buy/sell side
+      and are counted by row; the bare split/merge/convert/transfer types
+      are their own category and are counted by distinct tx_hash.
+    columns:
+      - name: trade_type
+        description: Event trade_type string, e.g. clob__buy__full_order.
+        data_tests:
+          - unique
+          - not_null
+      - name: side
+        description: buy or sell for clob fills; null for bare split/merge/convert/transfer.
+      - name: fill_kind
+        description: market for full orders, limit for swap splits/merges; null otherwise.
+      - name: category
+        description: Canonical bucket (buy_market/sell_market/buy_limit/sell_limit/split/merge/convert/transfer).
+        data_tests:
+          - not_null
