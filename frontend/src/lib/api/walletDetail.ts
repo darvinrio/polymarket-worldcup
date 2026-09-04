@@ -1,14 +1,30 @@
 import {
+  BUY_LIMIT_FILLS,
+  BUY_LIMIT_FILLS_USD,
+  BUY_MARKET_FILLS,
+  BUY_MARKET_FILLS_USD,
   CONDITION_ID,
+  CONVERT_COUNT,
+  CONVERT_COUNT_USD,
   FINAL_OUTCOME,
   FINAL_SHARES,
+  MERGE_COUNT,
+  MERGE_COUNT_USD,
   PNL,
   PNL_POST_FEE,
   POSITION_KEY,
   QUESTION,
+  SELL_LIMIT_FILLS,
+  SELL_LIMIT_FILLS_USD,
+  SELL_MARKET_FILLS,
+  SELL_MARKET_FILLS_USD,
   SETTLEMENT_VALUE,
+  SPLIT_COUNT,
+  SPLIT_COUNT_USD,
   TOKEN_ID,
   TOKEN_OUTCOME,
+  TRANSFER_COUNT,
+  TRANSFER_COUNT_USD,
   USD_FEE,
   USD_INVESTED,
   USD_ON_RESOLUTION,
@@ -57,15 +73,15 @@ function parseWalletSummary(value: unknown, label: string): WalletSummary {
  *
  * @param value - Raw element from the JSON payload.
  * @param label - Field path used in error messages.
- * @returns A fully validated 14-value WalletPosition tuple.
- * @throws Error when the element is not a 14-wide array of matching scalars.
+ * @returns A fully validated 30-value WalletPosition tuple.
+ * @throws Error when the element is not a 30-wide array of matching scalars.
  */
 function parseWalletPosition(value: unknown, label: string): WalletPosition {
   if (!Array.isArray(value)) {
     throw new Error(`${label}: expected an array`);
   }
-  if (value.length !== 14) {
-    throw new Error(`${label}: expected a 14-value tuple`);
+  if (value.length !== 30) {
+    throw new Error(`${label}: expected a 30-value tuple`);
   }
   return [
     parseString(value[POSITION_KEY], `${label}[${POSITION_KEY}]`),
@@ -81,6 +97,40 @@ function parseWalletPosition(value: unknown, label: string): WalletPosition {
     parseFiniteNumber(value[USD_REALIZED], `${label}[${USD_REALIZED}]`),
     parseFiniteNumber(value[PNL], `${label}[${PNL}]`),
     parseFiniteNumber(value[PNL_POST_FEE], `${label}[${PNL_POST_FEE}]`),
+    parseInteger(value[BUY_MARKET_FILLS], `${label}[${BUY_MARKET_FILLS}]`),
+    parseInteger(value[SELL_MARKET_FILLS], `${label}[${SELL_MARKET_FILLS}]`),
+    parseInteger(value[BUY_LIMIT_FILLS], `${label}[${BUY_LIMIT_FILLS}]`),
+    parseInteger(value[SELL_LIMIT_FILLS], `${label}[${SELL_LIMIT_FILLS}]`),
+    parseFiniteNumber(
+      value[BUY_MARKET_FILLS_USD],
+      `${label}[${BUY_MARKET_FILLS_USD}]`,
+    ),
+    parseFiniteNumber(
+      value[SELL_MARKET_FILLS_USD],
+      `${label}[${SELL_MARKET_FILLS_USD}]`,
+    ),
+    parseFiniteNumber(
+      value[BUY_LIMIT_FILLS_USD],
+      `${label}[${BUY_LIMIT_FILLS_USD}]`,
+    ),
+    parseFiniteNumber(
+      value[SELL_LIMIT_FILLS_USD],
+      `${label}[${SELL_LIMIT_FILLS_USD}]`,
+    ),
+    parseInteger(value[SPLIT_COUNT], `${label}[${SPLIT_COUNT}]`),
+    parseInteger(value[MERGE_COUNT], `${label}[${MERGE_COUNT}]`),
+    parseInteger(value[CONVERT_COUNT], `${label}[${CONVERT_COUNT}]`),
+    parseInteger(value[TRANSFER_COUNT], `${label}[${TRANSFER_COUNT}]`),
+    parseFiniteNumber(value[SPLIT_COUNT_USD], `${label}[${SPLIT_COUNT_USD}]`),
+    parseFiniteNumber(value[MERGE_COUNT_USD], `${label}[${MERGE_COUNT_USD}]`),
+    parseFiniteNumber(
+      value[CONVERT_COUNT_USD],
+      `${label}[${CONVERT_COUNT_USD}]`,
+    ),
+    parseFiniteNumber(
+      value[TRANSFER_COUNT_USD],
+      `${label}[${TRANSFER_COUNT_USD}]`,
+    ),
     parseString(value[QUESTION], `${label}[${QUESTION}]`),
     parseString(value[CONDITION_ID], `${label}[${CONDITION_ID}]`),
     parseString(value[TOKEN_OUTCOME], `${label}[${TOKEN_OUTCOME}]`),

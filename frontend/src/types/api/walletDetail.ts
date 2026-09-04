@@ -38,18 +38,50 @@ export const USD_REALIZED = 7;
 export const PNL = 8;
 /** Tag index of the post-fee PnL (9) inside a `WalletPosition` tuple. */
 export const PNL_POST_FEE = 9;
-/** Tag index of the market question (10) inside a `WalletPosition` tuple. */
-export const QUESTION = 10;
-/** Tag index of the condition id (11) inside a `WalletPosition` tuple. */
-export const CONDITION_ID = 11;
-/** Tag index of the token outcome (12) inside a `WalletPosition` tuple. */
-export const TOKEN_OUTCOME = 12;
-/** Tag index of the final outcome (13) inside a `WalletPosition` tuple. */
-export const FINAL_OUTCOME = 13;
+/** Tag index of the market-order fill count (10) inside a `WalletPosition` tuple. */
+export const BUY_MARKET_FILLS = 10;
+/** Tag index of the market-order sell fill count (11) inside a `WalletPosition` tuple. */
+export const SELL_MARKET_FILLS = 11;
+/** Tag index of the limit-order buy fill count (12) inside a `WalletPosition` tuple. */
+export const BUY_LIMIT_FILLS = 12;
+/** Tag index of the limit-order sell fill count (13) inside a `WalletPosition` tuple. */
+export const SELL_LIMIT_FILLS = 13;
+/** Tag index of the market-order buy fill USD (14) inside a `WalletPosition` tuple. */
+export const BUY_MARKET_FILLS_USD = 14;
+/** Tag index of the market-order sell fill USD (15) inside a `WalletPosition` tuple. */
+export const SELL_MARKET_FILLS_USD = 15;
+/** Tag index of the limit-order buy fill USD (16) inside a `WalletPosition` tuple. */
+export const BUY_LIMIT_FILLS_USD = 16;
+/** Tag index of the limit-order sell fill USD (17) inside a `WalletPosition` tuple. */
+export const SELL_LIMIT_FILLS_USD = 17;
+/** Tag index of the distinct split transaction count (18) inside a `WalletPosition` tuple. */
+export const SPLIT_COUNT = 18;
+/** Tag index of the distinct merge transaction count (19) inside a `WalletPosition` tuple. */
+export const MERGE_COUNT = 19;
+/** Tag index of the distinct convert transaction count (20) inside a `WalletPosition` tuple. */
+export const CONVERT_COUNT = 20;
+/** Tag index of the distinct transfer transaction count (21) inside a `WalletPosition` tuple. */
+export const TRANSFER_COUNT = 21;
+/** Tag index of the split transaction USD (22) inside a `WalletPosition` tuple. */
+export const SPLIT_COUNT_USD = 22;
+/** Tag index of the merge transaction USD (23) inside a `WalletPosition` tuple. */
+export const MERGE_COUNT_USD = 23;
+/** Tag index of the convert transaction USD (24) inside a `WalletPosition` tuple. */
+export const CONVERT_COUNT_USD = 24;
+/** Tag index of the transfer transaction USD (25) inside a `WalletPosition` tuple. */
+export const TRANSFER_COUNT_USD = 25;
+/** Tag index of the market question (26) inside a `WalletPosition` tuple. */
+export const QUESTION = 26;
+/** Tag index of the condition id (27) inside a `WalletPosition` tuple. */
+export const CONDITION_ID = 27;
+/** Tag index of the token outcome (28) inside a `WalletPosition` tuple. */
+export const TOKEN_OUTCOME = 28;
+/** Tag index of the final outcome (29) inside a `WalletPosition` tuple. */
+export const FINAL_OUTCOME = 29;
 
 /**
- * One resolved position as a fixed 14-value tuple. Tag order matches columns
- * 0–13 above (see spec 001 "Position tuple — fixed tag order (14 values)").
+ * One resolved position as a fixed 30-value tuple. Tag order matches columns
+ * 0–29 above (see spec 001 "Position tuple — fixed tag order").
  */
 export type WalletPosition = [
   string, // position_key
@@ -62,6 +94,22 @@ export type WalletPosition = [
   number, // usd_realized
   number, // pnl
   number, // pnl_post_fee
+  number, // buy_market_fills
+  number, // sell_market_fills
+  number, // buy_limit_fills
+  number, // sell_limit_fills
+  number, // buy_market_fills_usd
+  number, // sell_market_fills_usd
+  number, // buy_limit_fills_usd
+  number, // sell_limit_fills_usd
+  number, // split_count
+  number, // merge_count
+  number, // convert_count
+  number, // transfer_count
+  number, // split_count_usd
+  number, // merge_count_usd
+  number, // convert_count_usd
+  number, // transfer_count_usd
   string, // question
   string, // condition_id
   string, // token_outcome

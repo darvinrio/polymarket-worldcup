@@ -93,6 +93,22 @@ class WalletDetail(Struct):
             float,  # usd_realized
             float,  # pnl
             float,  # pnl_post_fee
+            int,  # buy_market_fills
+            int,  # sell_market_fills
+            int,  # buy_limit_fills
+            int,  # sell_limit_fills
+            float,  # buy_market_fills_usd
+            float,  # sell_market_fills_usd
+            float,  # buy_limit_fills_usd
+            float,  # sell_limit_fills_usd
+            int,  # split_count
+            int,  # merge_count
+            int,  # convert_count
+            int,  # transfer_count
+            float,  # split_count_usd
+            float,  # merge_count_usd
+            float,  # convert_count_usd
+            float,  # transfer_count_usd
             str,  # question
             str,  # condition_id
             str,  # token_outcome

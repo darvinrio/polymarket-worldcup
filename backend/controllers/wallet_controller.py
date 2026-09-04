@@ -33,6 +33,22 @@ SELECT
     CAST(usd_realized AS DOUBLE) AS usd_realized,
     CAST(pnl AS DOUBLE) AS pnl,
     CAST(pnl_post_fee AS DOUBLE) AS pnl_post_fee,
+    CAST(buy_market_fills AS BIGINT) AS buy_market_fills,
+    CAST(sell_market_fills AS BIGINT) AS sell_market_fills,
+    CAST(buy_limit_fills AS BIGINT) AS buy_limit_fills,
+    CAST(sell_limit_fills AS BIGINT) AS sell_limit_fills,
+    COALESCE(CAST(buy_market_fills_usd AS DOUBLE), 0.0) AS buy_market_fills_usd,
+    COALESCE(CAST(sell_market_fills_usd AS DOUBLE), 0.0) AS sell_market_fills_usd,
+    COALESCE(CAST(buy_limit_fills_usd AS DOUBLE), 0.0) AS buy_limit_fills_usd,
+    COALESCE(CAST(sell_limit_fills_usd AS DOUBLE), 0.0) AS sell_limit_fills_usd,
+    CAST(split_count AS BIGINT) AS split_count,
+    CAST(merge_count AS BIGINT) AS merge_count,
+    CAST(convert_count AS BIGINT) AS convert_count,
+    CAST(transfer_count AS BIGINT) AS transfer_count,
+    COALESCE(CAST(split_count_usd AS DOUBLE), 0.0) AS split_count_usd,
+    COALESCE(CAST(merge_count_usd AS DOUBLE), 0.0) AS merge_count_usd,
+    COALESCE(CAST(convert_count_usd AS DOUBLE), 0.0) AS convert_count_usd,
+    COALESCE(CAST(transfer_count_usd AS DOUBLE), 0.0) AS transfer_count_usd,
     question,
     condition_id,
     token_outcome,
@@ -75,7 +91,9 @@ def get_wallet_detail(db: duckdb.DuckDBPyConnection, wallet: str) -> WalletDetai
         wallet: Wallet address (hex) of the trader to look up.
 
     Returns:
-        The trader's aggregate PnL plus one 14-value tuple per position.
+        The trader's aggregate PnL plus one 30-value tuple per position.
+        Fill-type USD sums (e.g. ``buy_market_fills_usd``) default to 0 when
+        the position had no fills of that category.
 
     Raises:
         NotFoundException: If the trader has no resolved positions.
@@ -96,10 +114,26 @@ def get_wallet_detail(db: duckdb.DuckDBPyConnection, wallet: str) -> WalletDetai
             float(row[7]),  # usd_realized
             float(row[8]),  # pnl
             float(row[9]),  # pnl_post_fee
-            row[10],  # question
-            row[11],  # condition_id
-            row[12],  # token_outcome
-            row[13],  # final_outcome
+            int(row[10]),  # buy_market_fills
+            int(row[11]),  # sell_market_fills
+            int(row[12]),  # buy_limit_fills
+            int(row[13]),  # sell_limit_fills
+            float(row[14]),  # buy_market_fills_usd
+            float(row[15]),  # sell_market_fills_usd
+            float(row[16]),  # buy_limit_fills_usd
+            float(row[17]),  # sell_limit_fills_usd
+            int(row[18]),  # split_count
+            int(row[19]),  # merge_count
+            int(row[20]),  # convert_count
+            int(row[21]),  # transfer_count
+            float(row[22]),  # split_count_usd
+            float(row[23]),  # merge_count_usd
+            float(row[24]),  # convert_count_usd
+            float(row[25]),  # transfer_count_usd
+            row[26],  # question
+            row[27],  # condition_id
+            row[28],  # token_outcome
+            row[29],  # final_outcome
         )
         for row in rows
     ]
