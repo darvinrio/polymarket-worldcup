@@ -44,6 +44,63 @@ models:
       - name: pnl_post_fee
         description: pnl - usd_fee.
 
+      - name: buy_market_fills
+        description: Number of clob__buy__full_order events in the position.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: sell_market_fills
+        description: Number of clob__sell__full_order events in the position.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: buy_limit_fills
+        description: Number of clob__buy__swap_fill / clob__buy__split events in the position.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: sell_limit_fills
+        description: Number of clob__sell__swap_fill / clob__sell__merge events in the position.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: buy_market_fills_usd
+        description: Sum of usd across buy market fill events.
+      - name: sell_market_fills_usd
+        description: Sum of usd across sell market fill events.
+      - name: buy_limit_fills_usd
+        description: Sum of usd across buy limit fill events.
+      - name: sell_limit_fills_usd
+        description: Sum of usd across sell limit fill events.
+      - name: split_count
+        description: Distinct tx_hash count of bare split events.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: merge_count
+        description: Distinct tx_hash count of bare merge events.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: convert_count
+        description: Distinct tx_hash count of convert_to_yes / convert_from_no events.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: transfer_count
+        description: Distinct tx_hash count of transfer_in / transfer_out events.
+        data_tests:
+          - not_null
+          - non_negative
+      - name: split_count_usd
+        description: Sum of usd across bare split events.
+      - name: merge_count_usd
+        description: Sum of usd across bare merge events.
+      - name: convert_count_usd
+        description: Sum of usd across convert events.
+      - name: transfer_count_usd
+        description: Sum of usd across transfer events.
+
   - name: int_positions_pnl_enriched
     description: >
       View over int_positions_pnl LEFT JOINed to stg_wc_markets on token_id,
@@ -117,6 +174,87 @@ models:
         description: Number of resolved (trader, token_id, settlement_value) positions.
         data_tests:
           - not_null
+      - name: usd_fee
+        description: Total fees paid across all events in the wallet.
+      - name: usd_on_resolution
+        description: Total USD value of all shares held at resolution across positions.
+      - name: usd_invested
+        description: Total USD spent acquiring shares across the wallet.
+      - name: usd_realized
+        description: Total USD realized from selling/redeeming shares across the wallet.
+      - name: buy_market_fills
+        description: Total buy market fill count across the wallet's positions.
+      - name: sell_market_fills
+        description: Total sell market fill count across the wallet's positions.
+      - name: buy_limit_fills
+        description: Total buy limit fill count across the wallet's positions.
+      - name: sell_limit_fills
+        description: Total sell limit fill count across the wallet's positions.
+      - name: buy_market_fills_usd
+        description: Total USD across buy market fills in the wallet.
+      - name: sell_market_fills_usd
+        description: Total USD across sell market fills in the wallet.
+      - name: buy_limit_fills_usd
+        description: Total USD across buy limit fills in the wallet.
+      - name: sell_limit_fills_usd
+        description: Total USD across sell limit fills in the wallet.
+      - name: split_count
+        description: Total distinct split tx_hash count across the wallet's positions.
+      - name: merge_count
+        description: Total distinct merge tx_hash count across the wallet's positions.
+      - name: convert_count
+        description: Total distinct convert tx_hash count across the wallet's positions.
+      - name: transfer_count
+        description: Total distinct transfer tx_hash count across the wallet's positions.
+      - name: split_count_usd
+        description: Total USD across split events in the wallet.
+      - name: merge_count_usd
+        description: Total USD across merge events in the wallet.
+      - name: convert_count_usd
+        description: Total USD across convert events in the wallet.
+      - name: transfer_count_usd
+        description: Total USD across transfer events in the wallet.
+
+  - name: int_wallet_positions_bucketed
+    description: >
+      View over int_positions_pnl applying the signed_bucket macro to each
+      position's post-fee PnL, exposing signed power-of-10 bucket bounds
+      (pnl_post_fee_bucket_low/high) and the coarse pie band per position.
+      Derivation only, never materialized; filter by WHERE trader = ? to
+      bucket one wallet's positions. One row per resolved position.
+    columns:
+      - name: position_key
+        description: Surrogate key = trader + token_id. Unique per resolved position.
+      - name: trader
+        description: Wallet address holding the position.
+      - name: token_id
+        description: Polymarket token id (market outcome asset).
+      - name: settlement_value
+        description: USD value of the token on resolution (1.0 for a winner).
+      - name: final_shares
+        description: Net share balance at resolution.
+      - name: usd_fee
+        description: Total fees paid across all events in the position.
+      - name: usd_on_resolution
+        description: USD value of all shares held at resolution.
+      - name: usd_invested
+        description: Total USD spent acquiring shares.
+      - name: usd_realized
+        description: Total USD realized from selling/redeeming shares.
+      - name: pnl
+        description: usd_on_resolution - usd_invested + usd_realized.
+      - name: pnl_post_fee
+        description: pnl - usd_fee.
+      - name: pnl_post_fee_bucket_low
+        description: Inclusive lower bound of the signed power-of-10 bucket.
+        data_tests:
+          - not_null
+      - name: pnl_post_fee_bucket_high
+        description: Exclusive upper bound of the signed power-of-10 bucket.
+        data_tests:
+          - not_null
+      - name: pie_bucket
+        description: Coarse gain/loss classification used for the pie chart.
 
   - name: int_wallet_pnl_bucketed
     description: >
