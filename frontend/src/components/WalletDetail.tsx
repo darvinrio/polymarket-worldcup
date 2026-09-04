@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type JSX } from "react";
+import { useEffect, useRef, useState, type JSX, type ReactNode } from "react";
 import type { ImageMetadata } from "astro";
 import etherscanDark from "../assets/logos/etherscan-dark.svg";
 import etherscanLight from "../assets/logos/etherscan-light.svg";
@@ -28,6 +28,7 @@ import {
   USD_REALIZED,
   type WalletDetailPayload,
   type WalletPosition,
+  type WalletSummary,
 } from "../types/api/walletDetail";
 import {
   formatSignedUsdCompact,
@@ -94,6 +95,22 @@ interface PositionColumn {
   label: string;
   /** Renders one cell of the column for a position row. */
   render: (row: WalletPosition) => JSX.Element;
+}
+
+/** One preformatted stat in the aggregate summary card. */
+interface SummaryStat {
+  /** Uppercase micro-label of the stat. */
+  label: string;
+  /** Preformatted value (signed/unsigned currency or a count). */
+  value: string;
+}
+
+/** One labeled cluster of stats in the aggregate summary card. */
+interface SummaryStatGroup {
+  /** Uppercase micro-label heading of the group. */
+  label: string;
+  /** Stats of the group, in display order. */
+  stats: readonly SummaryStat[];
 }
 
 /**
@@ -163,10 +180,100 @@ function Stat({ label, value }: { label: string; value: string }): JSX.Element {
 }
 
 /**
+ * Renders one labeled cluster of aggregate stats: an uppercase micro-label
+ * heading over a wrapping row of {@link Stat} definition terms.
+ *
+ * @param props - Group heading and the Stat children to render.
+ * @returns The stat group element.
+ */
+function StatGroup({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}): JSX.Element {
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <span className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+        {label}
+      </span>
+      <dl className="flex flex-wrap gap-x-10 gap-y-3">{children}</dl>
+    </div>
+  );
+}
+
+/**
+ * Builds the grouped summary stats shown in the aggregate card from the
+ * trader's WalletSummary row. USD notionals keep full precision via
+ * `formatUsd` (matching the positions table); PnL fields use the compact
+ * signed form; counts render as plain integers.
+ *
+ * @param user - Validated aggregate row for the trader.
+ * @returns Stat groups in display order: PnL & flows, trading activity,
+ *   corporate actions.
+ */
+function buildSummaryGroups(user: WalletSummary): readonly SummaryStatGroup[] {
+  return [
+    {
+      label: "PnL & flows",
+      stats: [
+        { label: "PnL", value: formatSignedUsdCompact(user.pnl) },
+        {
+          label: "PnL post-fee",
+          value: formatSignedUsdCompact(user.pnl_post_fee),
+        },
+        { label: "Positions", value: String(user.position_count) },
+        { label: "Invested", value: formatUsd(user.usd_invested) },
+        { label: "Realized", value: formatUsd(user.usd_realized) },
+        { label: "Payout", value: formatUsd(user.usd_on_resolution) },
+        { label: "Fees", value: formatUsd(user.usd_fee) },
+      ],
+    },
+    {
+      label: "Trading activity",
+      stats: [
+        { label: "Market buys", value: String(user.buy_market_fills) },
+        {
+          label: "Market buys USD",
+          value: formatUsd(user.buy_market_fills_usd),
+        },
+        { label: "Market sells", value: String(user.sell_market_fills) },
+        {
+          label: "Market sells USD",
+          value: formatUsd(user.sell_market_fills_usd),
+        },
+        { label: "Limit buys", value: String(user.buy_limit_fills) },
+        { label: "Limit buys USD", value: formatUsd(user.buy_limit_fills_usd) },
+        { label: "Limit sells", value: String(user.sell_limit_fills) },
+        {
+          label: "Limit sells USD",
+          value: formatUsd(user.sell_limit_fills_usd),
+        },
+      ],
+    },
+    {
+      label: "Corporate actions",
+      stats: [
+        { label: "Splits", value: String(user.split_count) },
+        { label: "Splits USD", value: formatUsd(user.split_count_usd) },
+        { label: "Merges", value: String(user.merge_count) },
+        { label: "Merges USD", value: formatUsd(user.merge_count_usd) },
+        { label: "Converts", value: String(user.convert_count) },
+        { label: "Converts USD", value: formatUsd(user.convert_count_usd) },
+        { label: "Transfers", value: String(user.transfer_count) },
+        { label: "Transfers USD", value: formatUsd(user.transfer_count_usd) },
+      ],
+    },
+  ];
+}
+
+/**
  * Page body for the dedicated wallet page: fetches the trader's combined
  * aggregate row and per-position tuples together with the per-position PnL
- * buckets and pie bands in parallel and shows an aggregate stats row, a
- * position distribution section (histogram + pie), and a positions table. A
+ * buckets and pie bands in parallel and shows a grouped aggregate summary
+ * (PnL & flows, trading activity, corporate actions), a position
+ * distribution section (histogram + pie), and a positions table. A
  * 404 from the detail endpoint (no resolved positions) renders the empty
  * state; any other failure renders the amber error box.
  *
@@ -413,20 +520,19 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
       ) : (
         <>
           <section className={CARD_CLASSES}>
-            <dl className="flex flex-wrap gap-x-10 gap-y-3">
-              <Stat
-                label="PnL"
-                value={formatSignedUsdCompact(state.payload.user.pnl)}
-              />
-              <Stat
-                label="PnL post-fee"
-                value={formatSignedUsdCompact(state.payload.user.pnl_post_fee)}
-              />
-              <Stat
-                label="Positions"
-                value={String(state.payload.user.position_count)}
-              />
-            </dl>
+            <div className="flex flex-col gap-5">
+              {buildSummaryGroups(state.payload.user).map((group) => (
+                <StatGroup key={group.label} label={group.label}>
+                  {group.stats.map((stat) => (
+                    <Stat
+                      key={stat.label}
+                      label={stat.label}
+                      value={stat.value}
+                    />
+                  ))}
+                </StatGroup>
+              ))}
+            </div>
           </section>
           {state.buckets.length > 0 || state.pie.length > 0 ? (
             <section>
