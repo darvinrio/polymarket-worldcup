@@ -32,7 +32,7 @@ import {
 } from "../types/api/walletDetail";
 import {
   formatSignedUsdCompact,
-  formatUsd,
+  formatUsdCompact,
   pnlPostFeeColor,
 } from "../lib/format";
 
@@ -205,9 +205,9 @@ function StatGroup({
 
 /**
  * Builds the grouped summary stats shown in the aggregate card from the
- * trader's WalletSummary row. USD notionals keep full precision via
- * `formatUsd` (matching the positions table); PnL fields use the compact
- * signed form; counts render as plain integers.
+ * trader's WalletSummary row. USD notionals use the compact form via
+ * `formatUsdCompact`; PnL fields use the compact signed form; counts render
+ * as plain integers.
  *
  * @param user - Validated aggregate row for the trader.
  * @returns Stat groups in display order: PnL & flows, trading activity,
@@ -224,10 +224,10 @@ function buildSummaryGroups(user: WalletSummary): readonly SummaryStatGroup[] {
           value: formatSignedUsdCompact(user.pnl_post_fee),
         },
         { label: "Positions", value: String(user.position_count) },
-        { label: "Invested", value: formatUsd(user.usd_invested) },
-        { label: "Realized", value: formatUsd(user.usd_realized) },
-        { label: "Payout", value: formatUsd(user.usd_on_resolution) },
-        { label: "Fees", value: formatUsd(user.usd_fee) },
+        { label: "Invested", value: formatUsdCompact(user.usd_invested) },
+        { label: "Realized", value: formatUsdCompact(user.usd_realized) },
+        { label: "Payout", value: formatUsdCompact(user.usd_on_resolution) },
+        { label: "Fees", value: formatUsdCompact(user.usd_fee) },
       ],
     },
     {
@@ -236,19 +236,22 @@ function buildSummaryGroups(user: WalletSummary): readonly SummaryStatGroup[] {
         { label: "Market buys", value: String(user.buy_market_fills) },
         {
           label: "Market buys USD",
-          value: formatUsd(user.buy_market_fills_usd),
+          value: formatUsdCompact(user.buy_market_fills_usd),
         },
         { label: "Market sells", value: String(user.sell_market_fills) },
         {
           label: "Market sells USD",
-          value: formatUsd(user.sell_market_fills_usd),
+          value: formatUsdCompact(user.sell_market_fills_usd),
         },
         { label: "Limit buys", value: String(user.buy_limit_fills) },
-        { label: "Limit buys USD", value: formatUsd(user.buy_limit_fills_usd) },
+        {
+          label: "Limit buys USD",
+          value: formatUsdCompact(user.buy_limit_fills_usd),
+        },
         { label: "Limit sells", value: String(user.sell_limit_fills) },
         {
           label: "Limit sells USD",
-          value: formatUsd(user.sell_limit_fills_usd),
+          value: formatUsdCompact(user.sell_limit_fills_usd),
         },
       ],
     },
@@ -256,13 +259,19 @@ function buildSummaryGroups(user: WalletSummary): readonly SummaryStatGroup[] {
       label: "Corporate actions",
       stats: [
         { label: "Splits", value: String(user.split_count) },
-        { label: "Splits USD", value: formatUsd(user.split_count_usd) },
+        { label: "Splits USD", value: formatUsdCompact(user.split_count_usd) },
         { label: "Merges", value: String(user.merge_count) },
-        { label: "Merges USD", value: formatUsd(user.merge_count_usd) },
+        { label: "Merges USD", value: formatUsdCompact(user.merge_count_usd) },
         { label: "Converts", value: String(user.convert_count) },
-        { label: "Converts USD", value: formatUsd(user.convert_count_usd) },
+        {
+          label: "Converts USD",
+          value: formatUsdCompact(user.convert_count_usd),
+        },
         { label: "Transfers", value: String(user.transfer_count) },
-        { label: "Transfers USD", value: formatUsd(user.transfer_count_usd) },
+        {
+          label: "Transfers USD",
+          value: formatUsdCompact(user.transfer_count_usd),
+        },
       ],
     },
   ];
@@ -383,7 +392,7 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
       label: "Invested",
       render: (row) => (
         <td className="px-2 py-2 text-right text-ink">
-          {formatUsd(row[USD_INVESTED])}
+          {formatUsdCompact(row[USD_INVESTED])}
         </td>
       ),
     },
@@ -391,7 +400,7 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
       label: "Realized",
       render: (row) => (
         <td className="px-2 py-2 text-right text-ink">
-          {formatUsd(row[USD_REALIZED])}
+          {formatUsdCompact(row[USD_REALIZED])}
         </td>
       ),
     },
@@ -399,7 +408,7 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
       label: "Payout",
       render: (row) => (
         <td className="px-2 py-2 text-right text-ink">
-          {formatUsd(row[USD_ON_RESOLUTION])}
+          {formatUsdCompact(row[USD_ON_RESOLUTION])}
         </td>
       ),
     },
@@ -407,7 +416,7 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
       label: "Fee",
       render: (row) => (
         <td className="px-2 py-2 text-right text-ink">
-          {formatUsd(row[USD_FEE])}
+          {formatUsdCompact(row[USD_FEE])}
         </td>
       ),
     },

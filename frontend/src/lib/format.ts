@@ -143,6 +143,25 @@ export function formatSignedUsdCompact(value: number): string {
 }
 
 /**
+ * Formats a USD amount without an explicit plus sign in compact K/M/B
+ * notation above the thousands mark, plain dollars below, e.g. `$30.23M` /
+ * `$1.2K` / `$412` — used for magnitude stat rows where full precision is
+ * too wide.
+ *
+ * @param value - USD amount to format.
+ * @returns Compact currency string; negatives keep their minus sign.
+ */
+export function formatUsdCompact(value: number): string {
+  if (!Number.isFinite(value)) {
+    return "–";
+  }
+  if (Math.abs(value) < 1000) {
+    return formatUsd(value);
+  }
+  return `$${signedCompactFormatter.format(value)}`;
+}
+
+/**
  * Formats a percentage with one decimal, e.g. `42.0%`.
  *
  * @param value - Percentage value (already ×100, not a fraction).
