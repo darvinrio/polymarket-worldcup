@@ -18,10 +18,9 @@ import {
   formatRange,
   formatSignedUsdCompact,
 } from "../../lib/format";
-import type { WalletPnlBucket } from "../../types/api/walletPnl";
 import { useChartSize } from "./useChartSize";
 
-/** Bar color (trader counts) from the shared chart palette. */
+/** Bar color (counts) from the shared chart palette. */
 const BAR_COLOR = "var(--pm-chart-1)";
 
 /** Cumulative % step-line color from the shared chart palette. */
@@ -30,10 +29,26 @@ const CDF_COLOR = "var(--pm-chart-2)";
 /** Right-axis percentage ticks, fixed 0–100 domain. */
 const CDF_TICKS = [0, 25, 50, 75, 100] as const;
 
-/** Props for the PnL bucket histogram. */
-export interface BucketHistogramChartProps {
+/** Accessors the histogram needs off each row, so any bucket-shaped row works. */
+export interface BucketRow<T> {
+  /** Reads the row's bucket count for the bar heights. */
+  count: (row: T) => number;
+  /** Reads the row's share-of-total percent for the cumulative step line. */
+  pct: (row: T) => number;
+  /** Reads the row's inclusive lower bucket bound (USD). */
+  low: (row: T) => number;
+  /** Reads the row's exclusive upper bucket bound (USD). */
+  high: (row: T) => number;
+  /** Reads the row's sum of post-fee PnL (USD) for the tooltip. */
+  sum: (row: T) => number;
+}
+
+/** Props for the bucket histogram. */
+export interface BucketHistogramChartProps<T> extends BucketRow<T> {
   /** Buckets ordered by lower bound ascending (backend order). */
-  data: readonly WalletPnlBucket[];
+  data: readonly T[];
+  /** Noun for the count axis and tooltips, e.g. "Traders" or "Positions". */
+  noun: string;
   /** Chart height in px (defaults to 300). */
   height?: number;
 }
@@ -42,7 +57,7 @@ export interface BucketHistogramChartProps {
 interface CdfPoint {
   /** Index of the bucket in payload order (categorical x position). */
   bandIndex: number;
-  /** Cumulative trader share through this bucket, in percent. */
+  /** Cumulative share through this bucket, in percent. */
   cumulativePct: number;
 }
 
@@ -56,63 +71,83 @@ interface Margins {
 
 /**
  * Builds the cumulative-% step points for the CDF overlay, accumulating
- * `trader_pct` in payload order (ascending bucket bounds) and placing each
- * point on the bucket's band index. Values clamp at 100 so rounding noise
- * cannot push the line past the fixed right axis.
+ * the per-bucket share in payload order (ascending bucket bounds) and
+ * placing each point on the bucket's band index. Values clamp at 100 so
+ * rounding noise cannot push the line past the fixed right axis.
  *
  * @param data - Buckets in ascending bound order.
+ * @param pct - Accessor for the per-bucket share-of-total percent.
  * @returns One cumulative point per bucket.
  */
-function toCdfPoints(data: readonly WalletPnlBucket[]): CdfPoint[] {
+function toCdfPoints<T>(
+  data: readonly T[],
+  pct: BucketRow<T>["pct"],
+): CdfPoint[] {
   let cumulative = 0;
-  return data.map((bucket, bandIndex) => {
-    cumulative = Math.min(cumulative + bucket.trader_pct, 100);
+  return data.map((row, bandIndex) => {
+    cumulative = Math.min(cumulative + pct(row), 100);
     return { bandIndex, cumulativePct: cumulative };
   });
 }
 
 /**
- * Builds tooltip markup for one bucket: range header plus trader count,
- * share, and PnL sum rows.
+ * Builds tooltip markup for one bucket: range header plus count, share, and
+ * PnL sum rows.
  *
  * @param bucket - Hovered bucket.
+ * @param accessors - Field accessors for the hovered bucket.
+ * @param noun - Count-axis noun (e.g. "Traders"/"Positions").
  * @returns Tooltip HTML string.
  */
-function tooltipHtml(bucket: WalletPnlBucket): string {
+function tooltipHtml<T>(
+  bucket: T,
+  { low, high, count, pct, sum }: BucketRow<T>,
+  noun: string,
+): string {
   return (
-    `<div style="font-weight:600;">${formatRange(bucket.pnl_post_fee_bucket_low, bucket.pnl_post_fee_bucket_high)}</div>` +
+    `<div style="font-weight:600;">${formatRange(low(bucket), high(bucket))}</div>` +
     `<div style="display:flex;align-items:center;gap:6px;margin-top:3px;">` +
     `<span style="width:8px;height:8px;border-radius:2px;background:${BAR_COLOR};flex:none;"></span>` +
-    `<span style="flex:1;color:#d4d4d4;">Traders</span>` +
-    `<span style="font-variant-numeric:tabular-nums;">${bucket.trader_count}</span>` +
+    `<span style="flex:1;color:#d4d4d4;">${noun}</span>` +
+    `<span style="font-variant-numeric:tabular-nums;">${count(bucket)}</span>` +
     `</div>` +
     `<div style="display:flex;align-items:center;gap:6px;margin-top:3px;">` +
     `<span style="flex:1;color:#d4d4d4;">Share</span>` +
-    `<span style="font-variant-numeric:tabular-nums;">${formatPercent(bucket.trader_pct)}</span>` +
+    `<span style="font-variant-numeric:tabular-nums;">${formatPercent(pct(bucket))}</span>` +
     `</div>` +
     `<div style="display:flex;align-items:center;gap:6px;margin-top:3px;">` +
     `<span style="flex:1;color:#d4d4d4;">PnL sum</span>` +
-    `<span style="font-variant-numeric:tabular-nums;">${formatSignedUsdCompact(bucket.pnl_post_fee_sum)}</span>` +
+    `<span style="font-variant-numeric:tabular-nums;">${formatSignedUsdCompact(sum(bucket))}</span>` +
     `</div>`
   );
 }
 
 /**
- * Histogram of trader counts per signed power-of-10 post-fee PnL bucket
- * with a cumulative-% step line (CDF) on a fixed 0–100% right axis. Bars
- * sit on a categorical `scaleBand` x axis — one even-width band per bucket
- * in payload order — with compact range-endpoint ticks (every other one
- * skipped for readability); the full low-to-high range label lives in the
- * tooltip. React owns the container and lifecycle; d3 owns everything
- * inside the SVG plus the tooltip.
+ * Histogram of counts per signed power-of-10 post-fee PnL bucket with a
+ * cumulative-% step line (CDF) on a fixed 0–100% right axis. Bars sit on a
+ * categorical `scaleBand` x axis — one even-width band per bucket in payload
+ * order — with compact range-endpoint ticks (every other one skipped for
+ * readability); the full low-to-high range label lives in the tooltip.
  *
- * @param props - Bucket rows and optional chart height.
+ * React owns the container and lifecycle; d3 owns everything inside the SVG
+ * plus the tooltip. The row type is generic so both the trader-level
+ * (`WalletPnlBucket`) and per-position (`WalletPositionBucket`) payloads can
+ * be rendered without adaptation.
+ *
+ * @param props - Bucket rows, field accessors, the count noun, and an
+ *   optional chart height.
  * @returns The responsive chart element.
  */
-export function BucketHistogramChart({
+export function BucketHistogramChart<T>({
   data,
+  noun,
   height = 300,
-}: BucketHistogramChartProps): JSX.Element {
+  count,
+  pct,
+  low,
+  high,
+  sum,
+}: BucketHistogramChartProps<T>): JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
   const size = useChartSize(containerRef);
 
@@ -127,8 +162,8 @@ export function BucketHistogramChart({
       return undefined;
     }
 
-    const maxCount = Math.max(...data.map((bucket) => bucket.trader_count));
-    const cdfPoints = toCdfPoints(data);
+    const maxCount = Math.max(...data.map((row) => count(row)));
+    const cdfPoints = toCdfPoints(data, pct);
 
     const margins: Margins = {
       top: 16,
@@ -184,15 +219,15 @@ export function BucketHistogramChart({
 
     const bars = plot.append("g");
     data.forEach((bucket, index) => {
-      if (bucket.trader_count <= 0) {
+      if (count(bucket) <= 0) {
         return;
       }
       bars
         .append("rect")
         .attr("x", xScale(index) ?? 0)
-        .attr("y", yCount(bucket.trader_count))
+        .attr("y", yCount(count(bucket)))
         .attr("width", xScale.bandwidth())
-        .attr("height", Math.max(yCount(0) - yCount(bucket.trader_count), 0))
+        .attr("height", Math.max(yCount(0) - yCount(count(bucket)), 0))
         .attr("fill", BAR_COLOR);
     });
 
@@ -226,7 +261,7 @@ export function BucketHistogramChart({
             if (bucket === undefined) {
               return "";
             }
-            return `$${formatCompactNumber(bucket.pnl_post_fee_bucket_low)}`;
+            return `$${formatCompactNumber(low(bucket))}`;
           }),
       )
       .selectAll("text")
@@ -283,7 +318,9 @@ export function BucketHistogramChart({
       if (bucket === undefined) {
         return;
       }
-      tooltip.style("display", null).html(tooltipHtml(bucket));
+      tooltip
+        .style("display", null)
+        .html(tooltipHtml(bucket, { count, pct, low, high, sum }, noun));
       const tooltipWidth = tooltip.node()?.offsetWidth ?? 170;
       const tooltipHeight = tooltip.node()?.offsetHeight ?? 90;
       const left =
@@ -305,13 +342,13 @@ export function BucketHistogramChart({
       svg.remove();
       tooltip.remove();
     };
-  }, [data, size]);
+  }, [data, size, noun, count, pct, low, high, sum]);
 
   return (
     <div
       ref={containerRef}
       role="img"
-      aria-label="Histogram of trader counts per post-fee PnL bucket with cumulative share step line"
+      aria-label={`Histogram of ${noun.toLowerCase()} per post-fee PnL bucket with cumulative share step line`}
       className="relative w-full"
       style={{ height }}
     />

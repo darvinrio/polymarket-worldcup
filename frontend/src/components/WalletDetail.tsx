@@ -6,6 +6,17 @@ import polymarketDark from "../assets/logos/polymarket-dark.svg";
 import polymarketLight from "../assets/logos/polymarket-light.svg";
 import { fetchWalletDetail } from "../lib/api/walletDetail";
 import {
+  fetchWalletPositionBuckets,
+  fetchWalletPositionPie,
+} from "../lib/api/walletPosition";
+import { ChartCard } from "./charts/ChartCard";
+import { BucketHistogramChart } from "./charts/BucketHistogramChart";
+import { PieChart, pieSliceColor } from "./charts/PieChart";
+import type {
+  WalletPositionBucket,
+  WalletPositionPie,
+} from "../types/api/walletPosition";
+import {
   PNL_POST_FEE,
   POSITION_KEY,
   QUESTION,
@@ -68,7 +79,12 @@ export interface WalletDetailProps {
 /** Possible render states of the wallet detail page. */
 type WalletState =
   | { status: "loading" }
-  | { status: "loaded"; payload: WalletDetailPayload }
+  | {
+      status: "loaded";
+      payload: WalletDetailPayload;
+      buckets: WalletPositionBucket[];
+      pie: WalletPositionPie[];
+    }
   | { status: "missing" }
   | { status: "error"; message: string };
 
@@ -148,10 +164,11 @@ function Stat({ label, value }: { label: string; value: string }): JSX.Element {
 
 /**
  * Page body for the dedicated wallet page: fetches the trader's combined
- * aggregate row and per-position tuples in one round trip and shows an
- * aggregate stats row plus a positions table. A 404 from the
- * endpoint (no resolved positions) renders the empty state; any other
- * failure renders the amber error box.
+ * aggregate row and per-position tuples together with the per-position PnL
+ * buckets and pie bands in parallel and shows an aggregate stats row, a
+ * position distribution section (histogram + pie), and a positions table. A
+ * 404 from the detail endpoint (no resolved positions) renders the empty
+ * state; any other failure renders the amber error box.
  *
  * @param props - Wallet address from the route param.
  * @returns The wallet detail element.
@@ -199,15 +216,19 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
     const controller = new AbortController();
     let cancelled = false;
     setState({ status: "loading" });
-    fetchWalletDetail(trader, controller.signal)
-      .then((payload) => {
+    Promise.all([
+      fetchWalletDetail(trader, controller.signal),
+      fetchWalletPositionBuckets(trader, controller.signal),
+      fetchWalletPositionPie(trader, controller.signal),
+    ])
+      .then(([payload, buckets, pie]) => {
         if (cancelled) {
           return;
         }
         if (payload === null) {
           setState({ status: "missing" });
         } else {
-          setState({ status: "loaded", payload });
+          setState({ status: "loaded", payload, buckets, pie });
         }
       })
       .catch((error: unknown) => {
@@ -407,6 +428,54 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
               />
             </dl>
           </section>
+          {state.buckets.length > 0 || state.pie.length > 0 ? (
+            <section>
+              <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                Position distribution
+              </h2>
+              <div className="mt-4 grid gap-8 lg:grid-cols-3">
+                <div className="min-w-0 lg:col-span-2">
+                  <ChartCard
+                    className="h-full"
+                    title="Position PnL distribution"
+                    description="Positions per post-fee PnL bucket (bars, left axis) vs cumulative share (step line, right axis)"
+                    legend={[
+                      { label: "Positions", color: "var(--pm-chart-1)" },
+                      { label: "Cumulative %", color: "var(--pm-chart-2)" },
+                    ]}
+                  >
+                    <BucketHistogramChart
+                      data={state.buckets}
+                      noun="Positions"
+                      count={(bucket) => bucket.position_count}
+                      pct={(bucket) => bucket.position_pct}
+                      low={(bucket) => bucket.pnl_post_fee_bucket_low}
+                      high={(bucket) => bucket.pnl_post_fee_bucket_high}
+                      sum={(bucket) => bucket.pnl_post_fee_sum}
+                    />
+                  </ChartCard>
+                </div>
+                <ChartCard
+                  className="h-full"
+                  title="Position PnL bands"
+                  description="Positions per coarse gain/loss band"
+                  legend={state.pie.map((band, index) => ({
+                    label: band.pie_bucket,
+                    color: pieSliceColor(index),
+                  }))}
+                >
+                  <PieChart
+                    data={state.pie}
+                    noun="Positions"
+                    pieBucket={(band) => band.pie_bucket}
+                    count={(band) => band.position_count}
+                    pct={(band) => band.position_pct}
+                    sum={(band) => band.pnl_post_fee_sum}
+                  />
+                </ChartCard>
+              </div>
+            </section>
+          ) : null}
           <section className={CARD_CLASSES}>
             <h2 className="text-sm font-semibold text-ink">
               {POSITIONS_HEADING}

@@ -79,7 +79,15 @@ export function PnlDashboard({
                 { label: "Cumulative %", color: "var(--pm-chart-2)" },
               ]}
             >
-              <BucketHistogramChart data={buckets} />
+              <BucketHistogramChart
+                data={buckets}
+                noun="Traders"
+                count={(bucket) => bucket.trader_count}
+                pct={(bucket) => bucket.trader_pct}
+                low={(bucket) => bucket.pnl_post_fee_bucket_low}
+                high={(bucket) => bucket.pnl_post_fee_bucket_high}
+                sum={(bucket) => bucket.pnl_post_fee_sum}
+              />
             </ChartCard>
           </div>
           <ChartCard
@@ -91,7 +99,14 @@ export function PnlDashboard({
               color: pieSliceColor(index),
             }))}
           >
-            <PieChart data={pie} />
+            <PieChart
+              data={pie}
+              noun="Traders"
+              pieBucket={(band) => band.pie_bucket}
+              count={(band) => band.trader_count}
+              pct={(band) => band.trader_pct}
+              sum={(band) => band.pnl_post_fee_sum}
+            />
           </ChartCard>
         </div>
       </section>
