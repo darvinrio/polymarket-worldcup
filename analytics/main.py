@@ -35,9 +35,6 @@ price_df = (
     )
     .with_columns(
         pl.col("usd").truediv(pl.col("shares_delta").abs()).alias("price"),
-        pl.col("block_time").shift(-1).alias("next_block_time"),
-        pl.col("block_number").shift(-1).alias("next_block_number"),
-        pl.col("evt_index").shift(-1).alias("next_evt_index"),
     )
     .select(
         "block_time",
@@ -46,9 +43,6 @@ price_df = (
         "question",
         "token_outcome",
         "price",
-        "next_block_time",
-        "next_block_number",
-        "next_evt_index",
     )
 )
 resolution_price_df = markets_lf.with_columns(
@@ -58,9 +52,6 @@ resolution_price_df = markets_lf.with_columns(
     pl.col("question").alias("question"),
     pl.col("token_outcome").alias("token_outcome"),
     pl.col("settlement_value").alias("price"),
-    pl.col("market_end_time").alias("next_block_time"),
-    pl.lit(None).alias("next_block_number"),
-    pl.lit(None).alias("next_evt_index"),
 )
 final_price_df = pl.concat([price_df, resolution_price_df])
 
@@ -71,14 +62,39 @@ wallet = "0xee50a31c3f5a7c77824b12a941a54388a2827ed6"
 
 
 dt_price_df = price_df.filter(pl.col("condition_id") == condition_id).collect()
-ar_activity_df = events_enhanced_lf.filter(
-    (pl.col("trader") == wallet) & (pl.col("condition_id") == condition_id)
-).collect()
+ar_activity_df = (
+    events_enhanced_lf.sort("trader", "token_id", "block_time")
+    .with_columns(
+        pl.col("block_time")
+        .shift(-1)
+        .over(partition_by=["trader", "token_id"])
+        .alias("next_block_time"),
+        pl.col("block_number")
+        .shift(-1)
+        .over(partition_by=["trader", "token_id"])
+        .alias("next_block_number"),
+        pl.col("evt_index")
+        .shift(-1)
+        .over(partition_by=["trader", "token_id"])
+        .alias("next_evt_index"),
+    )
+    .with_columns(
+        pl.when(
+            (pl.col("next_block_time").is_null()) & (pl.col("shares_balances").ge(0))
+        )
+        .then(pl.col("orders_end_time"))
+        .otherwise(pl.col("next_block_time"))
+        .alias("next_block_time")
+    )
+    .filter((pl.col("trader") == wallet) & (pl.col("condition_id") == condition_id))
+    .collect()
+)
 
 # asset value
 ar_activity_df_enhanced = (
     ar_activity_df.select(
         "block_time",
+        "next_block_time",
         "token_id",
         "trader",
         # "condition_id",
@@ -86,11 +102,23 @@ ar_activity_df_enhanced = (
         "usd_realized",
         "shares_balances",
     )
+    .with_columns(
+        pl.col("usd_invested")
+        .cum_sum()
+        .over(["trader", "token_id"])
+        .alias("cumulative_usd_invested"),
+        pl.col("usd_realized")
+        .cum_sum()
+        .over(["trader", "token_id"])
+        .alias("cumulative_usd_realized"),
+    )
     .join_where(
         dt_price_df,
         pl.col("token_id") == pl.col("token_id_right"),
-        pl.col("block_time") >= pl.col("block_time_right"),
-        pl.col("block_time") < pl.col("next_block_time"),
+        # price time >= activity start
+        pl.col("block_time_right") >= pl.col("block_time"),
+        # price time <  next activity
+        pl.col("block_time_right") < pl.col("next_block_time"),
     )
     .select(
         "block_time",
@@ -101,23 +129,18 @@ ar_activity_df_enhanced = (
         "question",
         "token_outcome",
         "usd_invested",
+        "cumulative_usd_invested",
         "usd_realized",
+        "cumulative_usd_realized",
         "shares_balances",
         "price",
     )
     .with_columns(
         pl.col("shares_balances").mul(pl.col("price")).alias("unrealized_pnl"),
-        pl.col("usd_invested")
-        .cum_sum()
-        .over(["trader", "token_id"])
-        .alias("cumulative_usd_invested"),
-        pl.col("usd_realized")
-        .cum_sum()
-        .over(["trader", "token_id"])
-        .alias("cumulative_usd_realized"),
     )
 )
 # logger.debug(f"dt_price_df: {ar_activity_df_enhanced}")
+ar_activity_df.write_csv("ar_activity_df.csv")
 
 ROWS = 2
 COLS = 2
