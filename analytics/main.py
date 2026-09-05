@@ -72,30 +72,133 @@ wallet = "0xee50a31c3f5a7c77824b12a941a54388a2827ed6"
 
 dt_price_df = price_df.filter(pl.col("condition_id") == condition_id).collect()
 ar_activity_df = events_enhanced_lf.filter(
-    pl.col("trader") == wallet & pl.col("condition_id") == condition_id
+    (pl.col("trader") == wallet) & (pl.col("condition_id") == condition_id)
 ).collect()
 
-fig = make_subplots(rows=1, cols=1)
+# asset value
+ar_activity_df_enhanced = (
+    ar_activity_df.select(
+        "block_time",
+        "token_id",
+        "trader",
+        # "condition_id",
+        "usd_invested",
+        "usd_realized",
+        "shares_balances",
+    )
+    .join_where(
+        dt_price_df,
+        pl.col("token_id") == pl.col("token_id_right"),
+        pl.col("block_time") >= pl.col("block_time_right"),
+        pl.col("block_time") < pl.col("next_block_time"),
+    )
+    .select(
+        "block_time",
+        "block_time_right",
+        "token_id",
+        "trader",
+        "condition_id",
+        "question",
+        "token_outcome",
+        "usd_invested",
+        "usd_realized",
+        "shares_balances",
+        "price",
+    )
+    .with_columns(
+        pl.col("shares_balances").mul(pl.col("price")).alias("unrealized_pnl"),
+        pl.col("usd_invested")
+        .cum_sum()
+        .over(["trader", "token_id"])
+        .alias("cumulative_usd_invested"),
+        pl.col("usd_realized")
+        .cum_sum()
+        .over(["trader", "token_id"])
+        .alias("cumulative_usd_realized"),
+    )
+)
+# logger.debug(f"dt_price_df: {ar_activity_df_enhanced}")
+
+ROWS = 1
+COLS = 2
+fig = make_subplots(rows=ROWS, cols=COLS)
 
 for token_outcome, group in dt_price_df.group_by("token_outcome"):
     logger.info(f"Processing token_outcome: {token_outcome}")
     time = group.select("block_time").to_series().to_list()
     price = group.select("price").to_series().to_list()
-    tokens = group.select("token_id").to_series().to_list()
 
-    fig.add_trace(go.Scatter(x=time, y=price, name=token_outcome[0]))
+    fig.add_trace(
+        go.Scatter(
+            x=time,
+            y=price,
+            name=token_outcome[0],
+            legendgroup="price",
+            legendgrouptitle_text="Price",
+        ),
+        row=1,
+        col=1,
+    )
+
+for token_outcome, group in ar_activity_df_enhanced.group_by("token_outcome"):
+    logger.info(f"Processing token_outcome: {token_outcome}")
+    time = group.select("block_time_right").to_series().to_list()
+    unrealized_pnl = group.select("unrealized_pnl").to_series().to_list()
+    token = token_outcome[0]
+    cumulative_usd_invested = (
+        group.select("cumulative_usd_invested").to_series().to_list()
+    )
+    cumulative_usd_realized = (
+        group.select("cumulative_usd_realized").to_series().to_list()
+    )
+
+    fig.add_trace(
+        go.Scatter(
+            x=time,
+            y=unrealized_pnl,
+            name=f"{token} - Unrealized PnL",
+            legendgroup=f"usd_{token}",
+            legendgrouptitle_text=f"PnL Breakdown: {token}",
+        ),
+        row=1,
+        col=2,
+    )
+
+    fig.add_trace(
+        go.Scatter(
+            x=time,
+            y=cumulative_usd_invested,
+            name=f"{token} - Cumulative USD Invested",
+            legendgroup=f"usd_{token}",
+            # legendgrouptitle_text=f"PnL Breakdown: {token}",
+        ),
+        row=1,
+        col=2,
+    )
+
+    fig.add_trace(
+        go.Scatter(
+            x=time,
+            y=cumulative_usd_realized,
+            name=f"{token} - Cumulative USD Realized",
+            legendgroup=f"usd_{token}",
+            # legendgrouptitle_text=f"PnL Breakdown: {token}",
+        ),
+        row=1,
+        col=2,
+    )
 
 title = dt_price_df.select("question").head(1).to_series().to_list()[0]
 
 
 fig.update_layout(
-    height=600,
-    width=900,
+    height=500 * ROWS,
+    width=700 * COLS,
     title={
         "text": title,
         "subtitle": {"text": f"Condition ID: {condition_id}"},
-        "x": 0.5,
-        "y": 0.95,
+        # "x": 0.5,
+        # "y": 0.95,
     },
     template="seaborn",
 )
