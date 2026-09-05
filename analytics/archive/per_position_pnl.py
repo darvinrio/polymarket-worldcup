@@ -14,9 +14,26 @@ logger.info(f"Data of {DATA}")
 events_enhanced_lf, final_positions_lf = gib_dataset(
     DATA,
 )
-markets_lf = pl.scan_parquet(f"../data/raw/{DATA}_markets.parquet").filter(
-    # pl.col("tags").str.contains("Google Search")
+# 2026-06-22 03:18:16.000 UTC -
+TIME_FORMAT = "%Y-%m-%d %H:%M:%S %.3f %Z"
+
+markets_lf = (
+    pl.scan_parquet(f"../data/raw/{DATA}_markets.parquet")
+    .filter(
+        # pl.col("tags").str.contains("Google Search")
+    )
+    .with_columns(
+        pl.col("market_end_time")
+        .str.strptime(pl.Datetime, format=TIME_FORMAT)
+        .cast(pl.Datetime(time_unit="ms"))
+        .alias("market_end_time"),
+        pl.col("resolved_on_timestamp")
+        .str.strptime(pl.Datetime, format=TIME_FORMAT)
+        .cast(pl.Datetime(time_unit="ms"))
+        .alias("resolved_on_timestamp"),
+    )
 )
+# logger.debug(markets_lf.collect_schema())
 market_final_time_expr = pl.max_horizontal("market_end_time", "resolved_on_timestamp")
 
 # creating a price df
@@ -53,6 +70,13 @@ resolution_price_df = markets_lf.with_columns(
     pl.col("question").alias("question"),
     pl.col("token_outcome").alias("token_outcome"),
     pl.col("settlement_value").alias("price"),
+).select(
+    "block_time",
+    "condition_id",
+    "token_id",
+    "question",
+    "token_outcome",
+    "price",
 )
 final_price_df = pl.concat([price_df, resolution_price_df])
 
@@ -68,7 +92,7 @@ condition_id = "0x16c981b47490212bbb7d70edcccc419a84ff5771bc85c1b7abae3712897595
 wallet = "0xd66ef0c37a2a796a2f151a848d9c9e246cc6051f"
 
 
-dt_price_df = price_df.filter(pl.col("condition_id") == condition_id).collect()
+dt_price_df = final_price_df.filter(pl.col("condition_id") == condition_id).collect()
 ar_activity_df = (
     events_enhanced_lf.sort("trader", "token_id", "block_time")
     .with_columns(
