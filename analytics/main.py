@@ -119,12 +119,19 @@ ar_activity_df_enhanced = (
 )
 # logger.debug(f"dt_price_df: {ar_activity_df_enhanced}")
 
-ROWS = 1
+ROWS = 2
 COLS = 2
-fig = make_subplots(rows=ROWS, cols=COLS)
+fig = make_subplots(
+    rows=ROWS,
+    cols=COLS,
+    subplot_titles=("Prices", "Balances", "0xafee - YES", "0xafee - NO"),
+    horizontal_spacing=0.1,
+    vertical_spacing=0.15,
+)
+
 
 for token_outcome, group in dt_price_df.group_by("token_outcome"):
-    logger.info(f"Processing token_outcome: {token_outcome}")
+    # logger.info(f"Processing token_outcome: {token_outcome}")
     time = group.select("block_time").to_series().to_list()
     price = group.select("price").to_series().to_list()
 
@@ -140,8 +147,31 @@ for token_outcome, group in dt_price_df.group_by("token_outcome"):
         col=1,
     )
 
-for token_outcome, group in ar_activity_df_enhanced.group_by("token_outcome"):
-    logger.info(f"Processing token_outcome: {token_outcome}")
+
+for token_outcome, group in ar_activity_df_enhanced.sort(
+    "token_outcome", descending=True
+).group_by("token_outcome"):
+    # logger.info(f"Processing token_outcome: {token_outcome}")
+    token = token_outcome[0]
+    time = group.select("block_time_right").to_series().to_list()
+    shares_balances = group.select("shares_balances").to_series().to_list()
+    fig.add_trace(
+        go.Scatter(
+            x=time,
+            y=shares_balances,
+            name=token,
+            legendgroup="balances",
+            legendgrouptitle_text="Balances",
+        ),
+        row=1,
+        col=2,
+    )
+
+i = 0
+for token_outcome, group in ar_activity_df_enhanced.sort(
+    "token_outcome", descending=True
+).group_by("token_outcome"):
+    # logger.info(f"Processing token_outcome: {token_outcome}")
     time = group.select("block_time_right").to_series().to_list()
     unrealized_pnl = group.select("unrealized_pnl").to_series().to_list()
     token = token_outcome[0]
@@ -156,49 +186,52 @@ for token_outcome, group in ar_activity_df_enhanced.group_by("token_outcome"):
         go.Scatter(
             x=time,
             y=unrealized_pnl,
-            name=f"{token} - Unrealized PnL",
+            name="Unrealized PnL",
             legendgroup=f"usd_{token}",
-            legendgrouptitle_text=f"PnL Breakdown: {token}",
+            legendgrouptitle_text=f"{token}: PnL Breakdown",
         ),
-        row=1,
-        col=2,
+        row=2,
+        col=1 + i,
     )
 
     fig.add_trace(
         go.Scatter(
             x=time,
             y=cumulative_usd_invested,
-            name=f"{token} - Cumulative USD Invested",
+            name="USD Invested (Cumulative)",
             legendgroup=f"usd_{token}",
             # legendgrouptitle_text=f"PnL Breakdown: {token}",
         ),
-        row=1,
-        col=2,
+        row=2,
+        col=1 + i,
     )
 
     fig.add_trace(
         go.Scatter(
             x=time,
             y=cumulative_usd_realized,
-            name=f"{token} - Cumulative USD Realized",
+            name="USD Realized (Cumulative)",
             legendgroup=f"usd_{token}",
             # legendgrouptitle_text=f"PnL Breakdown: {token}",
         ),
-        row=1,
-        col=2,
+        row=2,
+        col=1 + i,
     )
 
+    i += 1
+
 title = dt_price_df.select("question").head(1).to_series().to_list()[0]
-
-
 fig.update_layout(
     height=500 * ROWS,
     width=700 * COLS,
     title={
-        "text": title,
-        "subtitle": {"text": f"Condition ID: {condition_id}"},
-        # "x": 0.5,
-        # "y": 0.95,
+        "text": f"0xafee trading '{title}'",
+        "subtitle": {"text": f"Condition ID: {condition_id} <br>Wallet:{wallet}"},
+        "x": 0,
+        "xanchor": "left",
+        "y": 1,
+        "yanchor": "top",
+        "pad": {"b": 20, "t": 10, "l": 10, "r": 10},
     },
     template="seaborn",
 )
