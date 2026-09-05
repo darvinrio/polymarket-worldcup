@@ -57,6 +57,8 @@ final_price_df = pl.concat([price_df, resolution_price_df])
 
 # Donald Trump Market:
 condition_id = "0x7a461888f0011b1730d74422388d76626b800033eb10a8fff4643984fb9f8806"
+# d4vd Market:
+# condition_id = "0xea17b1284d10617a57f910b2ea63bdef481b1724a4b899d454ff104bea67b657"
 # Alpha Racoon:
 wallet = "0xee50a31c3f5a7c77824b12a941a54388a2827ed6"
 
