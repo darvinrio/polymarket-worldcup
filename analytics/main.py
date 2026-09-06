@@ -54,6 +54,8 @@ price_df = (
     )
     .select(
         "block_time",
+        "block_number",
+        "evt_index",
         "condition_id",
         "tx_hash",
         "token_id",
@@ -64,6 +66,8 @@ price_df = (
 )
 resolution_price_df = markets_lf.with_columns(
     market_final_time_expr.alias("block_time"),
+    pl.lit(0).alias("block_number"),
+    pl.lit(0).alias("evt_index"),
     pl.col("condition_id").alias("condition_id"),
     pl.lit("tx_hash").alias("tx_hash"),
     pl.col("token_id").alias("token_id"),
@@ -72,6 +76,8 @@ resolution_price_df = markets_lf.with_columns(
     pl.col("settlement_value").alias("price"),
 ).select(
     "block_time",
+    "block_number",
+    "evt_index",
     "condition_id",
     "tx_hash",
     "token_id",
@@ -79,7 +85,9 @@ resolution_price_df = markets_lf.with_columns(
     "token_outcome",
     "price",
 )
-final_price_df = pl.concat([price_df, resolution_price_df])
+# final_price_df = pl.concat([price_df, resolution_price_df])
+final_price_df = price_df
+logger.debug(final_price_df.schema)
 
 # Donald Trump Market:
 condition_id = "0x7a461888f0011b1730d74422388d76626b800033eb10a8fff4643984fb9f8806"
@@ -111,8 +119,8 @@ ar_activity_df = (
         .alias("next_evt_index"),
     )
     .with_columns(
-        pl.col("next_block_time").is_null().alias("is_last_block"),
-        pl.col("shares_balances").ge(0).alias("is_gt_0"),
+        # pl.col("next_block_time").is_null().alias("is_last_block"),
+        # pl.col("shares_balances").ge(0).alias("is_gt_0"),
         pl.when(
             (pl.col("next_block_time").is_null()) & (pl.col("shares_balances").ge(0))
         )
@@ -129,7 +137,11 @@ ar_activity_df_enhanced = (
     ar_activity_df.select(
         "tx_hash",
         "block_time",
+        "block_number",
+        "evt_index",
         "next_block_time",
+        "next_block_number",
+        "next_evt_index",
         "token_id",
         "trader",
         # "condition_id",
@@ -159,10 +171,20 @@ ar_activity_df_enhanced = (
     .join_where(
         dt_price_df,
         pl.col("token_id") == pl.col("token_id_right"),
-        # price time >= activity start
-        pl.col("block_time_right") >= pl.col("block_time"),
-        # price time <  next activity
-        pl.col("block_time_right") < pl.col("next_block_time"),
+        # # price time >= activity start
+        # pl.col("block_time_right") >= pl.col("block_time"),
+        # # price time <  next activity
+        # pl.col("block_time_right") < pl.col("next_block_time"),
+        (
+            (pl.col("block_number_right") > pl.col("block_number"))
+            & (pl.col("block_number_right") < pl.col("next_block_number"))
+        )
+        | (
+            pl.col("block_number")
+            == pl.col("block_number_right")
+            & (pl.col("evt_index_right") >= pl.col("evt_index"))
+            & (pl.col("evt_index_right") < pl.col("next_evt_index"))
+        ),
     )
     .select(
         "tx_hash",
