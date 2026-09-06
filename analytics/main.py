@@ -55,6 +55,7 @@ price_df = (
     .select(
         "block_time",
         "condition_id",
+        "tx_hash",
         "token_id",
         "question",
         "token_outcome",
@@ -64,6 +65,7 @@ price_df = (
 resolution_price_df = markets_lf.with_columns(
     market_final_time_expr.alias("block_time"),
     pl.col("condition_id").alias("condition_id"),
+    pl.lit("tx_hash").alias("tx_hash"),
     pl.col("token_id").alias("token_id"),
     pl.col("question").alias("question"),
     pl.col("token_outcome").alias("token_outcome"),
@@ -71,6 +73,7 @@ resolution_price_df = markets_lf.with_columns(
 ).select(
     "block_time",
     "condition_id",
+    "tx_hash",
     "token_id",
     "question",
     "token_outcome",
@@ -117,13 +120,14 @@ ar_activity_df = (
         .otherwise(pl.col("next_block_time"))
         .alias("next_block_time"),
     )
-    .filter(pl.col("trader") == wallet)
+    .filter((pl.col("trader") == wallet) & (pl.col("condition_id") == condition_id))
     .collect()
 )
 
 # asset value
 ar_activity_df_enhanced = (
     ar_activity_df.select(
+        "tx_hash",
         "block_time",
         "next_block_time",
         "token_id",
@@ -142,6 +146,15 @@ ar_activity_df_enhanced = (
         .cum_sum()
         .over(["trader", "token_id"])
         .alias("cumulative_usd_realized"),
+        pl.col("usd_invested")
+        # over trader
+        .cum_sum()
+        .over(["trader"])
+        .alias("cumulative_usd_invested_over_trader"),
+        pl.col("usd_realized")
+        .cum_sum()
+        .over(["trader"])
+        .alias("cumulative_usd_realized_over_trader"),
     )
     .join_where(
         dt_price_df,
@@ -152,6 +165,7 @@ ar_activity_df_enhanced = (
         pl.col("block_time_right") < pl.col("next_block_time"),
     )
     .select(
+        "tx_hash",
         "block_time",
         "block_time_right",
         "token_id",
@@ -165,141 +179,127 @@ ar_activity_df_enhanced = (
         "cumulative_usd_realized",
         "shares_balances",
         "price",
+        "cumulative_usd_invested_over_trader",
+        "cumulative_usd_realized_over_trader",
     )
     .with_columns(
         pl.col("shares_balances").mul(pl.col("price")).alias("current_value"),
+        pl.col("shares_balances")
+        .shift(1)
+        .over(partition_by=["token_id", "trader"])
+        .mul(pl.col("price").shift(1).over(partition_by=["token_id", "trader"]))
+        .alias("previous_value"),
     )
     .with_columns(
         pl.col("current_value")
         .add(pl.col("cumulative_usd_realized"))
         .sub(pl.col("cumulative_usd_invested"))
         .alias("unrealized_pnl"),
+        pl.col("current_value")
+        .sub(pl.col("previous_value").fill_null(0))
+        .alias("delta_value"),
+        (pl.col("current_value").sub(pl.col("previous_value").fill_null(0)))
+        .cum_sum()
+        .over(partition_by=["trader"], order_by="block_time")
+        .alias("cumulative_value_over_trader"),
+    )
+    .with_columns(
+        pl.col("cumulative_value_over_trader")
+        .add(pl.col("cumulative_usd_realized_over_trader"))
+        .sub(pl.col("cumulative_usd_invested_over_trader"))
+        .alias("unrealized_pnl_over_trader")
     )
 )
 # logger.debug(f"dt_price_df: {ar_activity_df_enhanced}")
-# ar_activity_df.write_csv("ar_activity_df.csv")
+ar_activity_df_enhanced.write_csv("ar_activity_df.csv")
 
-ROWS = 2
-COLS = 2
+# ar_activity_df_enhanced.filter(
+#     pl.col("current_value").sub(pl.col("cumulative_pnl")).gt(0)
+# ).write_csv("ar_activity_df_filtered.csv")
+ROWS = 1
+COLS = 1
 fig = make_subplots(
     rows=ROWS,
     cols=COLS,
-    subplot_titles=("Prices", "Balances", "PnL - YES", "PnL - NO"),
+    subplot_titles=("Investment", "Balances"),
     horizontal_spacing=0.1,
     vertical_spacing=0.15,
 )
 
 
-for token_outcome, group in dt_price_df.group_by("token_outcome"):
-    # logger.info(f"Processing token_outcome: {token_outcome}")
-    time = group.select("block_time").to_series().to_list()
-    price = group.select("price").to_series().to_list()
+# logger.info(f"Processing token_outcome: {token_outcome}")
+time = ar_activity_df_enhanced.select("block_time_right").to_series().to_list()
+unrealized_pnl = (
+    ar_activity_df_enhanced.select("unrealized_pnl_over_trader").to_series().to_list()
+)
+current_value = (
+    ar_activity_df_enhanced.select("cumulative_value_over_trader").to_series().to_list()
+)
+cumulative_usd_invested = (
+    ar_activity_df_enhanced.select("cumulative_usd_invested_over_trader")
+    .to_series()
+    .to_list()
+)
+cumulative_usd_realized = (
+    ar_activity_df_enhanced.select("cumulative_usd_realized_over_trader")
+    .to_series()
+    .to_list()
+)
 
-    fig.add_trace(
-        go.Scatter(
-            x=time,
-            y=price,
-            name=token_outcome[0],
-            legendgroup="price",
-            legendgrouptitle_text="Price",
-        ),
-        row=1,
-        col=1,
-    )
+fig.add_trace(
+    go.Scatter(
+        x=time,
+        y=unrealized_pnl,
+        name="Unrealized PnL",
+        # legendgroup=f"usd_{token}",
+        # legendgrouptitle_text=f"{token}: PnL Breakdown",
+    ),
+    row=1,
+    col=1,
+)
 
+fig.add_trace(
+    go.Scatter(
+        x=time,
+        y=current_value,
+        name="Current Value of Portfolio",
+        # legendgroup=f"usd_{token}",
+        # legendgrouptitle_text=f"{token}: PnL Breakdown",
+    ),
+    row=1,
+    col=1,
+)
 
-for token_outcome, group in ar_activity_df_enhanced.sort(
-    "token_outcome", descending=True
-).group_by("token_outcome"):
-    # logger.info(f"Processing token_outcome: {token_outcome}")
-    token = token_outcome[0]
-    time = group.select("block_time_right").to_series().to_list()
-    shares_balances = group.select("shares_balances").to_series().to_list()
-    fig.add_trace(
-        go.Scatter(
-            x=time,
-            y=shares_balances,
-            name=token,
-            legendgroup="balances",
-            legendgrouptitle_text="Balances",
-        ),
-        row=1,
-        col=2,
-    )
+fig.add_trace(
+    go.Scatter(
+        x=time,
+        y=cumulative_usd_invested,
+        name="USD Invested (Cumulative)",
+        # legendgroup=f"usd_{token}",
+        # legendgrouptitle_text=f"PnL Breakdown: {token}",
+    ),
+    row=1,
+    col=1,
+)
 
-i = 0
-for token_outcome, group in ar_activity_df_enhanced.sort(
-    "token_outcome", descending=True
-).group_by("token_outcome"):
-    # logger.info(f"Processing token_outcome: {token_outcome}")
-    time = group.select("block_time_right").to_series().to_list()
-    token = token_outcome[0]
-    unrealized_pnl = group.select("unrealized_pnl").to_series().to_list()
-    current_value = group.select("current_value").to_series().to_list()
-    cumulative_usd_invested = (
-        group.select("cumulative_usd_invested").to_series().to_list()
-    )
-    cumulative_usd_realized = (
-        group.select("cumulative_usd_realized").to_series().to_list()
-    )
+fig.add_trace(
+    go.Scatter(
+        x=time,
+        y=cumulative_usd_realized,
+        name="USD Realized (Cumulative)",
+        # legendgroup=f"usd_{token}",
+        # legendgrouptitle_text=f"PnL Breakdown: {token}",
+    ),
+    row=1,
+    col=1,
+)
 
-    fig.add_trace(
-        go.Scatter(
-            x=time,
-            y=unrealized_pnl,
-            name="Unrealized PnL",
-            legendgroup=f"usd_{token}",
-            legendgrouptitle_text=f"{token}: PnL Breakdown",
-        ),
-        row=2,
-        col=1 + i,
-    )
-
-    fig.add_trace(
-        go.Scatter(
-            x=time,
-            y=cumulative_usd_invested,
-            name="USD Invested (Cumulative)",
-            legendgroup=f"usd_{token}",
-            # legendgrouptitle_text=f"PnL Breakdown: {token}",
-        ),
-        row=2,
-        col=1 + i,
-    )
-
-    fig.add_trace(
-        go.Scatter(
-            x=time,
-            y=cumulative_usd_realized,
-            name="USD Realized (Cumulative)",
-            legendgroup=f"usd_{token}",
-            # legendgrouptitle_text=f"PnL Breakdown: {token}",
-        ),
-        row=2,
-        col=1 + i,
-    )
-
-    fig.add_trace(
-        go.Scatter(
-            x=time,
-            y=current_value,
-            name="Current USD Value",
-            legendgroup=f"usd_{token}",
-            # legendgrouptitle_text=f"PnL Breakdown: {token}",
-        ),
-        row=2,
-        col=1 + i,
-    )
-
-    i += 1
-
-title = dt_price_df.select("question").head(1).to_series().to_list()[0]
 fig.update_layout(
-    height=500 * ROWS,
-    width=700 * COLS,
+    height=700 * ROWS,
+    width=1100 * COLS,
     title={
-        "text": f"0xafee trading '{title}'",
-        "subtitle": {"text": f"Condition ID: {condition_id} <br>Wallet:{wallet}"},
+        "text": "0xafee trading",
+        "subtitle": {"text": f"Wallet:{wallet}"},
         "x": 0,
         "xanchor": "left",
         "y": 1,
