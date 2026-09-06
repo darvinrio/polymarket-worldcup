@@ -20,6 +20,12 @@ TIME_FORMAT = "%Y-%m-%d %H:%M:%S %.3f %Z"
 
 # Donald Trump Market:
 condition_id = "0x7a461888f0011b1730d74422388d76626b800033eb10a8fff4643984fb9f8806"
+token_yes = (
+    "108294418470154331012315576418925896822555088973525283627907335955315114276930"
+)
+token_no = (
+    "110180825973586203401768894817809331129104894097494819536337372966324218902403"
+)
 # d4vd Market:
 # condition_id = "0xea17b1284d10617a57f910b2ea63bdef481b1724a4b899d454ff104bea67b657"
 # Alpha Racoon:
@@ -362,7 +368,7 @@ fig.add_trace(
 )
 
 ## plot only market only
-one_market_df = ar_activity_df_enhanced.filter(pl.col("condition_id") == condition_id)
+one_market_df = ar_activity_df_enhanced.filter(pl.col("token_id") == token_yes)
 time = one_market_df.select("block_time_right").to_series().to_list()
 unrealized_pnl = one_market_df.select("unrealized_pnl").to_series().to_list()
 current_value = one_market_df.select("current_value").to_series().to_list()
