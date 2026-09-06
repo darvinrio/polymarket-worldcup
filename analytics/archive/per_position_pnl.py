@@ -8,7 +8,7 @@ from load import gib_dataset
 logger.info("START")
 
 DATA = "best2025"
-DATA = "wc"
+# DATA = "wc"
 logger.info(f"Data of {DATA}")
 
 events_enhanced_lf, final_positions_lf = gib_dataset(
@@ -19,17 +19,15 @@ TIME_FORMAT = "%Y-%m-%d %H:%M:%S %.3f %Z"
 
 markets_lf = (
     pl.scan_parquet(f"../data/raw/{DATA}_markets.parquet")
-    .filter(
-        # pl.col("tags").str.contains("Google Search")
-    )
+    .filter(pl.col("tags").str.contains("Google Search"))
     .with_columns(
         pl.col("market_end_time")
-        .str.strptime(pl.Datetime, format=TIME_FORMAT)
-        .cast(pl.Datetime(time_unit="ms"))
+        # .str.strptime(pl.Datetime, format=TIME_FORMAT)
+        # .cast(pl.Datetime(time_unit="ms"))
         .alias("market_end_time"),
         pl.col("resolved_on_timestamp")
-        .str.strptime(pl.Datetime, format=TIME_FORMAT)
-        .cast(pl.Datetime(time_unit="ms"))
+        # .str.strptime(pl.Datetime, format=TIME_FORMAT)
+        # .cast(pl.Datetime(time_unit="ms"))
         .alias("resolved_on_timestamp"),
     )
 )
@@ -81,15 +79,15 @@ resolution_price_df = markets_lf.with_columns(
 final_price_df = pl.concat([price_df, resolution_price_df])
 
 # Donald Trump Market:
-# condition_id = "0x7a461888f0011b1730d74422388d76626b800033eb10a8fff4643984fb9f8806"
+condition_id = "0x7a461888f0011b1730d74422388d76626b800033eb10a8fff4643984fb9f8806"
 # d4vd Market:
 # condition_id = "0xea17b1284d10617a57f910b2ea63bdef481b1724a4b899d454ff104bea67b657"
 # Alpha Racoon:
-# wallet = "0xee50a31c3f5a7c77824b12a941a54388a2827ed6"
+wallet = "0xee50a31c3f5a7c77824b12a941a54388a2827ed6"
 
 # World Cup
-condition_id = "0x16c981b47490212bbb7d70edcccc419a84ff5771bc85c1b7abae37128975953e"
-wallet = "0xd66ef0c37a2a796a2f151a848d9c9e246cc6051f"
+# condition_id = "0x16c981b47490212bbb7d70edcccc419a84ff5771bc85c1b7abae37128975953e"
+# wallet = "0xd66ef0c37a2a796a2f151a848d9c9e246cc6051f"
 
 
 dt_price_df = final_price_df.filter(pl.col("condition_id") == condition_id).collect()
