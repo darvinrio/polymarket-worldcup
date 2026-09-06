@@ -17,6 +17,14 @@ events_enhanced_lf, final_positions_lf = gib_dataset(
 # 2026-06-22 03:18:16.000 UTC -
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S %.3f %Z"
 
+
+# Donald Trump Market:
+condition_id = "0x7a461888f0011b1730d74422388d76626b800033eb10a8fff4643984fb9f8806"
+# d4vd Market:
+# condition_id = "0xea17b1284d10617a57f910b2ea63bdef481b1724a4b899d454ff104bea67b657"
+# Alpha Racoon:
+wallet = "0xee50a31c3f5a7c77824b12a941a54388a2827ed6"
+
 markets_lf = (
     pl.scan_parquet(f"../data/raw/{DATA}_markets.parquet")
     .filter(pl.col("tags").str.contains("Google Search"))
@@ -32,7 +40,8 @@ markets_lf = (
     )
 )
 # logger.debug(markets_lf.collect_schema())
-market_final_time_expr = pl.max_horizontal("market_end_time", "resolved_on_timestamp")
+# market_final_time_expr = pl.max_horizontal("market_end_time", "resolved_on_timestamp")
+market_final_time_expr = pl.col("resolved_on_timestamp")
 
 # creating a price df
 price_df = (
@@ -66,8 +75,8 @@ price_df = (
 )
 resolution_price_df = markets_lf.with_columns(
     market_final_time_expr.alias("block_time"),
-    (pl.Int64.max()).alias("block_number"),
-    (pl.Int64.max()).alias("evt_index"),
+    (pl.lit(None)).alias("block_number"),
+    (pl.lit(None)).alias("evt_index"),
     pl.col("condition_id").alias("condition_id"),
     # pl.lit("tx_hash").alias("tx_hash"),
     pl.col("token_id").alias("token_id"),
@@ -88,13 +97,10 @@ resolution_price_df = markets_lf.with_columns(
 final_price_df = pl.concat([price_df, resolution_price_df])
 # final_price_df = price_df
 # logger.debug(final_price_df.collect_schema())
+final_price_df.filter(pl.col("condition_id") == condition_id).collect().write_csv(
+    "final_price_df.csv"
+)
 
-# Donald Trump Market:
-condition_id = "0x7a461888f0011b1730d74422388d76626b800033eb10a8fff4643984fb9f8806"
-# d4vd Market:
-# condition_id = "0xea17b1284d10617a57f910b2ea63bdef481b1724a4b899d454ff104bea67b657"
-# Alpha Racoon:
-wallet = "0xee50a31c3f5a7c77824b12a941a54388a2827ed6"
 
 # World Cup
 # condition_id = "0x16c981b47490212bbb7d70edcccc419a84ff5771bc85c1b7abae37128975953e"
@@ -127,6 +133,18 @@ ar_activity_df = (
         .then(market_final_time_expr)
         .otherwise(pl.col("next_block_time"))
         .alias("next_block_time"),
+        pl.when(
+            (pl.col("next_block_number").is_null()) & (pl.col("shares_balances").ge(0))
+        )
+        .then(pl.Int64.max())
+        .otherwise(pl.col("next_block_number"))
+        .alias("next_block_number"),
+        pl.when(
+            (pl.col("next_evt_index").is_null()) & (pl.col("shares_balances").ge(0))
+        )
+        .then(pl.Int64.max())
+        .otherwise(pl.col("next_evt_index"))
+        .alias("next_evt_index"),
     )
     .filter(
         pl.col("trader") == wallet
@@ -184,6 +202,7 @@ ar_activity_df_enhanced = (
         # pl.col("block_time_right") >= pl.col("block_time"),
         # # price time <  next activity
         # pl.col("block_time_right") < pl.col("next_block_time"),
+        # (pl.col("next_block_number").is_null())
         (
             (pl.col("block_number_right") > pl.col("block_number"))
             & (pl.col("block_number_right") < pl.col("next_block_number"))
@@ -265,11 +284,11 @@ ar_activity_df_enhanced.drop("condition_id", "trader").write_csv("ar_activity_df
 #     pl.col("current_value").sub(pl.col("cumulative_pnl")).gt(0)
 # ).write_csv("ar_activity_df_filtered.csv")
 ROWS = 1
-COLS = 1
+COLS = 2
 fig = make_subplots(
     rows=ROWS,
     cols=COLS,
-    subplot_titles=("Investment", "Balances"),
+    subplot_titles=("Investment", "One Market Only"),
     horizontal_spacing=0.1,
     vertical_spacing=0.15,
 )
@@ -342,9 +361,70 @@ fig.add_trace(
     col=1,
 )
 
+## plot only market only
+one_market_df = ar_activity_df_enhanced.filter(pl.col("condition_id") == condition_id)
+time = one_market_df.select("block_time_right").to_series().to_list()
+unrealized_pnl = one_market_df.select("unrealized_pnl").to_series().to_list()
+current_value = one_market_df.select("current_value").to_series().to_list()
+cumulative_usd_invested = (
+    one_market_df.select("cumulative_usd_invested").to_series().to_list()
+)
+cumulative_usd_realized = (
+    one_market_df.select("cumulative_usd_realized").to_series().to_list()
+)
+
+
+fig.add_trace(
+    go.Scatter(
+        x=time,
+        y=unrealized_pnl,
+        name="Unrealized PnL",
+        # legendgroup=f"usd_{token}",
+        # legendgrouptitle_text=f"{token}: PnL Breakdown",
+    ),
+    row=1,
+    col=2,
+)
+
+fig.add_trace(
+    go.Scatter(
+        x=time,
+        y=current_value,
+        name="Current Value of Portfolio",
+        # legendgroup=f"usd_{token}",
+        # legendgrouptitle_text=f"{token}: PnL Breakdown",
+    ),
+    row=1,
+    col=2,
+)
+
+fig.add_trace(
+    go.Scatter(
+        x=time,
+        y=cumulative_usd_invested,
+        name="USD Invested (Cumulative)",
+        # legendgroup=f"usd_{token}",
+        # legendgrouptitle_text=f"PnL Breakdown: {token}",
+    ),
+    row=1,
+    col=2,
+)
+
+fig.add_trace(
+    go.Scatter(
+        x=time,
+        y=cumulative_usd_realized,
+        name="USD Realized (Cumulative)",
+        # legendgroup=f"usd_{token}",
+        # legendgrouptitle_text=f"PnL Breakdown: {token}",
+    ),
+    row=1,
+    col=2,
+)
+
 fig.update_layout(
     height=700 * ROWS,
-    width=1100 * COLS,
+    width=900 * COLS,
     title={
         "text": "0xafee trading",
         "subtitle": {"text": f"Wallet:{wallet}"},
