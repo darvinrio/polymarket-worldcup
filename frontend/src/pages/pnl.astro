@@ -4,10 +4,10 @@ import PnlDashboard, {
   type PnlDashboardProps,
 } from "../components/PnlDashboard";
 import {
-  parseWalletPnlBucketList,
-  parseWalletPnlPieList,
-  parseWalletPnlRanking,
-} from "../lib/api/walletPnl";
+  parseOverallWalletPnlBucketList,
+  parseOverallWalletPnlPieList,
+  parseOverallWalletPnlRanking,
+} from "../lib/api/overall";
 
 /** Backend base URL; defaults to the local Litestar instance. */
 const backendUrl = import.meta.env.BACKEND_URL ?? "http://localhost:8000";
@@ -37,9 +37,15 @@ async function fetchBuildPayload(payloadPath: string): Promise<unknown> {
 let pnlData: PnlDashboardProps;
 try {
   const [buckets, pie, ranking] = await Promise.all([
-    fetchBuildPayload("/wallet_pnl_buckets").then(parseWalletPnlBucketList),
-    fetchBuildPayload("/wallet_pnl_pie").then(parseWalletPnlPieList),
-    fetchBuildPayload("/wallet_pnl_ranking").then(parseWalletPnlRanking),
+    fetchBuildPayload("/overall_wallet_pnl_buckets").then(
+      parseOverallWalletPnlBucketList,
+    ),
+    fetchBuildPayload("/overall_wallet_pnl_pie").then(
+      parseOverallWalletPnlPieList,
+    ),
+    fetchBuildPayload("/overall_wallet_pnl_ranking").then(
+      parseOverallWalletPnlRanking,
+    ),
   ]);
   pnlData = { buckets, pie, ranking };
 } catch (error) {

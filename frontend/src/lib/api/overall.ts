@@ -1,3 +1,4 @@
+import type { DailyKpi } from "../../types/api/dailyKpi";
 import type {
   WalletPnlBucket,
   WalletPnlPie,
@@ -5,12 +6,106 @@ import type {
   WalletPnlRow,
 } from "../../types/api/walletPnl";
 import {
+  fetchJson,
   isRecord,
   parseFiniteNumber,
   parseInteger,
   parseList,
   parseString,
 } from "./shared";
+
+/** All numeric fields of a DailyKpi row, used for runtime validation. */
+const NUMERIC_FIELDS: readonly (keyof Omit<DailyKpi, "metric_date">)[] = [
+  "dau",
+  "new_users",
+  "returning_users",
+  "total_users",
+  "volume_shares_notional",
+  "volume_usd",
+  "clob_dau",
+  "clob_new_users",
+  "clob_returning_users",
+  "clob_total_users",
+  "clob_volume_shares_notional",
+  "clob_volume_usd",
+];
+
+/** Shape a serialized `metric_date` must match, e.g. "2024-05-01". */
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Validates and converts one unknown response element into a DailyKpi.
+ *
+ * @param value - Raw element from the JSON array.
+ * @param index - Element position, used in error messages.
+ * @returns A fully validated DailyKpi row.
+ * @throws Error when the element does not match the DailyKpi schema.
+ */
+function parseDailyKpiRow(value: unknown, index: number): DailyKpi {
+  if (!isRecord(value)) {
+    throw new Error(`overall_daily_kpi[${index}]: expected an object`);
+  }
+  if (
+    typeof value.metric_date !== "string" ||
+    !ISO_DATE_PATTERN.test(value.metric_date)
+  ) {
+    throw new Error(
+      `overall_daily_kpi[${index}].metric_date: expected an ISO date string`,
+    );
+  }
+  const row: DailyKpi = {
+    metric_date: value.metric_date,
+    dau: 0,
+    new_users: 0,
+    returning_users: 0,
+    total_users: 0,
+    volume_shares_notional: 0,
+    volume_usd: 0,
+    clob_dau: 0,
+    clob_new_users: 0,
+    clob_returning_users: 0,
+    clob_total_users: 0,
+    clob_volume_shares_notional: 0,
+    clob_volume_usd: 0,
+  };
+  for (const field of NUMERIC_FIELDS) {
+    row[field] = parseFiniteNumber(
+      value[field],
+      `overall_daily_kpi[${index}].${String(field)}`,
+    );
+  }
+  return row;
+}
+
+/**
+ * Validates the full /api/overall_daily_kpi response payload.
+ *
+ * @param value - Parsed JSON body of unknown shape.
+ * @returns Validated rows sorted ascending by metric_date.
+ * @throws Error when the payload is not an array of DailyKpi rows.
+ */
+export function parseOverallDailyKpiList(value: unknown): DailyKpi[] {
+  if (!Array.isArray(value)) {
+    throw new Error("overall_daily_kpi: expected an array response");
+  }
+  return value
+    .map((row, index) => parseDailyKpiRow(row, index))
+    .sort((a, b) => a.metric_date.localeCompare(b.metric_date));
+}
+
+/**
+ * Fetches daily KPI rows from the backend via the dev-server API proxy.
+ *
+ * @param signal - Optional abort signal forwarded to fetch.
+ * @returns Validated rows sorted ascending by metric_date.
+ * @throws Error on non-2xx responses or schema mismatches.
+ */
+export async function fetchOverallDailyKpi(
+  signal?: AbortSignal,
+): Promise<DailyKpi[]> {
+  const payload: unknown = await fetchJson("/api/overall_daily_kpi", signal);
+  return parseOverallDailyKpiList(payload);
+}
 
 /**
  * Validates one unknown response element into a WalletPnlRow.
@@ -160,44 +255,50 @@ function parseWalletPnlPie(value: unknown, label: string): WalletPnlPie {
 }
 
 /**
- * Validates the full /api/wallet_pnl_ranking response payload.
+ * Validates the full /api/overall_wallet_pnl_ranking response payload.
  *
  * @param value - Parsed JSON body of unknown shape.
  * @returns A validated ranking with top and bottom trader rows.
  * @throws Error when the payload does not match the WalletPnlRanking schema.
  */
-export function parseWalletPnlRanking(value: unknown): WalletPnlRanking {
+export function parseOverallWalletPnlRanking(value: unknown): WalletPnlRanking {
   if (!isRecord(value)) {
-    throw new Error("wallet_pnl_ranking: expected an object");
+    throw new Error("overall_wallet_pnl_ranking: expected an object");
   }
   return {
-    top: parseList(value.top, "wallet_pnl_ranking.top", parseWalletPnlRow),
+    top: parseList(
+      value.top,
+      "overall_wallet_pnl_ranking.top",
+      parseWalletPnlRow,
+    ),
     bottom: parseList(
       value.bottom,
-      "wallet_pnl_ranking.bottom",
+      "overall_wallet_pnl_ranking.bottom",
       parseWalletPnlRow,
     ),
   };
 }
 
 /**
- * Validates the full /api/wallet_pnl_buckets response payload.
+ * Validates the full /api/overall_wallet_pnl_buckets response payload.
  *
  * @param value - Parsed JSON body of unknown shape.
  * @returns Validated PnL buckets.
  * @throws Error when the payload is not an array of WalletPnlBucket rows.
  */
-export function parseWalletPnlBucketList(value: unknown): WalletPnlBucket[] {
-  return parseList(value, "wallet_pnl_buckets", parseWalletPnlBucket);
+export function parseOverallWalletPnlBucketList(
+  value: unknown,
+): WalletPnlBucket[] {
+  return parseList(value, "overall_wallet_pnl_buckets", parseWalletPnlBucket);
 }
 
 /**
- * Validates the full /api/wallet_pnl_pie response payload.
+ * Validates the full /api/overall_wallet_pnl_pie response payload.
  *
  * @param value - Parsed JSON body of unknown shape.
  * @returns Validated pie bands.
  * @throws Error when the payload is not an array of WalletPnlPie rows.
  */
-export function parseWalletPnlPieList(value: unknown): WalletPnlPie[] {
-  return parseList(value, "wallet_pnl_pie", parseWalletPnlPie);
+export function parseOverallWalletPnlPieList(value: unknown): WalletPnlPie[] {
+  return parseList(value, "overall_wallet_pnl_pie", parseWalletPnlPie);
 }

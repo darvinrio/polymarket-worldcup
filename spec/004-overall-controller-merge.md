@@ -73,7 +73,7 @@ human commit. Do not proceed past a section without explicit permission.
   `/overall_wallet_pnl_buckets`, `/overall_wallet_pnl_pie` all return 200 with
   the same payloads as before; the four old paths 404. Backend checklist green
   (`ruff format .`, `ruff check .`, `ty check`).
-- **Commit:** (pending)
+- **Commit:** 6adc1ca refactor[backend]: combine daily and wallet pnl into overall controller
 
 ### 2. Frontend mirror
 

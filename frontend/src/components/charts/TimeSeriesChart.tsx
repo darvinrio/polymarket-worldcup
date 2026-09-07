@@ -88,7 +88,7 @@ function axisSide(config: SeriesConfig): YAxisSide {
 
 /**
  * Converts rows into date/value points. Rows must already be date-sorted
- * (fetchDailyKpi guarantees this); the UTC midnight parse matches scaleUtc.
+ * (fetchOverallDailyKpi guarantees this); the UTC midnight parse matches scaleUtc.
  *
  * @param data - Daily rows to convert.
  * @returns Points with parsed dates.
