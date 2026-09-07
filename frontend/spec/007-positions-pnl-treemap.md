@@ -67,20 +67,20 @@ each position's PnL post fee.
 
 ## TODO
 
-1. ☐ **Treemap wired on wallet page (plain)** — `TreemapChart.tsx` +
+1. ☑ **Treemap wired on wallet page (plain)** — `TreemapChart.tsx` +
    `WalletTreemapCard.tsx` with top-20/Other aggregation, zero-pnl
    exclusion, All/Split toggle; render card in `WalletDetail.tsx` above the
-   positions table. Commit: _pending_.
-   *Reviewer:* open `/wallet/<wallet with gains and losses>` → treemap with
+   positions table. Commit: `e63583f73145c38c7238fcb1b18325d90ca134a8`.
+   _Reviewer:_ open `/wallet/<wallet with gains and losses>` → treemap with
    green/red tiles sized by |pnl|; toggle flips mixed vs split layout;
    Other tiles appear with hidden counts; test on
    `0x204f72f35326db932158cba6adff0b9a1da95e14` (~9k positions) — page
    stays responsive.
-2. ☐ **Labels, tooltip, thresholds, polish** — in-tile labels (truncated
+2. ▶ **Labels, tooltip, thresholds, polish** — in-tile labels (truncated
    question + outcome + pnl) above the min tile size, empty colored tiles
    below; hover tooltip with full details; footnote with shown/hidden
    counts; Other-tile opacity variant; `bun format` + typecheck clean.
-   Commit: _pending_.
-   *Reviewer:* large tiles show all three label fields; tiny tiles
+   Commit: `897d047b4896ce5e285ea8d7ee81e1af1e3ee7dc``.
+   _Reviewer:_ large tiles show all three label fields; tiny tiles
    text-free but hoverable; tooltip shows full question/outcome/exact pnl;
    no type errors.
