@@ -486,7 +486,6 @@ export function CashflowSummaryCard({
               data={tree}
               label={(node) => node.label}
               usd={(node) => node.usd}
-              count={(node) => node.count}
               color={(node) => node.color}
               childNodes={(node) => node.children}
               requireLabel={(node) => node.alwaysLabel === true}

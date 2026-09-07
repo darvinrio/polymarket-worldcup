@@ -85,8 +85,6 @@ export interface SunburstNode<T> {
   label: (node: T) => string;
   /** Reads the node's USD notional (≥ 0); internal nodes carry subtotals. */
   usd: (node: T) => number;
-  /** Reads the node's transaction count, or null when it has none. */
-  count: (node: T) => number | null;
   /** Reads the node's CSS fill color. */
   color: (node: T) => string;
   /** Reads the node's children in display order; empty for leaves. */
@@ -171,8 +169,7 @@ function shareOfHalf<T>(node: HierarchyRectangularNode<T>): number {
 
 /**
  * Builds tooltip markup for one segment: label header with a color chip,
- * USD notional, transaction count when the node has one, and the segment's
- * share of its IN/OUT half.
+ * USD notional, and the segment's share of its IN/OUT half.
  *
  * @param node - Hovered user node.
  * @param accessors - Field accessors for the hovered node.
@@ -186,7 +183,6 @@ function segmentTooltipHtml<T>(
   nodeUsd: number,
   shareOfHalfValue: number,
 ): string {
-  const countValue = accessors.count(node);
   return (
     `<div style="font-weight:600;">${accessors.label(node)}</div>` +
     `<div style="display:flex;align-items:center;gap:6px;margin-top:3px;">` +
@@ -194,12 +190,6 @@ function segmentTooltipHtml<T>(
     `<span style="flex:1;color:#d4d4d4;">USD</span>` +
     `<span style="font-variant-numeric:tabular-nums;">${formatUsdCompact(nodeUsd)}</span>` +
     `</div>` +
-    (countValue === null
-      ? ""
-      : `<div style="display:flex;align-items:center;gap:6px;margin-top:3px;">` +
-        `<span style="flex:1;color:#d4d4d4;">Count</span>` +
-        `<span style="font-variant-numeric:tabular-nums;">${String(countValue)}</span>` +
-        `</div>`) +
     `<div style="display:flex;align-items:center;gap:6px;margin-top:3px;">` +
     `<span style="flex:1;color:#d4d4d4;">Share of half</span>` +
     `<span style="font-variant-numeric:tabular-nums;">${formatPercent(shareOfHalfValue)}</span>` +
@@ -398,7 +388,8 @@ function layoutCallouts<T>(
  * halves' children, ring 3 nests leaves under Invested and Realized. The
  * center shows the signed post-fee PnL over a microlabel. Zero-USD segments
  * render no arc; segments carry no click interaction — hover shows a
- * tooltip (label, USD, count, share of half) and brightens the fill.
+ * tooltip (label, USD, share of half), swaps the center to the hovered
+ * segment's label and USD, and brightens the fill.
  *
  * Segments carry labels: wide segments with a fitting label render it
  * centered in the arc, rotated radially (flipped upright on the left half),
@@ -430,7 +421,6 @@ export function SunburstChart<T>({
   height,
   label,
   usd,
-  count,
   color,
   childNodes,
 }: SunburstChartProps<T>): JSX.Element {
@@ -543,6 +533,11 @@ export function SunburstChart<T>({
             "fill-opacity",
             `calc(${depthFillOpacity(node.depth)} + ${HOVER_OPACITY_BOOST})`,
           );
+          setCenter(
+            formatUsdCompact(node.value ?? 0),
+            label(node.data),
+            "text-ink",
+          );
         },
       )
       .on(
@@ -554,7 +549,7 @@ export function SunburstChart<T>({
             .html(
               segmentTooltipHtml(
                 node.data,
-                { label, usd, count, color, childNodes },
+                { label, usd, color, childNodes },
                 node.value ?? 0,
                 shareOfHalf(node),
               ),
@@ -586,6 +581,7 @@ export function SunburstChart<T>({
         ) {
           select(this).style("fill-opacity", depthFillOpacity(node.depth));
           tooltip.style("display", "none");
+          setCenter(centerValue, centerLabel, centerColor);
         },
       );
 
@@ -657,25 +653,45 @@ export function SunburstChart<T>({
         .text(label(callout.node.data));
     }
 
-    const centerFontSize = centerValueFontSize(holeRadius, centerValue);
-    svg
+    const centerValueText = svg
       .append("text")
       .attr("x", centerX)
       .attr("y", centerY - 2)
       .attr("text-anchor", "middle")
-      .attr("font-size", centerFontSize)
       .attr("font-weight", 600)
-      .attr("class", centerColor)
-      .attr("fill", "currentColor")
-      .text(centerValue);
-    svg
+      .attr("fill", "currentColor");
+    const centerLabelText = svg
       .append("text")
       .attr("x", centerX)
-      .attr("y", centerY + centerFontSize * 0.35 + 9)
       .attr("text-anchor", "middle")
       .attr("font-size", 10)
-      .attr("fill", "var(--pm-chart-axis)")
-      .text(centerLabel.toUpperCase());
+      .attr("fill", "var(--pm-chart-axis)");
+
+    /**
+     * Swaps the donut's center content: the value's font size refits the
+     * hole for the new string, the microlabel re-anchors below it, and the
+     * value's text-color class is applied verbatim (the PnL class by
+     * default, neutral ink while hovering a segment).
+     *
+     * @param value - Preformatted center value, e.g. "+$1.2K".
+     * @param labelText - Center microlabel, uppercased in place.
+     * @param valueClass - Tailwind text color class for the value.
+     */
+    const setCenter = (
+      value: string,
+      labelText: string,
+      valueClass: string,
+    ): void => {
+      const fontSize = centerValueFontSize(holeRadius, value);
+      centerValueText
+        .attr("font-size", fontSize)
+        .attr("class", valueClass)
+        .text(value);
+      centerLabelText
+        .attr("y", centerY + fontSize * 0.35 + 9)
+        .text(labelText.toUpperCase());
+    };
+    setCenter(centerValue, centerLabel, centerColor);
 
     return () => {
       svg.remove();
@@ -686,7 +702,6 @@ export function SunburstChart<T>({
     size,
     label,
     usd,
-    count,
     color,
     childNodes,
     centerValue,
