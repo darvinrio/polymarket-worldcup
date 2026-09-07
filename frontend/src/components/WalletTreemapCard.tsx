@@ -1,5 +1,6 @@
 import { useMemo, useState, type JSX } from "react";
 import { TreemapChart } from "./charts/TreemapChart";
+import { formatSignedUsd, formatSignedUsdCompact } from "../lib/format";
 import {
   PNL_POST_FEE,
   POSITION_KEY,
@@ -202,6 +203,70 @@ function buildTreemapTiles(
   ];
 }
 
+/**
+ * Builds a leaf tile's in-tile label lines, top-down: the question, the
+ * outcome, and the compact signed PnL. Aggregate tiles label with their
+ * identity (which carries the hidden count) and compact PnL. The chart
+ * anchors the last line to the tile's bottom edge and truncates each line
+ * to the tile width, dropping empties.
+ *
+ * @param tile - Tile to label.
+ * @returns Label lines, top-down (empty for group frames).
+ */
+function tileLabelLines(tile: PnlTile): readonly string[] {
+  if (tile.children.length > 0) {
+    return [];
+  }
+  if (tile.aggregate) {
+    return [tile.label, formatSignedUsdCompact(tile.pnl)];
+  }
+  return [
+    tile.question,
+    tile.outcome.toUpperCase(),
+    formatSignedUsdCompact(tile.pnl),
+  ];
+}
+
+/**
+ * Builds the hover tooltip for one tile: the full question, outcome, and
+ * exact signed PnL for leaf positions; the aggregate's identity plus its
+ * hidden count and exact PnL; the group's label plus its signed subtotal.
+ * Row styling mirrors SunburstChart's tooltip.
+ *
+ * @param tile - Hovered tile.
+ * @returns Tooltip HTML string.
+ */
+function tileTooltipHtml(tile: PnlTile): string {
+  const pnlRow =
+    `<div style="display:flex;align-items:center;gap:6px;margin-top:3px;">` +
+    `<span style="width:8px;height:8px;border-radius:2px;background:${tile.color};flex:none;"></span>` +
+    `<span style="flex:1;color:#d4d4d4;">Net PnL post-fee</span>` +
+    `<span style="font-variant-numeric:tabular-nums;">${formatSignedUsd(tile.pnl)}</span>` +
+    `</div>`;
+  if (tile.children.length > 0) {
+    return `<div style="font-weight:600;">${tile.label}</div>${pnlRow}`;
+  }
+  if (tile.aggregate) {
+    return (
+      `<div style="font-weight:600;">${tile.label}</div>` +
+      `<div style="color:#d4d4d4;margin-top:3px;">${tile.question}</div>` +
+      pnlRow
+    );
+  }
+  return (
+    `<div style="font-weight:600;">${tile.question}</div>` +
+    `<div style="display:flex;align-items:center;gap:6px;margin-top:3px;">` +
+    `<span style="width:8px;height:8px;border-radius:2px;background:${tile.color};flex:none;"></span>` +
+    `<span style="flex:1;color:#d4d4d4;">Outcome</span>` +
+    `<span>${tile.outcome}</span>` +
+    `</div>` +
+    `<div style="display:flex;align-items:center;gap:6px;margin-top:3px;">` +
+    `<span style="flex:1;color:#d4d4d4;">PnL post-fee</span>` +
+    `<span style="font-variant-numeric:tabular-nums;">${formatSignedUsd(tile.pnl)}</span>` +
+    `</div>`
+  );
+}
+
 /** Props for the layout-mode segmented toggle. */
 interface ModeToggleProps {
   /** Currently active layout mode. */
@@ -260,6 +325,8 @@ export interface WalletTreemapCardProps {
  * gains, red for losses, tile area proportional to |pnl_post_fee|, top-20
  * positions as individual tiles with the remainder folded into dimmed
  * "Other gains" / "Other losses" tiles labeled with their hidden counts.
+ * Tiles clearing the chart's min text size show question, outcome, and PnL;
+ * hover shows the full details; a footnote reports shown / hidden counts.
  *
  * @param props - The wallet's per-position tuples.
  * @returns The treemap card element.
@@ -272,6 +339,16 @@ export function WalletTreemapCard({
     () => buildTreemapTiles(positions, mode),
     [positions, mode],
   );
+  const footnote = useMemo(() => {
+    const total = positions.filter(
+      (position) => position[PNL_POST_FEE] !== 0,
+    ).length;
+    const shown = Math.min(TOP_N, total);
+    const hidden = total - shown;
+    return hidden > 0
+      ? `Showing ${shown} of ${total} positions (${hidden} in Other)`
+      : `Showing ${shown} of ${total} positions`;
+  }, [positions]);
   return (
     <section className={CARD_CLASSES}>
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
@@ -291,16 +368,20 @@ export function WalletTreemapCard({
           No positions with non-zero post-fee PnL.
         </p>
       ) : (
-        <TreemapChart
-          data={tiles}
-          label={(tile) => tile.label}
-          value={(tile) => tile.magnitude}
-          color={(tile) => tile.color}
-          fillOpacity={(tile) => tile.fillOpacity}
-          childNodes={(tile) => tile.children}
-          requireLabel={(tile) => tile.aggregate}
-          height={CHART_HEIGHT}
-        />
+        <>
+          <TreemapChart
+            data={tiles}
+            label={(tile) => tile.label}
+            value={(tile) => tile.magnitude}
+            color={(tile) => tile.color}
+            fillOpacity={(tile) => tile.fillOpacity}
+            childNodes={(tile) => tile.children}
+            leafLines={tileLabelLines}
+            tooltipHtml={tileTooltipHtml}
+            height={CHART_HEIGHT}
+          />
+          <p className="text-xs text-ink-muted">{footnote}</p>
+        </>
       )}
     </section>
   );

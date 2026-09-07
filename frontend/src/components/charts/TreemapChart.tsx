@@ -1,5 +1,11 @@
 import { useEffect, useRef, type JSX } from "react";
-import { hierarchy, select, treemap, type HierarchyRectangularNode } from "d3";
+import {
+  hierarchy,
+  pointer,
+  select,
+  treemap,
+  type HierarchyRectangularNode,
+} from "d3";
 import { useChartSize } from "./useChartSize";
 
 /*
@@ -21,6 +27,26 @@ const LABEL_EM_PER_CHAR = 0.55;
 
 /** Horizontal padding around in-tile label text (px). */
 const LABEL_PADDING = 5;
+
+/** Vertical step between consecutive in-tile label lines (px). */
+const LABEL_LINE_HEIGHT = 12;
+
+/**
+ * Minimum tile width (px) for a leaf to carry its in-tile label lines;
+ * smaller tiles render as plain colored rectangles (the tooltip still
+ * works).
+ */
+const MIN_TEXT_TILE_WIDTH = 48;
+
+/**
+ * Minimum tile height (px) for a leaf to carry its in-tile label lines;
+ * smaller tiles render as plain colored rectangles (the tooltip still
+ * works).
+ */
+const MIN_TEXT_TILE_HEIGHT = 32;
+
+/** Fill-opacity added to a hovered leaf tile (CSS calc additive boost). */
+const HOVER_OPACITY_BOOST = "0.15";
 
 /** Minimum container width/height (px) below which nothing renders. */
 const MIN_SIZE = 120;
@@ -47,11 +73,19 @@ export interface TreemapChartProps<T> extends TreemapNode<T> {
   /** Top-level nodes (leaf tiles, or Gains/Losses-style groups). */
   data: readonly T[];
   /**
-   * Reads whether a leaf tile must carry its label even when small —
-   * rendered top-left and truncated to the tile width. Unflagged leaves
-   * stay unlabeled.
+   * Reads a leaf tile's in-tile label lines, top-down (e.g. question,
+   * outcome, pnl). Tiles clearing the min text size render the last line
+   * anchored to their bottom edge and earlier lines stacked from the top,
+   * each truncated to the tile width; smaller tiles render text-free, and
+   * empty strings drop out. Omit to leave all leaves unlabeled.
    */
-  requireLabel?: (node: T) => boolean;
+  leafLines?: (node: T) => readonly string[];
+  /**
+   * Reads a tile's tooltip HTML (leaves, aggregate tiles, group frames).
+   * Shown on hover via event delegation on the SVG. Omit to disable
+   * tooltips.
+   */
+  tooltipHtml?: (node: T) => string;
   /** Fixed chart height in px; omit to fill the parent container's height. */
   height?: number;
 }
@@ -115,9 +149,13 @@ function fitLabel(text: string, maxWidth: number): string {
  * (reserved via the layout's top padding) over their nested tiles — while
  * leaves render as colored rectangles, dimmed per their `fillOpacity`
  * accessor. Zero-value leaves drop out; parents whose children all drop
- * render as leaves of their own (zero) value and disappear too. Leaf tiles
- * flagged via `requireLabel` carry a top-left label truncated to the tile
- * width; other leaves stay unlabeled.
+ * render as leaves of their own (zero) value and disappear too. Leaves
+ * clearing the min text tile size carry their `leafLines` label lines (the
+ * last one anchored to the tile's bottom edge, earlier ones stacked from
+ * the top, each truncated to the tile width); smaller leaves render as
+ * plain colored rectangles. Hovering resolves the tile from the event
+ * target's datum (delegation on the SVG), brightens leaves, and shows the
+ * `tooltipHtml` markup.
  *
  * React owns the container and lifecycle; d3 owns the SVG. The node type is
  * generic with accessor props (same pattern as SunburstChart). Colors come
@@ -125,12 +163,13 @@ function fitLabel(text: string, maxWidth: number): string {
  * image (`role="img"`) carrying the shared focus-visible ring.
  *
  * @param props - Top-level nodes, field accessors, the optional
- *   requireLabel accessor, and the optional fixed height.
+ *   leafLines / tooltipHtml accessors, and the optional fixed height.
  * @returns The responsive chart element.
  */
 export function TreemapChart<T>({
   data,
-  requireLabel,
+  leafLines,
+  tooltipHtml,
   height,
   label,
   value,
@@ -146,8 +185,6 @@ export function TreemapChart<T>({
     if (!container || size.width < MIN_SIZE || size.height < MIN_SIZE) {
       return undefined;
     }
-
-    const mustLabel: (node: T) => boolean = requireLabel ?? (() => false);
 
     // Visible tree: zero-value leaves drop out; parents whose children all
     // drop have no children themselves, so their zero sum removes them too.
@@ -230,29 +267,162 @@ export function TreemapChart<T>({
           .text(label(node.data).toUpperCase());
         continue;
       }
-      if (!mustLabel(node.data)) {
+      if (leafLines === undefined) {
         continue;
       }
-      if (
-        width < 2 * LABEL_PADDING + 12 ||
-        tileHeight < LABEL_FONT_SIZE + 2 * LABEL_PADDING
-      ) {
+      if (width < MIN_TEXT_TILE_WIDTH || tileHeight < MIN_TEXT_TILE_HEIGHT) {
         continue;
       }
+      const lines = leafLines(node.data).filter((line) => line.length > 0);
+      if (lines.length === 0) {
+        continue;
+      }
+      const innerWidth = width - 2 * LABEL_PADDING;
+      // The last line (the tile's headline number) anchors to the tile's
+      // bottom edge; earlier lines stack from the top while they fit above
+      // it, so the number survives even on tiles that only fit two lines.
+      const lastLine = lines[lines.length - 1];
+      const lastY =
+        node.y1 - LABEL_PADDING - (LABEL_LINE_HEIGHT - LABEL_FONT_SIZE);
       labelLayer
         .append("text")
         .attr("x", node.x0 + LABEL_PADDING)
-        .attr("y", node.y0 + LABEL_PADDING + LABEL_FONT_SIZE)
+        .attr("y", lastY)
         .attr("font-size", LABEL_FONT_SIZE)
-        .attr("font-weight", 500)
+        .attr("font-weight", 600)
         .attr("fill", "var(--pm-ink)")
-        .text(fitLabel(label(node.data), width - 2 * LABEL_PADDING));
+        .text(fitLabel(lastLine, innerWidth));
+      const headLimitY = lastY - LABEL_LINE_HEIGHT;
+      let headIndex = 0;
+      for (const line of lines.slice(0, -1)) {
+        const y =
+          node.y0 +
+          LABEL_PADDING +
+          LABEL_FONT_SIZE +
+          headIndex * LABEL_LINE_HEIGHT;
+        if (y > headLimitY) {
+          break;
+        }
+        labelLayer
+          .append("text")
+          .attr("x", node.x0 + LABEL_PADDING)
+          .attr("y", y)
+          .attr("font-size", LABEL_FONT_SIZE)
+          .attr("font-weight", 500)
+          .attr("fill", "var(--pm-ink)")
+          .text(fitLabel(line, innerWidth));
+        headIndex += 1;
+      }
     }
+
+    // Tooltip + hover highlight via event delegation on the SVG: the
+    // hovered tile resolves from the event target's bound datum (undefined
+    // for the background between tiles). The label layer ignores the
+    // pointer, so tiles stay hoverable underneath it.
+    const tooltip = select(container)
+      .append("div")
+      .style("position", "absolute")
+      .style("display", "none")
+      .style("pointer-events", "none")
+      .style("z-index", "10")
+      .style("min-width", "150px")
+      .style("max-width", "280px")
+      .style("padding", "8px 10px")
+      .style("border-radius", "8px")
+      .style("background", "rgba(23, 23, 23, 0.92)")
+      .style("border", "1px solid var(--pm-border)")
+      .style("color", "#fafafa")
+      .style("font-size", "11px")
+      .style("line-height", "1.4")
+      .style("box-shadow", "0 4px 12px rgba(0, 0, 0, 0.25)");
+
+    // Hovered leaf tile, tracked so its dimming can be restored when the
+    // pointer moves elsewhere.
+    let hoveredTile: SVGRectElement | null = null;
+
+    /**
+     * Restores the hovered leaf's fill-opacity and hides the tooltip.
+     */
+    const clearHover = (): void => {
+      if (hoveredTile !== null) {
+        // The rect's bound datum is the layout node it was drawn from.
+        const datum = select(hoveredTile).datum() as
+          HierarchyRectangularNode<T> | undefined;
+        if (datum !== undefined && !datum.children) {
+          select(hoveredTile).style("fill-opacity", fillOpacity(datum.data));
+        }
+        hoveredTile = null;
+      }
+      tooltip.style("display", "none");
+    };
+
+    svg.on("mousemove", (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) {
+        clearHover();
+        return;
+      }
+      // Cast: rects bind HierarchyRectangularNode<T> datums; the svg/g
+      // background binds none, so datum() resolves to undefined there.
+      const datum = select(target).datum() as
+        HierarchyRectangularNode<T> | undefined;
+      if (datum === undefined) {
+        clearHover();
+        return;
+      }
+      if (target instanceof SVGRectElement && !datum.children) {
+        if (hoveredTile !== target) {
+          clearHover();
+          hoveredTile = target;
+          select(target).style(
+            "fill-opacity",
+            `calc(${fillOpacity(datum.data)} + ${HOVER_OPACITY_BOOST})`,
+          );
+        }
+      } else {
+        clearHover();
+      }
+      if (tooltipHtml !== undefined) {
+        const [pointerX, pointerY] = pointer(event, container);
+        tooltip.style("display", null).html(tooltipHtml(datum.data));
+        const tooltipWidth = tooltip.node()?.offsetWidth ?? 170;
+        const tooltipHeight = tooltip.node()?.offsetHeight ?? 90;
+        const left =
+          pointerX + 16 + tooltipWidth > size.width
+            ? pointerX - 16 - tooltipWidth
+            : pointerX + 16;
+        const top = Math.max(
+          Math.min(
+            pointerY - tooltipHeight / 2,
+            size.height - tooltipHeight - 8,
+          ),
+          8,
+        );
+        tooltip
+          .style("left", `${Math.max(left, 8)}px`)
+          .style("top", `${top}px`);
+      }
+    });
+
+    svg.on("mouseleave", () => {
+      clearHover();
+    });
 
     return () => {
       svg.remove();
+      tooltip.remove();
     };
-  }, [data, size, label, value, color, fillOpacity, childNodes, requireLabel]);
+  }, [
+    data,
+    size,
+    label,
+    value,
+    color,
+    fillOpacity,
+    childNodes,
+    leafLines,
+    tooltipHtml,
+  ]);
 
   return (
     <div
