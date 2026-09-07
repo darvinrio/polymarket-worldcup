@@ -13,36 +13,19 @@ import { ChartCard } from "./charts/ChartCard";
 import { BucketHistogramChart } from "./charts/BucketHistogramChart";
 import { PieChart, pieSliceColor } from "./charts/PieChart";
 import { CashflowSummaryCard } from "./WalletSummaryCard";
+import {
+  POSITIONS_HEADING,
+  WalletPositionsTable,
+} from "./WalletPositionsTable";
 import type {
   WalletPositionBucket,
   WalletPositionPie,
 } from "../types/api/walletPosition";
-import {
-  PNL_POST_FEE,
-  POSITION_KEY,
-  QUESTION,
-  TOKEN_ID,
-  TOKEN_OUTCOME,
-  USD_FEE,
-  USD_INVESTED,
-  USD_ON_RESOLUTION,
-  USD_REALIZED,
-  type WalletDetailPayload,
-  type WalletPosition,
-} from "../types/api/walletDetail";
-import {
-  formatSignedUsdCompact,
-  formatUsdCompact,
-  pnlPostFeeColor,
-} from "../lib/format";
+import { type WalletDetailPayload } from "../types/api/walletDetail";
 
 /** Shared card shell, matching ChartCard / TraderRankingTable. */
 const CARD_CLASSES =
   "flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm";
-
-/** Header of the positions card, shown above the table (or its state notice). */
-const POSITIONS_HEADING =
-  "Resolved positions, ordered by absolute post-fee PnL";
 
 /** Duration of the "Copied" feedback before the copy button reverts (ms). */
 const COPY_FEEDBACK_MS = 1500;
@@ -72,21 +55,6 @@ const EXTERNAL_LINKS: readonly {
   },
 ];
 
-/**
- * Sorts positions by absolute post-fee PnL, descending, so the table leads
- * with the largest wins and losses regardless of sign.
- *
- * @param positions - Positions as returned by the API.
- * @returns A new sorted array; the input is not mutated.
- */
-function sortByAbsPnlPostFee(
-  positions: readonly WalletPosition[],
-): WalletPosition[] {
-  return [...positions].sort(
-    (a, b) => Math.abs(b[PNL_POST_FEE]) - Math.abs(a[PNL_POST_FEE]),
-  );
-}
-
 /** Props for the WalletDetail island. */
 export interface WalletDetailProps {
   /** Wallet address (hex) taken from the `/wallet/[wallet]` route param. */
@@ -104,14 +72,6 @@ type WalletState =
     }
   | { status: "missing" }
   | { status: "error"; message: string };
-
-/** Column definition for the positions table. */
-interface PositionColumn {
-  /** Uppercase micro-label in the table header. */
-  label: string;
-  /** Renders one cell of the column for a position row. */
-  render: (row: WalletPosition) => JSX.Element;
-}
 
 /**
  * Renders one icon-only external link in the address card: the brand icon
@@ -246,80 +206,6 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
       controller.abort();
     };
   }, [wallet]);
-
-  /** Columns of the positions table, in display order. */
-  const positionColumns: readonly PositionColumn[] = [
-    {
-      label: "Question",
-      render: (row) => (
-        <td className="max-w-[24rem] px-2 py-2 whitespace-normal">
-          <a
-            href={`/token/${row[TOKEN_ID]}`}
-            title={row[TOKEN_ID]}
-            className="break-all text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            {row[QUESTION]}
-          </a>
-        </td>
-      ),
-    },
-    {
-      label: "Token outcome",
-      render: (row) => (
-        <td className="px-2 py-2 whitespace-normal text-ink">
-          {row[TOKEN_OUTCOME]}
-        </td>
-      ),
-    },
-    {
-      label: "Invested",
-      render: (row) => (
-        <td className="px-2 py-2 text-right text-ink">
-          {formatUsdCompact(row[USD_INVESTED])}
-        </td>
-      ),
-    },
-    {
-      label: "Realized",
-      render: (row) => (
-        <td className="px-2 py-2 text-right text-ink">
-          {formatUsdCompact(row[USD_REALIZED])}
-        </td>
-      ),
-    },
-    {
-      label: "Payout",
-      render: (row) => (
-        <td className="px-2 py-2 text-right text-ink">
-          {formatUsdCompact(row[USD_ON_RESOLUTION])}
-        </td>
-      ),
-    },
-    {
-      label: "Fee",
-      render: (row) => (
-        <td className="px-2 py-2 text-right text-ink">
-          {formatUsdCompact(row[USD_FEE])}
-        </td>
-      ),
-    },
-    {
-      label: "PnL post-fee",
-      render: (row) => (
-        <td
-          className={`px-2 py-2 text-right font-semibold ${pnlPostFeeColor(row[PNL_POST_FEE])}`}
-        >
-          {formatSignedUsdCompact(row[PNL_POST_FEE])}
-        </td>
-      ),
-    },
-  ];
-
-  /** Table rows in the loaded state, sorted by absolute post-fee PnL. */
-  const tablePositions =
-    state.status === "loaded"
-      ? sortByAbsPnlPostFee(state.payload.positions)
-      : [];
 
   return (
     <div className="flex flex-col gap-4">
@@ -466,56 +352,7 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
               </div>
             </section>
           ) : null}
-          <section className={CARD_CLASSES}>
-            <h2 className="text-sm font-semibold text-ink">
-              {POSITIONS_HEADING}
-            </h2>
-            <p className="text-xs text-ink-faint">
-              Click a question to open its token page.
-            </p>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[48rem] border-collapse text-sm">
-                <thead>
-                  <tr className="text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">
-                    {positionColumns.map((column, index) => (
-                      <th
-                        key={column.label}
-                        scope="col"
-                        className={
-                          index >= 2
-                            ? "px-2 py-2 text-right font-semibold"
-                            : "px-2 py-2 font-semibold"
-                        }
-                      >
-                        {column.label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {tablePositions.length === 0 ? (
-                    <tr>
-                      <td
-                        className="px-2 py-4 text-sm text-ink-muted"
-                        colSpan={positionColumns.length}
-                      >
-                        No resolved positions.
-                      </td>
-                    </tr>
-                  ) : (
-                    tablePositions.map((row) => (
-                      <tr
-                        key={row[POSITION_KEY]}
-                        className="border-t border-border tabular-nums"
-                      >
-                        {positionColumns.map((column) => column.render(row))}
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
+          <WalletPositionsTable positions={state.payload.positions} />
         </>
       )}
     </div>
