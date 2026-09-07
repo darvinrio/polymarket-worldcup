@@ -141,6 +141,43 @@ models:
         data_tests:
           - not_null
 
+  - name: fct__token__hourly_metrics
+    description: >
+      Table of hourly token-scoped activity metrics: one row per token per
+      UTC hour with activity, over all event types in stg__wc_events
+      (trades, splits, merges, transfers — same semantics as
+      fct__daily_activity_metrics). Sparse: rows exist only for hours with
+      activity. new_traders counts traders whose first-ever trade on that
+      token falls in the hour (token-scoped first-seen). Read directly by
+      the backend token hourly endpoint. Composite uniqueness of
+      (token_id, bucket_start) is enforced by the singular test
+      tests/unique_fct__token__hourly_metrics.sql.
+    columns:
+      - name: token_id
+        description: Polymarket token id (market outcome asset).
+        data_tests:
+          - not_null
+      - name: bucket_start
+        description: Start of the hourly bucket (UTC) derived from block_time.
+        data_tests:
+          - not_null
+      - name: active_traders
+        description: Distinct traders with any activity on the token in the hour.
+        data_tests:
+          - not_null
+      - name: new_traders
+        description: Traders whose first-ever trade on this token falls in the hour.
+        data_tests:
+          - not_null
+      - name: volume_shares_notional
+        description: Sum of abs(shares_delta) across all trade types in the hour.
+        data_tests:
+          - not_null
+      - name: volume_usd
+        description: Sum of usd across all trade types in the hour.
+        data_tests:
+          - not_null
+
   - name: fct__overall__wallet_pnl_buckets
     description: >
       Histogram-ready fact view: one row per signed power-of-10 PnL bucket over
