@@ -401,9 +401,10 @@ function layoutCallouts<T>(
  * tooltip (label, USD, count, share of half) and brightens the fill.
  *
  * Segments carry labels: wide segments with a fitting label render it
- * centered in the arc, rotated radially (flipped upright on the left half);
- * segments flagged via `requireLabel` that are too small render an external
- * callout with a leader line; other small segments stay unlabeled. The
+ * centered in the arc, rotated radially (flipped upright on the left half),
+ * in ink (near-black in light mode, near-white in dark mode); segments
+ * flagged via `requireLabel` that are too small render an external callout
+ * with a leader line, also ink; other small segments stay unlabeled. The
  * IN/OUT halves never carry labels (the table shows them as group
  * headings). Every dimension and label knob is a constant at the top of
  * this file.

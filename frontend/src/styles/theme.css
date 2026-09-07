@@ -33,6 +33,7 @@
   --pm-chart-2: #009b6b;
   --pm-chart-3: #5e92de;
   --pm-chart-4: #f7e1a1;
+  --pm-chart-5: #6250d6;
 
   /* Chart chrome — swaps with mode */
   --pm-chart-grid: #e5e5e5;
@@ -90,6 +91,7 @@
   --color-chart-2: var(--pm-chart-2);
   --color-chart-3: var(--pm-chart-3);
   --color-chart-4: var(--pm-chart-4);
+  --color-chart-5: var(--pm-chart-5);
   --color-chart-grid: var(--pm-chart-grid);
   --color-chart-axis: var(--pm-chart-axis);
 }

@@ -127,6 +127,37 @@ consumes the existing `WalletSummary` row already fetched by `fetchWalletDetail`
   375px visual pass on the whole wallet page; build green.
 - **Commit:** f10563c
 
+### 4. Fee color, segment-tinted labels, sunburst legend
+
+_(Amended at the human's request after task 3: three visual fixes to the
+summary sunburst.)_
+
+- Fee color: the Fee segment breaks the IN blue family — new mode-constant
+  chart token `--pm-chart-5` `#6250d6` (purple) in theme.css, mapped through
+  the `@theme` block like `chart-1..4`. The Fee node uses it everywhere its
+  color accessor flows: chart fill, tooltip color chip.
+- Segment label color (corrected after the first take): in-arc labels render
+  ink — near-black in light mode, near-white in dark mode (`--pm-ink`) —
+  rather than the segment color. (The human's first ask was segment-tinted,
+  then ink; the literal black-in-dark/white-in-light swap is dropped since
+  white on the pale light-mode arcs is unreadable.) Callout labels stay ink
+  too — they sit outside the arcs on the card surface.
+- Legend beneath the sunburst: fixed entries Invested (`chart-3`), Realized
+  (`chart-4`), Fee (`chart-5`), PnL post-fee (`chart-2` for gain / `chart-1`
+  for loss; entry omitted when pnl_post_fee is exactly 0, mirroring the
+  no-PnL-segment rule). Payout intentionally excluded (not in the request).
+  Styling mirrors the ChartCard legend (small rounded swatch + text-xs
+  muted); the chart column becomes a flex column with the chart in a
+  flex-1/min-h-0 wrapper so the legend sits beneath the pies without
+  breaking the lg stretch-to-table-height behavior or the mobile min-height.
+- `bun format` + `bunx astro check` + `bun run build` clean.
+- **Human reviewer criterion:** Fee arc, tooltip chip, and legend swatch all
+  show `#6250d6`; in-arc labels read as ink in both modes (near-black light /
+  near-white dark); legend
+  sits beneath the sunburst with Invested/Realized/PnL/Fee (PnL row absent
+  only for exactly-zero PnL); layout unchanged at 375px and lg; checks green.
+- **Commit:**
+
 Execution is section by section; after each section the human reviews and commits
 before the next section starts.
 
@@ -146,6 +177,8 @@ before the next section starts.
 - **Colors via existing tokens.** IN = `chart-3` blue family, OUT = `chart-4`
   yellow family, shaded with fill-opacity (dark-mode safe, mode-constant
   palette); PnL segment uses the semantic `chart-2`/`chart-1` per DESIGN.md.
+  _(Amended task 4: Fee breaks the IN family with `chart-5` `#6250d6`, and
+  in-arc labels render mode-following ink rather than segment tints.)_
 - **Transfers excluded from the chart**, kept as an "Other" table row (USD is 0
   warehouse-wide).
 - **Layout via CSS grid + order utilities**, single DOM, no duplicated markup.
@@ -159,7 +192,8 @@ before the next section starts.
 
 - Endpoint: `/api/wallet/{wallet}` only (existing payload; no new fetches).
 - Chart palette: `--pm-chart-1` #DE5E5F (loss), `--pm-chart-2` #009B6B (gain),
-  `--pm-chart-3` #5E92DE (IN), `--pm-chart-4` #F7E1A1 (OUT).
+  `--pm-chart-3` #5E92DE (IN), `--pm-chart-4` #F7E1A1 (OUT),
+  `--pm-chart-5` #6250D6 (fee, added task 4).
 - Card shell (unchanged): `flex min-w-0 flex-col gap-3 rounded-xl border
 border-border bg-surface p-4 shadow-sm`.
 - Card grid: `lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]`; chart column
@@ -178,3 +212,6 @@ border-border bg-surface p-4 shadow-sm`.
 - [ ] Desktop: table left / chart right; mobile: chart top / table below
 - [ ] Old stat groups removed; `bunx astro check`, `bun format`, `bun run build` green
 - [ ] Light/dark + 375px visual pass — final sweep pending human confirmation
+- [ ] Fee segment purple (`#6250d6`) in chart, tooltip chip, and legend (task 4)
+- [ ] In-arc labels ink: near-black in light mode, near-white in dark (task 4)
+- [ ] Legend (Invested / Realized / PnL / Fee) beneath the sunburst (task 4)

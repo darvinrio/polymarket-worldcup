@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 import { SunburstChart } from "./charts/SunburstChart";
+import type { ChartLegendItem } from "./charts/ChartCard";
 import {
   formatSignedUsdCompact,
   formatUsdCompact,
@@ -16,6 +17,7 @@ const CASHFLOW_IN_COLOR = "var(--pm-chart-3)";
 const CASHFLOW_OUT_COLOR = "var(--pm-chart-4)";
 const GAIN_COLOR = "var(--pm-chart-2)";
 const LOSS_COLOR = "var(--pm-chart-1)";
+const FEE_COLOR = "var(--pm-chart-5)";
 
 /**
  * One node of the wallet cashflow tree — the single source of truth feeding
@@ -103,7 +105,7 @@ function buildCashflowTree(user: WalletSummary): readonly CashflowNode[] {
       label: "Fee",
       usd: user.usd_fee,
       count: null,
-      color: CASHFLOW_IN_COLOR,
+      color: FEE_COLOR,
       children: [],
       alwaysLabel: true,
     },
@@ -403,10 +405,65 @@ function CashflowTable({
 }
 
 /**
+ * Builds the sunburst legend entries: the four named cashflow quantities —
+ * Invested, Realized, Fee, and the post-fee PnL — with their chart colors.
+ * The PnL entry follows the side-switch rule (green on gain, red on loss)
+ * and is omitted for exactly-zero PnL, mirroring the chart's no-PnL-segment
+ * rule; Payout is intentionally excluded.
+ *
+ * @param pnl - The trader's post-fee PnL.
+ * @returns Legend entries in display order.
+ */
+function buildSunburstLegend(pnl: number): readonly ChartLegendItem[] {
+  const items: ChartLegendItem[] = [
+    { label: "Invested", color: CASHFLOW_IN_COLOR },
+    { label: "Realized", color: CASHFLOW_OUT_COLOR },
+    { label: "Fee", color: FEE_COLOR },
+  ];
+  if (pnl > 0) {
+    items.push({ label: "PnL post-fee", color: GAIN_COLOR });
+  } else if (pnl < 0) {
+    items.push({ label: "PnL post-fee", color: LOSS_COLOR });
+  }
+  return items;
+}
+
+/**
+ * Renders the sunburst legend beneath the chart: a wrapping row of small
+ * color swatches with muted labels, matching the ChartCard legend styling.
+ *
+ * @param props - Legend entries from {@link buildSunburstLegend}.
+ * @returns The legend element.
+ */
+function SunburstLegend({
+  items,
+}: {
+  items: readonly ChartLegendItem[];
+}): JSX.Element {
+  return (
+    <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+      {items.map((item) => (
+        <li
+          key={item.label}
+          className="flex items-center gap-1.5 text-xs text-ink-muted"
+        >
+          <span
+            aria-hidden="true"
+            className="inline-block h-2.5 w-2.5 rounded-sm"
+            style={{ backgroundColor: item.color }}
+          />
+          {item.label}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
  * The wallet summary card: one grid holding the cashflow table and the
- * IN/OUT sunburst, both driven by a single cashflow tree — sunburst on
- * top and table below under lg, table left / sunburst right in equal
- * halves at lg+, where the chart stretches to the table's row height.
+ * IN/OUT sunburst with its legend, both driven by a single cashflow tree —
+ * sunburst on top and table below under lg, table left / sunburst right in
+ * equal halves at lg+, where the chart stretches to the table's row height.
  *
  * @param props - The trader's validated aggregate row.
  * @returns The summary card element.
@@ -423,19 +480,22 @@ export function CashflowSummaryCard({
         <div className="order-2 min-w-0 lg:order-1">
           <CashflowTable rows={buildCashflowRows(user, tree)} />
         </div>
-        <div className="order-1 min-w-0 lg:order-2">
-          <SunburstChart
-            data={tree}
-            label={(node) => node.label}
-            usd={(node) => node.usd}
-            count={(node) => node.count}
-            color={(node) => node.color}
-            childNodes={(node) => node.children}
-            requireLabel={(node) => node.alwaysLabel === true}
-            centerValue={formatSignedUsdCompact(user.pnl_post_fee)}
-            centerColor={pnlPostFeeColor(user.pnl_post_fee)}
-            centerLabel="PnL post-fee"
-          />
+        <div className="order-1 flex min-w-0 flex-col gap-2 lg:order-2">
+          <div className="min-h-0 min-w-0 flex-1">
+            <SunburstChart
+              data={tree}
+              label={(node) => node.label}
+              usd={(node) => node.usd}
+              count={(node) => node.count}
+              color={(node) => node.color}
+              childNodes={(node) => node.children}
+              requireLabel={(node) => node.alwaysLabel === true}
+              centerValue={formatSignedUsdCompact(user.pnl_post_fee)}
+              centerColor={pnlPostFeeColor(user.pnl_post_fee)}
+              centerLabel="PnL post-fee"
+            />
+          </div>
+          <SunburstLegend items={buildSunburstLegend(user.pnl_post_fee)} />
         </div>
       </div>
     </section>
