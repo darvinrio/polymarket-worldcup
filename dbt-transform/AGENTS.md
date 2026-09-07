@@ -39,6 +39,7 @@ DBT + DuckDB
 
 - Use `ref()` and `source()`, no hardcoding tables
 - Use positional group by, `GROUP BY 1, 2`
+- Follow `layer__domain__table` naming convention
 
 ## DBT Standards
 
