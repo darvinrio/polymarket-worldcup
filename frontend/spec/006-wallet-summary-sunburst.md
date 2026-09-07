@@ -38,8 +38,10 @@ consumes the existing `WalletSummary` row already fetched by `fetchWalletDetail`
 - A transfers sunburst segment (USD is 0; row exists in the table only).
 - The position distribution section (histogram + PnL bands pie) and the positions
   table — both stay untouched.
-- Extracting a shared `Card` component or splitting `WalletDetail.tsx` into more
-  files (only the chart becomes its own component file).
+- Extracting a shared `Card` component shell. _(Amended during task 2 at the
+  human's request: the summary card moved to its own
+  `src/components/WalletSummaryCard.tsx`, taking the tree mapper, cashflow
+  table, and the transient old stat rows with it.)_
 - Win/loss tinting of the positions table.
 
 ## TODO
@@ -85,7 +87,7 @@ consumes the existing `WalletSummary` row already fetched by `fetchWalletDetail`
   numbers, green/red PnL segment on the correct side, center PnL value colored
   correctly for gainers/losers/zero, and tooltips on every segment; a zero-PnL
   trader shows no PnL segment; `bunx astro check` clean.
-- **Commit:** _(pending)_
+- **Commit:** f50cd8b
 
 ### 2. Cashflow table + card layout
 
@@ -147,9 +149,11 @@ before the next section starts.
 - **Transfers excluded from the chart**, kept as an "Other" table row (USD is 0
   warehouse-wide).
 - **Layout via CSS grid + order utilities**, single DOM, no duplicated markup.
-- **Chart becomes its own file** (`charts/SunburstChart.tsx`, accessor-prop
-  generic like `PieChart`); the tree mapper stays co-located in
-  `WalletDetail.tsx` where the other summary builders live.
+- **Chart and summary card are their own files.** `charts/SunburstChart.tsx`
+  (accessor-prop generic like `PieChart`); `WalletSummaryCard.tsx` holds the
+  summary card, tree mapper, cashflow table, and transient old stat rows
+  (amended from the original co-located-in-`WalletDetail.tsx` plan at the
+  human's request during task 2).
 
 ## Key constants
 

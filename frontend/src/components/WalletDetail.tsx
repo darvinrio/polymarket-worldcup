@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type JSX, type ReactNode } from "react";
+import { useEffect, useRef, useState, type JSX } from "react";
 import type { ImageMetadata } from "astro";
 import etherscanDark from "../assets/logos/etherscan-dark.svg";
 import etherscanLight from "../assets/logos/etherscan-light.svg";
@@ -12,7 +12,7 @@ import {
 import { ChartCard } from "./charts/ChartCard";
 import { BucketHistogramChart } from "./charts/BucketHistogramChart";
 import { PieChart, pieSliceColor } from "./charts/PieChart";
-import { SunburstChart } from "./charts/SunburstChart";
+import { CashflowSummaryCard } from "./WalletSummaryCard";
 import type {
   WalletPositionBucket,
   WalletPositionPie,
@@ -29,7 +29,6 @@ import {
   USD_REALIZED,
   type WalletDetailPayload,
   type WalletPosition,
-  type WalletSummary,
 } from "../types/api/walletDetail";
 import {
   formatSignedUsdCompact,
@@ -98,22 +97,6 @@ interface PositionColumn {
   render: (row: WalletPosition) => JSX.Element;
 }
 
-/** One preformatted stat in the aggregate summary card. */
-interface SummaryStat {
-  /** Uppercase micro-label of the stat. */
-  label: string;
-  /** Preformatted value (signed/unsigned currency or a count). */
-  value: string;
-}
-
-/** One labeled cluster of stats in the aggregate summary card. */
-interface SummaryStatGroup {
-  /** Uppercase micro-label heading of the group. */
-  label: string;
-  /** Stats of the group, in display order. */
-  stats: readonly SummaryStat[];
-}
-
 /**
  * Renders one icon-only external link in the address card: the brand icon
  * (theme-swapped via two `<img>` variants) with the label as a hover
@@ -162,314 +145,13 @@ function ExternalLink({
 }
 
 /**
- * Renders one aggregate stat: an uppercase micro-label over a tabular,
- * prominent value.
- *
- * @param label - Stat name, e.g. "PnL post-fee".
- * @param value - Preformatted stat value.
- * @returns The stat element.
- */
-function Stat({ label, value }: { label: string; value: string }): JSX.Element {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
-        {label}
-      </dt>
-      <dd className="text-lg font-semibold text-ink tabular-nums">{value}</dd>
-    </div>
-  );
-}
-
-/**
- * Renders one labeled cluster of aggregate stats: an uppercase micro-label
- * heading over a wrapping row of {@link Stat} definition terms.
- *
- * @param props - Group heading and the Stat children to render.
- * @returns The stat group element.
- */
-function StatGroup({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}): JSX.Element {
-  return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <span className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
-        {label}
-      </span>
-      <dl className="flex flex-wrap gap-x-10 gap-y-3">{children}</dl>
-    </div>
-  );
-}
-
-/**
- * Builds the grouped summary stats shown in the aggregate card from the
- * trader's WalletSummary row. USD notionals use the compact form via
- * `formatUsdCompact`; PnL fields use the compact signed form; counts render
- * as plain integers.
- *
- * @param user - Validated aggregate row for the trader.
- * @returns Stat groups in display order: PnL & flows, trading activity,
- *   corporate actions.
- */
-function buildSummaryGroups(user: WalletSummary): readonly SummaryStatGroup[] {
-  return [
-    {
-      label: "PnL & flows",
-      stats: [
-        { label: "PnL", value: formatSignedUsdCompact(user.pnl) },
-        {
-          label: "PnL post-fee",
-          value: formatSignedUsdCompact(user.pnl_post_fee),
-        },
-        { label: "Positions", value: String(user.position_count) },
-        { label: "Invested", value: formatUsdCompact(user.usd_invested) },
-        { label: "Realized", value: formatUsdCompact(user.usd_realized) },
-        { label: "Payout", value: formatUsdCompact(user.usd_on_resolution) },
-        { label: "Fees", value: formatUsdCompact(user.usd_fee) },
-      ],
-    },
-    {
-      label: "Trading activity",
-      stats: [
-        { label: "Market buys", value: String(user.buy_market_fills) },
-        {
-          label: "Market buys USD",
-          value: formatUsdCompact(user.buy_market_fills_usd),
-        },
-        { label: "Market sells", value: String(user.sell_market_fills) },
-        {
-          label: "Market sells USD",
-          value: formatUsdCompact(user.sell_market_fills_usd),
-        },
-        { label: "Limit buys", value: String(user.buy_limit_fills) },
-        {
-          label: "Limit buys USD",
-          value: formatUsdCompact(user.buy_limit_fills_usd),
-        },
-        { label: "Limit sells", value: String(user.sell_limit_fills) },
-        {
-          label: "Limit sells USD",
-          value: formatUsdCompact(user.sell_limit_fills_usd),
-        },
-      ],
-    },
-    {
-      label: "Corporate actions",
-      stats: [
-        { label: "Splits", value: String(user.split_count) },
-        { label: "Splits USD", value: formatUsdCompact(user.split_count_usd) },
-        { label: "Merges", value: String(user.merge_count) },
-        { label: "Merges USD", value: formatUsdCompact(user.merge_count_usd) },
-        { label: "Converts", value: String(user.convert_count) },
-        {
-          label: "Converts USD",
-          value: formatUsdCompact(user.convert_count_usd),
-        },
-        { label: "Transfers", value: String(user.transfer_count) },
-        {
-          label: "Transfers USD",
-          value: formatUsdCompact(user.transfer_count_usd),
-        },
-      ],
-    },
-  ];
-}
-
-/** Semantic fill colors for the cashflow tree, from the shared chart palette. */
-const CASHFLOW_IN_COLOR = "var(--pm-chart-3)";
-const CASHFLOW_OUT_COLOR = "var(--pm-chart-4)";
-const GAIN_COLOR = "var(--pm-chart-2)";
-const LOSS_COLOR = "var(--pm-chart-1)";
-
-/**
- * One node of the wallet cashflow tree — the single source of truth feeding
- * both the sunburst chart and the cashflow table.
- */
-interface CashflowNode {
-  /** Display label, e.g. "Invested" or "Market buys". */
-  label: string;
-  /** USD notional sizing the node's arc; parents carry their subtotal. */
-  usd: number;
-  /** Transaction count, or null when the node has none (Fee, Payout, PnL). */
-  count: number | null;
-  /** CSS fill color (a `--pm-chart-*` token reference). */
-  color: string;
-  /** Child nodes in fixed display order; empty for leaves. */
-  children: readonly CashflowNode[];
-}
-
-/**
- * Sums the non-null counts of the given nodes; null when none of the nodes
- * carries a count.
- *
- * @param nodes - Nodes whose counts to aggregate.
- * @returns Aggregate count, or null when no node has one.
- */
-function sumNodeCounts(nodes: readonly CashflowNode[]): number | null {
-  let total: number | null = null;
-  for (const node of nodes) {
-    if (node.count !== null) {
-      total = (total ?? 0) + node.count;
-    }
-  }
-  return total;
-}
-
-/**
- * Builds the IN/OUT cashflow tree from the trader's WalletSummary row — the
- * single source of truth feeding both the sunburst chart and the cashflow
- * table. Warehouse USD identities make the halves balance exactly
- * (invested + fee + pnl_post_fee = realized + payout), so a post-fee gain
- * appends a green PnL segment to IN and a loss a red one to OUT (zero PnL
- * adds none), keeping both halves at 50% of the inner ring. Zero-USD nodes
- * stay in the tree for the table; the chart hides them itself.
- *
- * @param user - Validated aggregate row for the trader.
- * @returns The two half nodes (IN, OUT) with their child trees, in fixed
- *   display order.
- */
-function buildCashflowTree(user: WalletSummary): readonly CashflowNode[] {
-  const pnl = user.pnl_post_fee;
-
-  const inChildren: CashflowNode[] = [
-    {
-      label: "Invested",
-      usd: user.usd_invested,
-      count: user.split_count + user.buy_market_fills + user.buy_limit_fills,
-      color: CASHFLOW_IN_COLOR,
-      children: [
-        {
-          label: "Splits",
-          usd: user.split_count_usd,
-          count: user.split_count,
-          color: CASHFLOW_IN_COLOR,
-          children: [],
-        },
-        {
-          label: "Market buys",
-          usd: user.buy_market_fills_usd,
-          count: user.buy_market_fills,
-          color: CASHFLOW_IN_COLOR,
-          children: [],
-        },
-        {
-          label: "Limit buys",
-          usd: user.buy_limit_fills_usd,
-          count: user.buy_limit_fills,
-          color: CASHFLOW_IN_COLOR,
-          children: [],
-        },
-      ],
-    },
-    {
-      label: "Fee",
-      usd: user.usd_fee,
-      count: null,
-      color: CASHFLOW_IN_COLOR,
-      children: [],
-    },
-  ];
-  if (pnl > 0) {
-    inChildren.push({
-      label: "PnL post-fee",
-      usd: pnl,
-      count: null,
-      color: GAIN_COLOR,
-      children: [],
-    });
-  }
-
-  const outChildren: CashflowNode[] = [
-    {
-      label: "Realized",
-      usd: user.usd_realized,
-      count:
-        user.merge_count +
-        user.sell_market_fills +
-        user.sell_limit_fills +
-        user.convert_count,
-      color: CASHFLOW_OUT_COLOR,
-      children: [
-        {
-          label: "Merges",
-          usd: user.merge_count_usd,
-          count: user.merge_count,
-          color: CASHFLOW_OUT_COLOR,
-          children: [],
-        },
-        {
-          label: "Market sells",
-          usd: user.sell_market_fills_usd,
-          count: user.sell_market_fills,
-          color: CASHFLOW_OUT_COLOR,
-          children: [],
-        },
-        {
-          label: "Limit sells",
-          usd: user.sell_limit_fills_usd,
-          count: user.sell_limit_fills,
-          color: CASHFLOW_OUT_COLOR,
-          children: [],
-        },
-        {
-          label: "Converts",
-          usd: user.convert_count_usd,
-          count: user.convert_count,
-          color: CASHFLOW_OUT_COLOR,
-          children: [],
-        },
-      ],
-    },
-    {
-      label: "Payout",
-      usd: user.usd_on_resolution,
-      count: null,
-      color: CASHFLOW_OUT_COLOR,
-      children: [],
-    },
-  ];
-  if (pnl < 0) {
-    outChildren.push({
-      label: "PnL post-fee",
-      usd: Math.abs(pnl),
-      count: null,
-      color: LOSS_COLOR,
-      children: [],
-    });
-  }
-
-  return [
-    {
-      label: "IN",
-      usd: user.usd_invested + user.usd_fee + (pnl > 0 ? pnl : 0),
-      count: sumNodeCounts(inChildren),
-      color: CASHFLOW_IN_COLOR,
-      children: inChildren,
-    },
-    {
-      label: "OUT",
-      usd:
-        user.usd_realized +
-        user.usd_on_resolution +
-        (pnl < 0 ? Math.abs(pnl) : 0),
-      count: sumNodeCounts(outChildren),
-      color: CASHFLOW_OUT_COLOR,
-      children: outChildren,
-    },
-  ];
-}
-
-/**
  * Page body for the dedicated wallet page: fetches the trader's combined
  * aggregate row and per-position tuples together with the per-position PnL
- * buckets and pie bands in parallel and shows a grouped aggregate summary
- * (PnL & flows, trading activity, corporate actions), a position
- * distribution section (histogram + pie), and a positions table. A
- * 404 from the detail endpoint (no resolved positions) renders the empty
- * state; any other failure renders the amber error box.
+ * buckets and pie bands in parallel and shows a cashflow summary card
+ * (IN/OUT sunburst + cashflow table), a position distribution section
+ * (histogram + pie), and a positions table. A 404 from the detail endpoint
+ * (no resolved positions) renders the empty state; any other failure
+ * renders the amber error box.
  *
  * @param props - Wallet address from the route param.
  * @returns The wallet detail element.
@@ -713,35 +395,7 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
         </section>
       ) : (
         <>
-          <section className={CARD_CLASSES}>
-            <SunburstChart
-              data={buildCashflowTree(state.payload.user)}
-              label={(node) => node.label}
-              usd={(node) => node.usd}
-              count={(node) => node.count}
-              color={(node) => node.color}
-              childNodes={(node) => node.children}
-              centerValue={formatSignedUsdCompact(
-                state.payload.user.pnl_post_fee,
-              )}
-              centerColor={pnlPostFeeColor(state.payload.user.pnl_post_fee)}
-              centerLabel="PnL post-fee"
-              height={280}
-            />
-            <div className="flex flex-col gap-5">
-              {buildSummaryGroups(state.payload.user).map((group) => (
-                <StatGroup key={group.label} label={group.label}>
-                  {group.stats.map((stat) => (
-                    <Stat
-                      key={stat.label}
-                      label={stat.label}
-                      value={stat.value}
-                    />
-                  ))}
-                </StatGroup>
-              ))}
-            </div>
-          </section>
+          <CashflowSummaryCard user={state.payload.user} />
           {state.buckets.length > 0 || state.pie.length > 0 ? (
             <section>
               <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
