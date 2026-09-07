@@ -36,6 +36,12 @@ interface CashflowNode {
   children: readonly CashflowNode[];
   /** Marks Fee / PnL nodes that must stay labeled even when their arc is small. */
   alwaysLabel?: boolean;
+  /**
+   * Marks Fee / PnL nodes the cashflow table relocates to the bottom section
+   * (after the "Other" rows) instead of listing inside their IN/OUT block;
+   * the sunburst chart ignores this.
+   */
+  tableBottom?: boolean;
 }
 
 /**
@@ -108,6 +114,7 @@ function buildCashflowTree(user: WalletSummary): readonly CashflowNode[] {
       color: FEE_COLOR,
       children: [],
       alwaysLabel: true,
+      tableBottom: true,
     },
   ];
   if (pnl > 0) {
@@ -118,6 +125,7 @@ function buildCashflowTree(user: WalletSummary): readonly CashflowNode[] {
       color: GAIN_COLOR,
       children: [],
       alwaysLabel: true,
+      tableBottom: true,
     });
   }
 
@@ -178,6 +186,7 @@ function buildCashflowTree(user: WalletSummary): readonly CashflowNode[] {
       color: LOSS_COLOR,
       children: [],
       alwaysLabel: true,
+      tableBottom: true,
     });
   }
 
@@ -243,11 +252,12 @@ function cashflowRowColorClass(color: string): string | null {
 }
 
 /**
- * Flattens the cashflow tree into cashflow-table rows in the tree's fixed
- * order — the IN heading with its children (Invested's leaves indented),
- * then the OUT block — and appends the "Other" rows (Positions, Transfers,
- * PnL pre-fee) that exist only on the WalletSummary row. Zero-USD nodes
- * keep their table rows even though the chart omits them.
+ * Flattens the cashflow tree into cashflow-table rows — the IN heading with
+ * its children (Invested's leaves indented), then the OUT block, then the
+ * "Other" rows (Positions, Transfers, PnL pre-fee) that exist only on the
+ * WalletSummary row, and finally the `tableBottom` nodes (Fee, PnL
+ * post-fee) as the last rows of the table. Zero-USD nodes keep their table
+ * rows even though the chart omits them.
  *
  * @param user - Validated aggregate row for the trader.
  * @param tree - The cashflow tree from {@link buildCashflowTree}.
@@ -258,6 +268,7 @@ function buildCashflowRows(
   tree: readonly CashflowNode[],
 ): readonly CashflowTableRow[] {
   const rows: CashflowTableRow[] = [];
+  const bottomRows: CashflowTableRow[] = [];
   for (const half of tree) {
     rows.push({
       label: half.label,
@@ -270,7 +281,7 @@ function buildCashflowRows(
     });
     for (const child of half.children) {
       const colorClass = cashflowRowColorClass(child.color);
-      rows.push({
+      const row: CashflowTableRow = {
         label: child.label,
         usd: child.usd,
         count: child.count,
@@ -278,7 +289,12 @@ function buildCashflowRows(
         indent: false,
         signed: colorClass !== null,
         colorClass,
-      });
+      };
+      if (child.tableBottom === true) {
+        bottomRows.push(row);
+        continue;
+      }
+      rows.push(row);
       for (const leaf of child.children) {
         rows.push({
           label: leaf.label,
@@ -320,6 +336,7 @@ function buildCashflowRows(
       signed: true,
       colorClass: null,
     },
+    ...bottomRows,
   );
   return rows;
 }
