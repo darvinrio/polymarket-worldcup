@@ -339,7 +339,7 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
         </section>
       )}
       {state.summary.status === "missing" ? null : (
-        <PositionsSection state={state.positions} trader={trader} />
+        <PositionsSection state={state.positions} />
       )}
     </div>
   );
@@ -350,15 +350,13 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
  * table, hydrated independently from the summary. Shows a pulse placeholder
  * while loading and an amber error box on failure (the summary stays visible).
  *
- * @param props - Positions slice state and the trader address.
+ * @param props - Positions slice state.
  * @returns The positions section element.
  */
 function PositionsSection({
   state,
-  trader,
 }: {
   state: WalletState["positions"];
-  trader: string;
 }): JSX.Element {
   return state.status === "loading" ? (
     <section className={CARD_CLASSES}>

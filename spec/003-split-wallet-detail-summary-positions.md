@@ -69,7 +69,7 @@ human commit. Do not proceed past a section without explicit permission.
   wallet shows missing state; killing the backend after load shows the
   positions error box with summary intact. `bun format` + `bunx astro check`
   green.
-- **Commit:** (pending)
+- **Commit:** 0ea677a3b040c96538a61379e52768fd25a54db1
 
 ### 3. Full verification
 - Backend checklist; frontend `bun format:check` + `bunx astro check`;
