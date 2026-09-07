@@ -97,41 +97,37 @@ class WalletPositionPie(Struct):
     pnl_post_fee_sum: float
 
 
-class WalletDetail(Struct):
-    """Combined aggregate and per-position PnL payload for the wallet page."""
-
-    user: WalletPnlRow
-    positions: list[
-        tuple[
-            str,  # position_key
-            str,  # token_id
-            float,  # settlement_value
-            float,  # final_shares
-            float,  # usd_fee
-            float,  # usd_on_resolution
-            float,  # usd_invested
-            float,  # usd_realized
-            float,  # pnl
-            float,  # pnl_post_fee
-            int,  # buy_market_fills
-            int,  # sell_market_fills
-            int,  # buy_limit_fills
-            int,  # sell_limit_fills
-            float,  # buy_market_fills_usd
-            float,  # sell_market_fills_usd
-            float,  # buy_limit_fills_usd
-            float,  # sell_limit_fills_usd
-            int,  # split_count
-            int,  # merge_count
-            int,  # convert_count
-            int,  # transfer_count
-            float,  # split_count_usd
-            float,  # merge_count_usd
-            float,  # convert_count_usd
-            float,  # transfer_count_usd
-            str,  # question
-            str,  # condition_id
-            str,  # token_outcome
-            str,  # final_outcome
-        ]
-    ]
+type WalletPositionRow = tuple[
+    str,  # position_key
+    str,  # token_id
+    float,  # settlement_value
+    float,  # final_shares
+    float,  # usd_fee
+    float,  # usd_on_resolution
+    float,  # usd_invested
+    float,  # usd_realized
+    float,  # pnl
+    float,  # pnl_post_fee
+    int,  # buy_market_fills
+    int,  # sell_market_fills
+    int,  # buy_limit_fills
+    int,  # sell_limit_fills
+    float,  # buy_market_fills_usd
+    float,  # sell_market_fills_usd
+    float,  # buy_limit_fills_usd
+    float,  # sell_limit_fills_usd
+    int,  # split_count
+    int,  # merge_count
+    int,  # convert_count
+    int,  # transfer_count
+    float,  # split_count_usd
+    float,  # merge_count_usd
+    float,  # convert_count_usd
+    float,  # transfer_count_usd
+    str,  # question
+    str,  # condition_id
+    str,  # token_outcome
+    str,  # final_outcome
+]
+"""One resolved position as a fixed 30-value tuple; tag order is fixed and
+mirrored by the frontend `WalletPosition` type (see spec 001)."""

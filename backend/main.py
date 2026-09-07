@@ -5,9 +5,10 @@ from litestar.di import Provide
 
 from controllers.daily_kpi_controller import get_daily_kpi
 from controllers.wallet_controller import (
-    get_wallet_detail,
     get_wallet_position_buckets,
     get_wallet_position_pie,
+    get_wallet_positions,
+    get_wallet_summary,
 )
 from controllers.wallet_pnl_controller import (
     get_wallet_pnl_buckets,
@@ -29,7 +30,8 @@ app = Litestar(
         get_wallet_pnl_ranking,
         get_wallet_pnl_buckets,
         get_wallet_pnl_pie,
-        get_wallet_detail,
+        get_wallet_summary,
+        get_wallet_positions,
         get_wallet_position_buckets,
         get_wallet_position_pie,
         hello_there,
