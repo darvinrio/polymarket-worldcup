@@ -125,7 +125,7 @@ consumes the existing `WalletSummary` row already fetched by `fetchWalletDetail`
 - `bun format` + `bunx astro check` + `bun run build` clean.
 - **Human reviewer criterion:** old grouped stat rows are gone; light/dark +
   375px visual pass on the whole wallet page; build green.
-- **Commit:** _(pending)_
+- **Commit:** f10563c
 
 Execution is section by section; after each section the human reviews and commits
 before the next section starts.

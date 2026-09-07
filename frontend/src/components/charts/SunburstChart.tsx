@@ -10,11 +10,44 @@ import {
 import { formatPercent, formatUsdCompact } from "../../lib/format";
 import { useChartSize } from "./useChartSize";
 
+/*
+ * Tunable dimensions — every knob that reshapes the chart or its labels
+ * lives here so they can be played with in one place.
+ */
+
 /** Radius of the center hole as a fraction of the outer radius. */
-const HOLE_RADIUS_RATIO = 0.4;
+const HOLE_RADIUS_RATIO = 0.3;
 
 /** Gap between the chart's outer edge and its container (px). */
 const OUTER_PADDING = 4;
+
+/** Extra radius reserved around the chart when callout labels render (px). */
+const CALLOUT_GUTTER = 26;
+
+/** Leader-line length from a segment's arc edge toward its callout (px). */
+const CALLOUT_LEADER_LENGTH = 10;
+
+/** Gap between a callout's leader-line end and its label text (px). */
+const CALLOUT_TEXT_GAP = 5;
+
+/** Minimum vertical gap between callout labels stacked on one side (px). */
+const CALLOUT_MIN_GAP = 14;
+
+/** |sin(mid-angle)| beyond which a callout anchors to a horizontal side. */
+const CALLOUT_SIDE_SNAP_SIN = 0.3;
+
+/** Minimum angular span (radians) for a segment to carry an in-arc label. */
+const ARC_LABEL_MIN_SPAN_RAD = 0.3;
+
+/** Font size shared by in-arc and callout labels (px). */
+const ARC_LABEL_FONT_SIZE = 10;
+
+/** Estimated label glyph width, in em per character. */
+const ARC_LABEL_EM_PER_CHAR = 0.55;
+
+/** How far past the ring band's thickness a label may extend, as a factor
+ * of the band (long labels like "Market buys" slightly overflow their ring). */
+const ARC_LABEL_MAX_BAND_FACTOR = 1.15;
 
 /** How much hovering brightens a segment's fill-opacity (clamped at 1). */
 const HOVER_OPACITY_BOOST = 0.25;
@@ -70,6 +103,12 @@ export interface SunburstChartProps<T> extends SunburstNode<T> {
   centerColor: string;
   /** Center microlabel rendered under the value, e.g. "PnL post-fee". */
   centerLabel: string;
+  /**
+   * Reads whether a segment must stay labeled even when too small for an
+   * in-arc label — rendered as an external callout with a leader line.
+   * Unflagged segments too small for an in-arc label stay unlabeled.
+   */
+  requireLabel?: (node: T) => boolean;
   /** Fixed chart height in px; omit to fill the parent container's height. */
   height?: number;
 }
@@ -168,6 +207,191 @@ function segmentTooltipHtml<T>(
   );
 }
 
+/** Where a segment's label renders: inside its arc, or as an external callout. */
+type ArcLabelKind = "arc" | "callout";
+
+/**
+ * A planned label for one rendered segment (depth ≥ 2): either an in-arc
+ * label centered on the segment, or an external callout for a segment
+ * flagged via `requireLabel` that is too small to carry an in-arc label.
+ */
+interface ArcLabelPlan<T> {
+  /** The rendered segment node. */
+  node: HierarchyRectangularNode<T>;
+  /** Where the label renders. */
+  kind: ArcLabelKind;
+  /** Mid-angle of the segment's arc, radians clockwise from 12 o'clock. */
+  midAngle: number;
+}
+
+/**
+ * Render geometry for one external callout: a leader line from the arc edge
+ * outward along the segment's mid-angle, plus a label anchor whose y is
+ * nudged so callouts on the same side keep a minimum vertical gap.
+ */
+interface CalloutLayout<T> {
+  /** The rendered segment node. */
+  node: HierarchyRectangularNode<T>;
+  /** Leader-line start on the segment's arc edge (px). */
+  edgeX: number;
+  /** Leader-line start on the segment's arc edge (px). */
+  edgeY: number;
+  /** Leader-line end and label anchor x (px). */
+  anchorX: number;
+  /** Leader-line end and label anchor y, after collision nudging (px). */
+  anchorY: number;
+  /** SVG text-anchor for the label, from its side of the chart. */
+  side: "start" | "end" | "middle";
+  /** True when the label sits above the chart (anchor near 12 o'clock). */
+  above: boolean;
+}
+
+/**
+ * Estimates a label's rendered width from its character count, assuming
+ * average glyphs at the shared label font size.
+ *
+ * @param text - Label text to estimate.
+ * @returns Estimated text width in px.
+ */
+function labelWidthEstimate(text: string): number {
+  return text.length * ARC_LABEL_EM_PER_CHAR * ARC_LABEL_FONT_SIZE;
+}
+
+/**
+ * Resolves a segment's in-arc label rotation: the text runs radially
+ * (reading outward on the right half), flipped +90° on the left half so
+ * the glyphs stay upright.
+ *
+ * @param midAngle - Segment's mid-angle, radians clockwise from 12 o'clock.
+ * @returns Clockwise SVG text rotation in degrees.
+ */
+function arcLabelRotation(midAngle: number): number {
+  const midDegrees = (midAngle * 180) / Math.PI;
+  return midAngle <= Math.PI ? midDegrees - 90 : midDegrees + 90;
+}
+
+/**
+ * Decides each rendered segment's label: in-arc when the segment is wide
+ * enough (angular span) and its label fits the ring band's thickness (with
+ * the overflow tolerance), callout for flagged segments otherwise, and
+ * nothing for the rest. The IN/OUT halves (depth 1) never carry labels.
+ *
+ * @param arcNodes - Rendered segments (depth ≥ 1).
+ * @param labelText - Reads a node's display label.
+ * @param requireLabel - Reads whether a node must stay labeled.
+ * @param bandThickness - Ring band thickness the labels must fit (px).
+ * @returns One plan per labeled segment, in node order.
+ */
+function planSegmentLabels<T>(
+  arcNodes: readonly HierarchyRectangularNode<T>[],
+  labelText: (node: T) => string,
+  requireLabel: (node: T) => boolean,
+  bandThickness: number,
+): readonly ArcLabelPlan<T>[] {
+  const plans: ArcLabelPlan<T>[] = [];
+  for (const node of arcNodes) {
+    if (node.depth < 2) {
+      continue;
+    }
+    const midAngle = (node.x0 + node.x1) / 2;
+    const fitsBand =
+      labelWidthEstimate(labelText(node.data)) <=
+      bandThickness * ARC_LABEL_MAX_BAND_FACTOR;
+    if (node.x1 - node.x0 >= ARC_LABEL_MIN_SPAN_RAD && fitsBand) {
+      plans.push({ node, kind: "arc", midAngle });
+    } else if (requireLabel(node.data)) {
+      plans.push({ node, kind: "callout", midAngle });
+    }
+  }
+  return plans;
+}
+
+/**
+ * Reports whether any flagged segment needs an external callout even at the
+ * largest possible radius — its angular span is too small for an in-arc
+ * label, or its label can't fit the thickest possible band. Drives the
+ * gutter reservation before any radius is fixed (d3's partition layout is
+ * radius-independent, so this can run after layout but before drawing).
+ *
+ * @param arcNodes - Rendered segments (depth ≥ 1).
+ * @param labelText - Reads a node's display label.
+ * @param requireLabel - Reads whether a node must stay labeled.
+ * @param maxBandThickness - Ring band thickness at the largest radius (px).
+ * @returns True when the callout gutter must be reserved.
+ */
+function needsCalloutGutter<T>(
+  arcNodes: readonly HierarchyRectangularNode<T>[],
+  labelText: (node: T) => string,
+  requireLabel: (node: T) => boolean,
+  maxBandThickness: number,
+): boolean {
+  return arcNodes.some(
+    (node) =>
+      node.depth >= 2 &&
+      requireLabel(node.data) &&
+      (node.x1 - node.x0 < ARC_LABEL_MIN_SPAN_RAD ||
+        labelWidthEstimate(labelText(node.data)) >
+          maxBandThickness * ARC_LABEL_MAX_BAND_FACTOR),
+  );
+}
+
+/**
+ * Resolves external callout geometry: each leader line starts on the arc
+ * edge and runs outward along the segment's mid-angle; the label anchors
+ * just past the line's end, on the start/end side per the mid-angle's
+ * horizontal component (or top/bottom near the vertical), and labels on
+ * the same side are nudged apart to keep a minimum vertical gap.
+ *
+ * @param plans - Label plans (callout entries are laid out).
+ * @param centerX - Chart center x (px).
+ * @param centerY - Chart center y (px).
+ * @param outerRadius - Chart's outer radius (px).
+ * @returns Callout layouts in plan order.
+ */
+function layoutCallouts<T>(
+  plans: readonly ArcLabelPlan<T>[],
+  centerX: number,
+  centerY: number,
+  outerRadius: number,
+): readonly CalloutLayout<T>[] {
+  const callouts: CalloutLayout<T>[] = [];
+  for (const plan of plans) {
+    if (plan.kind !== "callout") {
+      continue;
+    }
+    const sin = Math.sin(plan.midAngle);
+    const cos = Math.cos(plan.midAngle);
+    const edgeRadius = outerRadius + 1;
+    const anchorRadius = outerRadius + CALLOUT_LEADER_LENGTH;
+    callouts.push({
+      node: plan.node,
+      edgeX: centerX + edgeRadius * sin,
+      edgeY: centerY - edgeRadius * cos,
+      anchorX: centerX + anchorRadius * sin,
+      anchorY: centerY - anchorRadius * cos,
+      side:
+        sin > CALLOUT_SIDE_SNAP_SIN
+          ? "start"
+          : sin < -CALLOUT_SIDE_SNAP_SIN
+            ? "end"
+            : "middle",
+      above: cos > 0,
+    });
+  }
+  const sides: readonly CalloutLayout<T>["side"][] = ["start", "end", "middle"];
+  for (const side of sides) {
+    const group = callouts
+      .filter((callout) => callout.side === side)
+      .sort((a, b) => a.anchorY - b.anchorY);
+    for (let i = 1; i < group.length; i += 1) {
+      if (group[i].anchorY - group[i - 1].anchorY < CALLOUT_MIN_GAP) {
+        group[i].anchorY = group[i - 1].anchorY + CALLOUT_MIN_GAP;
+      }
+    }
+  }
+  return callouts;
+}
+
 /**
  * Three-ring sunburst of where a wallet's money came from (IN) and where it
  * went (OUT), sized by USD: ring 1 splits IN | OUT 50/50, ring 2 shows the
@@ -175,6 +399,14 @@ function segmentTooltipHtml<T>(
  * center shows the signed post-fee PnL over a microlabel. Zero-USD segments
  * render no arc; segments carry no click interaction — hover shows a
  * tooltip (label, USD, count, share of half) and brightens the fill.
+ *
+ * Segments carry labels: wide segments with a fitting label render it
+ * centered in the arc, rotated radially (flipped upright on the left half);
+ * segments flagged via `requireLabel` that are too small render an external
+ * callout with a leader line; other small segments stay unlabeled. The
+ * IN/OUT halves never carry labels (the table shows them as group
+ * headings). Every dimension and label knob is a constant at the top of
+ * this file.
  *
  * React owns the container and lifecycle; d3 owns the SVG and the tooltip.
  * The node type is generic with accessor props (same pattern as PieChart).
@@ -184,8 +416,8 @@ function segmentTooltipHtml<T>(
  * a keyboard-focusable image (`role="img"`) carrying the shared
  * focus-visible ring and an aria-label describing the halves.
  *
- * @param props - Half nodes, field accessors, and the center value/label
- *   with its text color class.
+ * @param props - Half nodes, field accessors, the center value/label with
+ *   its text color class, and the optional requireLabel accessor.
  * @returns The responsive chart element.
  */
 export function SunburstChart<T>({
@@ -193,6 +425,7 @@ export function SunburstChart<T>({
   centerValue,
   centerColor,
   centerLabel,
+  requireLabel,
   height,
   label,
   usd,
@@ -209,11 +442,7 @@ export function SunburstChart<T>({
       return undefined;
     }
 
-    const centerX = size.width / 2;
-    const centerY = size.height / 2;
-    const outerRadius = Math.min(size.width, size.height) / 2 - OUTER_PADDING;
-    const holeRadius = outerRadius * HOLE_RADIUS_RATIO;
-    const ringThickness = (outerRadius - holeRadius) / 3;
+    const mustLabel: (node: T) => boolean = requireLabel ?? (() => false);
 
     // Visible tree: zero-USD segments drop out; parents whose children all
     // drop become leaves sized by their own USD.
@@ -242,6 +471,24 @@ export function SunburstChart<T>({
       .descendants()
       .filter((node) => node.depth >= 1)
       .map((node) => node as HierarchyRectangularNode<T>);
+
+    // Geometry comes after layout: d3's partition is radius-independent, so
+    // the radii can react to whether a callout needs a reserved gutter.
+    const centerX = size.width / 2;
+    const centerY = size.height / 2;
+    const maxOuterRadius =
+      Math.min(size.width, size.height) / 2 - OUTER_PADDING;
+    const maxBandThickness = (maxOuterRadius * (1 - HOLE_RADIUS_RATIO)) / 3;
+    const outerRadius = needsCalloutGutter(
+      arcNodes,
+      label,
+      mustLabel,
+      maxBandThickness,
+    )
+      ? maxOuterRadius - CALLOUT_GUTTER
+      : maxOuterRadius;
+    const holeRadius = outerRadius * HOLE_RADIUS_RATIO;
+    const ringThickness = (outerRadius - holeRadius) / 3;
 
     const svg = select(container)
       .append("svg")
@@ -341,6 +588,74 @@ export function SunburstChart<T>({
         },
       );
 
+    // Label layer sits above the arcs but ignores the pointer so hover and
+    // tooltips keep working underneath it.
+    const labelPlans = planSegmentLabels(
+      arcNodes,
+      label,
+      mustLabel,
+      ringThickness,
+    );
+    const labelLayer = svg.append("g").style("pointer-events", "none");
+
+    for (const plan of labelPlans) {
+      if (plan.kind !== "arc") {
+        continue;
+      }
+      const midRadius = holeRadius + (plan.node.depth - 0.5) * ringThickness;
+      labelLayer
+        .append("text")
+        .attr(
+          "transform",
+          `translate(${centerX + midRadius * Math.sin(plan.midAngle)}, ${
+            centerY - midRadius * Math.cos(plan.midAngle)
+          }) rotate(${arcLabelRotation(plan.midAngle)})`,
+        )
+        .attr("text-anchor", "middle")
+        .attr("dominant-baseline", "middle")
+        .attr("font-size", ARC_LABEL_FONT_SIZE)
+        .attr("font-weight", 500)
+        .attr("fill", "var(--pm-ink)")
+        .text(label(plan.node.data));
+    }
+
+    for (const callout of layoutCallouts(
+      labelPlans,
+      centerX,
+      centerY,
+      outerRadius,
+    )) {
+      labelLayer
+        .append("line")
+        .attr("x1", callout.edgeX)
+        .attr("y1", callout.edgeY)
+        .attr("x2", callout.anchorX)
+        .attr("y2", callout.anchorY)
+        .attr("stroke", "var(--pm-chart-axis)")
+        .attr("stroke-width", 1);
+      const textX =
+        callout.side === "start"
+          ? callout.anchorX + CALLOUT_TEXT_GAP
+          : callout.side === "end"
+            ? callout.anchorX - CALLOUT_TEXT_GAP
+            : callout.anchorX;
+      const textY =
+        callout.side === "middle"
+          ? callout.above
+            ? callout.anchorY - CALLOUT_TEXT_GAP
+            : callout.anchorY + ARC_LABEL_FONT_SIZE + 1
+          : callout.anchorY + ARC_LABEL_FONT_SIZE * 0.35;
+      labelLayer
+        .append("text")
+        .attr("x", textX)
+        .attr("y", textY)
+        .attr("text-anchor", callout.side)
+        .attr("font-size", ARC_LABEL_FONT_SIZE)
+        .attr("font-weight", 500)
+        .attr("fill", "var(--pm-ink)")
+        .text(label(callout.node.data));
+    }
+
     const centerFontSize = centerValueFontSize(holeRadius, centerValue);
     svg
       .append("text")
@@ -376,6 +691,7 @@ export function SunburstChart<T>({
     centerValue,
     centerColor,
     centerLabel,
+    requireLabel,
   ]);
 
   return (
@@ -386,7 +702,7 @@ export function SunburstChart<T>({
       tabIndex={0}
       className={
         (height === undefined
-          ? "relative h-full min-h-56 w-full"
+          ? "relative h-full min-h-96 w-full"
           : "relative w-full") +
         " focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       }

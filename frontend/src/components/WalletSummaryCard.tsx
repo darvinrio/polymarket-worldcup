@@ -32,6 +32,8 @@ interface CashflowNode {
   color: string;
   /** Child nodes in fixed display order; empty for leaves. */
   children: readonly CashflowNode[];
+  /** Marks Fee / PnL nodes that must stay labeled even when their arc is small. */
+  alwaysLabel?: boolean;
 }
 
 /**
@@ -103,6 +105,7 @@ function buildCashflowTree(user: WalletSummary): readonly CashflowNode[] {
       count: null,
       color: CASHFLOW_IN_COLOR,
       children: [],
+      alwaysLabel: true,
     },
   ];
   if (pnl > 0) {
@@ -112,6 +115,7 @@ function buildCashflowTree(user: WalletSummary): readonly CashflowNode[] {
       count: null,
       color: GAIN_COLOR,
       children: [],
+      alwaysLabel: true,
     });
   }
 
@@ -171,6 +175,7 @@ function buildCashflowTree(user: WalletSummary): readonly CashflowNode[] {
       count: null,
       color: LOSS_COLOR,
       children: [],
+      alwaysLabel: true,
     });
   }
 
@@ -400,7 +405,8 @@ function CashflowTable({
 /**
  * The wallet summary card: one grid holding the cashflow table and the
  * IN/OUT sunburst, both driven by a single cashflow tree — sunburst on
- * top and table below under lg, table left / sunburst right at lg+.
+ * top and table below under lg, table left / sunburst right in equal
+ * halves at lg+, where the chart stretches to the table's row height.
  *
  * @param props - The trader's validated aggregate row.
  * @returns The summary card element.
@@ -413,7 +419,7 @@ export function CashflowSummaryCard({
   const tree = buildCashflowTree(user);
   return (
     <section className={CARD_CLASSES}>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-4">
+      <div className="grid gap-6 lg:grid-cols-2 lg:gap-4">
         <div className="order-2 min-w-0 lg:order-1">
           <CashflowTable rows={buildCashflowRows(user, tree)} />
         </div>
@@ -425,10 +431,10 @@ export function CashflowSummaryCard({
             count={(node) => node.count}
             color={(node) => node.color}
             childNodes={(node) => node.children}
+            requireLabel={(node) => node.alwaysLabel === true}
             centerValue={formatSignedUsdCompact(user.pnl_post_fee)}
             centerColor={pnlPostFeeColor(user.pnl_post_fee)}
             centerLabel="PnL post-fee"
-            height={280}
           />
         </div>
       </div>
