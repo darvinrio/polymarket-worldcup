@@ -73,7 +73,7 @@ SELECT
     condition_id,
     token_outcome,
     final_outcome
-FROM int_positions_pnl_enriched
+FROM fct_positions_pnl_enriched
 WHERE trader = ?
 ORDER BY pnl_post_fee DESC
 """
