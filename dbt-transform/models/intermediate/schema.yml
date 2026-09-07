@@ -101,6 +101,34 @@ models:
       - name: transfer_count_usd
         description: Sum of usd across transfer events.
 
+  - name: int_clob_prices
+    description: >
+      One row per token price point: every clob trade priced as
+      usd / abs(shares_delta), plus one resolution row per token at
+      greatest(market_end_time, resolved_on_timestamp) priced at
+      settlement_value. Trade rows carry block_number/evt_index; resolution
+      rows leave them null. Matches the final_price_df logic from
+      analytics/archive/per_position_pnl.py. Stored sorted by token_id,
+      block_time. Multiple fills can share (token_id, block_time), so there is
+      no unique key.
+    columns:
+      - name: block_time
+        description: Trade timestamp for clob rows; resolution time for resolution rows.
+        data_tests:
+          - not_null
+      - name: block_number
+        description: Block of the clob fill; null on resolution rows.
+      - name: evt_index
+        description: Event index of the clob fill; null on resolution rows.
+      - name: token_id
+        description: Polymarket token id (market outcome asset).
+        data_tests:
+          - not_null
+      - name: price
+        description: USD price per share; settlement_value on resolution rows.
+        data_tests:
+          - not_null
+
   - name: int_positions_pnl_enriched
     description: >
       View over int_positions_pnl LEFT JOINed to stg_wc_markets on token_id,

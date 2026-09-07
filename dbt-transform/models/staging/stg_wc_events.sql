@@ -9,6 +9,8 @@ final as (
     select
         e.block_time,
         cast(e.block_time as date) as metric_date,
+        e.block_number,
+        e.evt_index,
         e.tx_hash,
         e.token_id,
         e.trader,
