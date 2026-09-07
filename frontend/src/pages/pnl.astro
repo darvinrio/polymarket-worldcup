@@ -1,6 +1,55 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import PnlDashboard from "../components/PnlDashboard";
+import PnlDashboard, {
+  type PnlDashboardProps,
+} from "../components/PnlDashboard";
+import {
+  parseWalletPnlBucketList,
+  parseWalletPnlPieList,
+  parseWalletPnlRanking,
+} from "../lib/api/walletPnl";
+
+/** Backend base URL; defaults to the local Litestar instance. */
+const backendUrl = import.meta.env.BACKEND_URL ?? "http://localhost:8000";
+
+/**
+ * Fetches one backend payload directly (server-side, at build time). The
+ * dev-server `/api` proxy only exists in the browser, so frontmatter must
+ * hit the backend host itself.
+ *
+ * @param payloadPath - Backend path without the `/api` prefix.
+ * @returns Parsed JSON body of unknown shape.
+ * @throws Error on non-2xx responses or network failures.
+ */
+async function fetchBuildPayload(payloadPath: string): Promise<unknown> {
+  const response = await fetch(`${backendUrl}${payloadPath}`);
+  if (!response.ok) {
+    throw new Error(
+      `GET ${payloadPath} failed: ${response.status} ${response.statusText}`,
+    );
+  }
+  return response.json();
+}
+
+// Build-time fetch: the page is static, so the three payloads are fetched
+// once here and passed down as props. If the backend is unreachable the
+// build fails instead of silently shipping stale data.
+let pnlData: PnlDashboardProps;
+try {
+  const [buckets, pie, ranking] = await Promise.all([
+    fetchBuildPayload("/wallet_pnl_buckets").then(parseWalletPnlBucketList),
+    fetchBuildPayload("/wallet_pnl_pie").then(parseWalletPnlPieList),
+    fetchBuildPayload("/wallet_pnl_ranking").then(parseWalletPnlRanking),
+  ]);
+  pnlData = { buckets, pie, ranking };
+} catch (error) {
+  const cause = error instanceof Error ? error.message : String(error);
+  throw new Error(
+    `Failed to build pnl page: could not fetch trader PnL payloads from ` +
+      `backend at ${backendUrl}. Is the backend running? ` +
+      `(uv run litestar --app main:app run --reload from backend/). ${cause}`,
+  );
+}
 ---
 
 <BaseLayout
@@ -8,6 +57,6 @@ import PnlDashboard from "../components/PnlDashboard";
   description="Distribution, bands, and rankings of post-fee trader PnL on Polymarket."
 >
   <main class="mx-auto max-w-7xl px-6 py-10">
-    <PnlDashboard client:load />
+    <PnlDashboard {...pnlData} client:load />
   </main>
 </BaseLayout>

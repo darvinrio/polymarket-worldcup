@@ -33,10 +33,17 @@
   --pm-chart-2: #009b6b;
   --pm-chart-3: #5e92de;
   --pm-chart-4: #f7e1a1;
+  --pm-chart-5: #6250d6;
 
   /* Chart chrome — swaps with mode */
   --pm-chart-grid: #e5e5e5;
   --pm-chart-axis: #737373;
+
+  /* Sunburst ring shading — fill-opacity per ring depth; lifted in dark
+     mode so the shaded arcs keep contrast against the dark surface */
+  --pm-sunburst-depth-1: 0.9;
+  --pm-sunburst-depth-2: 0.7;
+  --pm-sunburst-depth-3: 0.55;
 }
 
 .dark {
@@ -55,6 +62,10 @@
 
   --pm-chart-grid: #262626;
   --pm-chart-axis: #a3a3a3;
+
+  --pm-sunburst-depth-1: 0.95;
+  --pm-sunburst-depth-2: 0.82;
+  --pm-sunburst-depth-3: 0.7;
 }
 
 /*
@@ -80,6 +91,7 @@
   --color-chart-2: var(--pm-chart-2);
   --color-chart-3: var(--pm-chart-3);
   --color-chart-4: var(--pm-chart-4);
+  --color-chart-5: var(--pm-chart-5);
   --color-chart-grid: var(--pm-chart-grid);
   --color-chart-axis: var(--pm-chart-axis);
 }

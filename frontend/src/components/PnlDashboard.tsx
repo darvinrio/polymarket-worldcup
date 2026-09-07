@@ -1,95 +1,40 @@
-import { useEffect, useState, type JSX } from "react";
-import {
-  fetchUserPnlBuckets,
-  fetchUserPnlPie,
-  fetchUserPnlRanking,
-} from "../lib/api/userPnl";
+import type { JSX } from "react";
 import type {
-  UserPnlBucket,
-  UserPnlPie,
-  UserPnlRanking,
-} from "../types/api/userPnl";
+  WalletPnlBucket,
+  WalletPnlPie,
+  WalletPnlRanking,
+} from "../types/api/walletPnl";
 import { ChartCard } from "./charts/ChartCard";
 import { BucketHistogramChart } from "./charts/BucketHistogramChart";
 import { PieChart, pieSliceColor } from "./charts/PieChart";
 import { TraderRankingTable } from "./TraderRankingTable";
 
-/** All PnL payloads the island loads in parallel. */
-interface PnlData {
+/** Props for the prop-driven PnL dashboard, prefetched at build time. */
+export interface PnlDashboardProps {
   /** Signed power-of-10 buckets for the distribution histogram. */
-  buckets: UserPnlBucket[];
+  buckets: readonly WalletPnlBucket[];
   /** Coarse gain/loss bands for the donut pie. */
-  pie: UserPnlPie[];
+  pie: readonly WalletPnlPie[];
   /** Top and bottom traders by aggregate post-fee PnL. */
-  ranking: UserPnlRanking;
+  ranking: WalletPnlRanking;
 }
 
 /**
- * PnL island: loads buckets, pie bands, and the trader ranking from the
- * backend in parallel and renders the distribution chart, pie, and top /
- * bottom ranking tables with loading, error, and empty states. Ranking rows
- * are links to the trader's `/wallet/{address}` page.
+ * Trader PnL page: statically renders buckets, pie bands, and the top /
+ * bottom trader rankings from build-time props (fetched once in
+ * `pnl.astro` frontmatter; the build fails if the backend is unreachable so
+ * stale data never ships). Rendering is synchronous — no runtime fetch,
+ * loading, or error states. Ranking rows link to each trader's
+ * `/wallet/{address}` page.
  *
+ * @param props - Build-time buckets, pie bands, and ranking.
  * @returns The trader PnL page element.
  */
-export function PnlDashboard(): JSX.Element {
-  const [data, setData] = useState<PnlData | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let cancelled = false;
-    Promise.all([
-      fetchUserPnlBuckets(controller.signal),
-      fetchUserPnlPie(controller.signal),
-      fetchUserPnlRanking(controller.signal),
-    ])
-      .then(([buckets, pie, ranking]) => {
-        if (!cancelled) {
-          setData({ buckets, pie, ranking });
-        }
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          setErrorMessage(
-            error instanceof Error
-              ? error.message
-              : "Failed to load trader PnL.",
-          );
-        }
-      });
-    return () => {
-      cancelled = true;
-      controller.abort();
-    };
-  }, []);
-
-  if (errorMessage !== null) {
-    return (
-      <div className="rounded-xl border border-amber-300 bg-amber-50 p-6 text-sm text-amber-900">
-        <p className="font-semibold">Could not load trader PnL</p>
-        <p className="mt-1">{errorMessage}</p>
-        <p className="mt-3 text-xs">
-          Make sure the backend is running:{" "}
-          <code className="rounded bg-amber-100 px-1 py-0.5">
-            uv run litestar --app main:app run --reload
-          </code>{" "}
-          from{" "}
-          <code className="rounded bg-amber-100 px-1 py-0.5">backend/</code>.
-        </p>
-      </div>
-    );
-  }
-
-  if (data === null) {
-    return (
-      <p className="animate-pulse text-sm text-ink-muted">
-        Loading trader PnL…
-      </p>
-    );
-  }
-
-  const { buckets, pie, ranking } = data;
+export function PnlDashboard({
+  buckets,
+  pie,
+  ranking,
+}: PnlDashboardProps): JSX.Element {
   if (
     buckets.length === 0 &&
     pie.length === 0 &&
@@ -134,7 +79,15 @@ export function PnlDashboard(): JSX.Element {
                 { label: "Cumulative %", color: "var(--pm-chart-2)" },
               ]}
             >
-              <BucketHistogramChart data={buckets} />
+              <BucketHistogramChart
+                data={buckets}
+                noun="Traders"
+                count={(bucket) => bucket.trader_count}
+                pct={(bucket) => bucket.trader_pct}
+                low={(bucket) => bucket.pnl_post_fee_bucket_low}
+                high={(bucket) => bucket.pnl_post_fee_bucket_high}
+                sum={(bucket) => bucket.pnl_post_fee_sum}
+              />
             </ChartCard>
           </div>
           <ChartCard
@@ -146,7 +99,14 @@ export function PnlDashboard(): JSX.Element {
               color: pieSliceColor(index),
             }))}
           >
-            <PieChart data={pie} />
+            <PieChart
+              data={pie}
+              noun="Traders"
+              pieBucket={(band) => band.pie_bucket}
+              count={(band) => band.trader_count}
+              pct={(band) => band.trader_pct}
+              sum={(band) => band.pnl_post_fee_sum}
+            />
           </ChartCard>
         </div>
       </section>

@@ -38,6 +38,8 @@
 
 ### Code quality
 
+- Aggregations live in dbt as tables, computations/derivations as views;
+  backend controllers only filter (WHERE / ORDER BY / LIMIT) and cast. Formatting (USD conversion, compaction) is done at the frontend.
 - Follow ruff lint and format rules; the project is formatted with
   `ruff format`.
 - After completing any task, run the full checklist below.

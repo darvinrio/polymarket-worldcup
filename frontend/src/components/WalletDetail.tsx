@@ -1,13 +1,59 @@
-import { useEffect, useState, type JSX } from "react";
-import { fetchUserPositionsPnl, fetchUserTotalPnl } from "../lib/api/userPnl";
+import { useEffect, useRef, useState, type JSX } from "react";
+import type { ImageMetadata } from "astro";
+import etherscanDark from "../assets/logos/etherscan-dark.svg";
+import etherscanLight from "../assets/logos/etherscan-light.svg";
+import polymarketDark from "../assets/logos/polymarket-dark.svg";
+import polymarketLight from "../assets/logos/polymarket-light.svg";
+import { fetchWalletDetail } from "../lib/api/walletDetail";
 import {
-  formatSignedUsdCompact,
-  formatUsd,
-  formatWalletAddress,
-  pnlPostFeeColor,
-  truncateMiddle,
-} from "../lib/format";
-import type { UserPnlRow, UserPositionPnl } from "../types/api/userPnl";
+  fetchWalletPositionBuckets,
+  fetchWalletPositionPie,
+} from "../lib/api/walletPosition";
+import { ChartCard } from "./charts/ChartCard";
+import { BucketHistogramChart } from "./charts/BucketHistogramChart";
+import { PieChart, pieSliceColor } from "./charts/PieChart";
+import { CashflowSummaryCard } from "./WalletSummaryCard";
+import {
+  POSITIONS_HEADING,
+  WalletPositionsTable,
+} from "./WalletPositionsTable";
+import type {
+  WalletPositionBucket,
+  WalletPositionPie,
+} from "../types/api/walletPosition";
+import { type WalletDetailPayload } from "../types/api/walletDetail";
+
+/** Shared card shell, matching ChartCard / TraderRankingTable. */
+const CARD_CLASSES =
+  "flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm";
+
+/** Duration of the "Copied" feedback before the copy button reverts (ms). */
+const COPY_FEEDBACK_MS = 1500;
+
+/** External links shown in the address card, keyed by brand. */
+const EXTERNAL_LINKS: readonly {
+  /** Accessible + visible link text. */
+  label: string;
+  /** Builds the target URL from the lowercased wallet address. */
+  href: (address: string) => string;
+  /** Light-theme icon (svg URL import). */
+  iconLight: ImageMetadata;
+  /** Dark-theme icon (svg URL import). */
+  iconDark: ImageMetadata;
+}[] = [
+  {
+    label: "Polymarket",
+    href: (address) => `https://polymarket.com/profile/${address}`,
+    iconLight: polymarketLight,
+    iconDark: polymarketDark,
+  },
+  {
+    label: "Polygonscan",
+    href: (address) => `https://polygonscan.com/address/${address}`,
+    iconLight: etherscanLight,
+    iconDark: etherscanDark,
+  },
+];
 
 /** Props for the WalletDetail island. */
 export interface WalletDetailProps {
@@ -15,79 +61,133 @@ export interface WalletDetailProps {
   wallet: string;
 }
 
-/** Aggregate and per-position PnL loaded for one trader. */
-interface WalletPayload {
-  /** Aggregate PnL row for the trader. */
-  total: UserPnlRow;
-  /** Per-position PnL rows, post-fee PnL descending (backend order). */
-  positions: UserPositionPnl[];
-}
-
 /** Possible render states of the wallet detail page. */
 type WalletState =
   | { status: "loading" }
-  | { status: "loaded"; payload: WalletPayload }
+  | {
+      status: "loaded";
+      payload: WalletDetailPayload;
+      buckets: WalletPositionBucket[];
+      pie: WalletPositionPie[];
+    }
   | { status: "missing" }
   | { status: "error"; message: string };
 
-/** Column definition for the positions table. */
-interface PositionColumn {
-  /** Uppercase micro-label in the table header. */
-  label: string;
-  /** Renders one cell of the column for a position row. */
-  render: (row: UserPositionPnl) => JSX.Element;
-}
-
 /**
- * Renders one aggregate stat: an uppercase micro-label over a tabular,
- * prominent value.
+ * Renders one icon-only external link in the address card: the brand icon
+ * (theme-swapped via two `<img>` variants) with the label as a hover
+ * tooltip via `title`.
  *
- * @param label - Stat name, e.g. "PnL post-fee".
- * @param value - Preformatted stat value.
- * @returns The stat element.
+ * @param props - Label (tooltip + accessible name), URL, and the light/dark
+ *   icon image metadata.
+ * @returns The external link element.
  */
-function Stat({ label, value }: { label: string; value: string }): JSX.Element {
+function ExternalLink({
+  label,
+  href,
+  iconLight,
+  iconDark,
+}: {
+  label: string;
+  href: string;
+  iconLight: ImageMetadata;
+  iconDark: ImageMetadata;
+}): JSX.Element {
   return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
-        {label}
-      </dt>
-      <dd className="text-lg font-semibold text-ink tabular-nums">{value}</dd>
-    </div>
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={label}
+      title={label}
+      className="inline-flex items-center justify-center rounded-md p-1 text-ink-muted transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      <img
+        src={iconLight.src}
+        alt=""
+        width={16}
+        height={16}
+        className="size-4 dark:hidden"
+      />
+      <img
+        src={iconDark.src}
+        alt=""
+        width={16}
+        height={16}
+        className="hidden size-4 dark:block"
+      />
+    </a>
   );
 }
 
 /**
- * Page body for the dedicated wallet page: fetches the trader's aggregate
- * PnL row and per-position breakdowns in parallel and shows an aggregate
- * stats row plus a positions table. A 404 from either endpoint (no resolved
- * positions) renders the empty state; any other failure renders the amber
- * error box.
+ * Page body for the dedicated wallet page: fetches the trader's combined
+ * aggregate row and per-position tuples together with the per-position PnL
+ * buckets and pie bands in parallel and shows a cashflow summary card
+ * (IN/OUT sunburst + cashflow table), a position distribution section
+ * (histogram + pie), and a positions table. A 404 from the detail endpoint
+ * (no resolved positions) renders the empty state; any other failure
+ * renders the amber error box.
  *
  * @param props - Wallet address from the route param.
  * @returns The wallet detail element.
  */
 export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
   const [state, setState] = useState<WalletState>({ status: "loading" });
+  const [copied, setCopied] = useState(false);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The backend queries by lowercased address; the URL segment may be mixed case.
   const trader = wallet.toLowerCase();
+
+  /**
+   * Copies the full address to the clipboard and shows transient
+   * "Copied" feedback that reverts after COPY_FEEDBACK_MS.
+   *
+   * @returns Nothing; state updates drive the feedback label.
+   */
+  function handleCopy(): void {
+    navigator.clipboard
+      .writeText(trader)
+      .then(() => {
+        setCopied(true);
+        if (copyTimer.current !== null) {
+          clearTimeout(copyTimer.current);
+        }
+        copyTimer.current = setTimeout(
+          () => setCopied(false),
+          COPY_FEEDBACK_MS,
+        );
+      })
+      .catch(() => {
+        // Clipboard unavailable/denied: no feedback, address stays visible.
+      });
+  }
+
+  useEffect(() => {
+    return () => {
+      if (copyTimer.current !== null) {
+        clearTimeout(copyTimer.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
     setState({ status: "loading" });
     Promise.all([
-      fetchUserTotalPnl(trader, controller.signal),
-      fetchUserPositionsPnl(trader, controller.signal),
+      fetchWalletDetail(trader, controller.signal),
+      fetchWalletPositionBuckets(trader, controller.signal),
+      fetchWalletPositionPie(trader, controller.signal),
     ])
-      .then(([total, positions]) => {
+      .then(([payload, buckets, pie]) => {
         if (cancelled) {
           return;
         }
-        if (total === null || positions === null) {
+        if (payload === null) {
           setState({ status: "missing" });
         } else {
-          setState({ status: "loaded", payload: { total, positions } });
+          setState({ status: "loaded", payload, buckets, pie });
         }
       })
       .catch((error: unknown) => {
@@ -107,161 +207,155 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
     };
   }, [wallet]);
 
-  /** Columns of the positions table, in display order. */
-  const positionColumns: readonly PositionColumn[] = [
-    {
-      label: "Position key",
-      render: (row) => (
-        <td
-          className="max-w-[14rem] px-2 py-2 break-all whitespace-normal text-ink-muted"
-          title={row.position_key}
-        >
-          {truncateMiddle(row.position_key, 12, 8)}
-        </td>
-      ),
-    },
-    {
-      label: "Token",
-      render: (row) => (
-        <td
-          className="max-w-[10rem] px-2 py-2 break-all whitespace-normal text-ink-muted"
-          title={row.token_id}
-        >
-          {truncateMiddle(row.token_id, 8, 6)}
-        </td>
-      ),
-    },
-    {
-      label: "Invested",
-      render: (row) => (
-        <td className="px-2 py-2 text-right text-ink">
-          {formatUsd(row.usd_invested)}
-        </td>
-      ),
-    },
-    {
-      label: "Realized",
-      render: (row) => (
-        <td className="px-2 py-2 text-right text-ink">
-          {formatUsd(row.usd_realized)}
-        </td>
-      ),
-    },
-    {
-      label: "Payout",
-      render: (row) => (
-        <td className="px-2 py-2 text-right text-ink">
-          {formatUsd(row.usd_on_resolution)}
-        </td>
-      ),
-    },
-    {
-      label: "Fee",
-      render: (row) => (
-        <td className="px-2 py-2 text-right text-ink">
-          {formatUsd(row.usd_fee)}
-        </td>
-      ),
-    },
-    {
-      label: "PnL post-fee",
-      render: (row) => (
-        <td
-          className={`px-2 py-2 text-right font-semibold ${pnlPostFeeColor(row.pnl_post_fee)}`}
-        >
-          {formatSignedUsdCompact(row.pnl_post_fee)}
-        </td>
-      ),
-    },
-  ];
-
   return (
-    <figure className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-sm">
-      <figcaption className="flex flex-col gap-0.5">
-        <span
-          className="font-display text-lg font-bold tracking-tight text-ink"
-          title={trader}
-        >
-          {formatWalletAddress(trader)}
+    <div className="flex flex-col gap-4">
+      <section className={CARD_CLASSES}>
+        <span className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+          Wallet address
         </span>
-        <span className="text-xs text-ink-muted">
-          Resolved positions, ordered by post-fee PnL
-        </span>
-      </figcaption>
-      {state.status === "loading" ? (
-        <p className="animate-pulse text-sm text-ink-muted">
-          Loading trader detail…
-        </p>
-      ) : state.status === "missing" ? (
-        <p className="text-sm text-ink-muted">
-          No resolved positions for {formatWalletAddress(trader)}.
-        </p>
-      ) : state.status === "error" ? (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-          <p className="font-semibold">Could not load trader detail</p>
-          <p className="mt-1">{state.message}</p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="font-mono text-sm break-all text-ink">{trader}</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="inline-flex items-center justify-center rounded-md p-1 text-ink-muted transition-colors duration-200 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              aria-label={
+                copied ? "Address copied" : `Copy wallet address ${trader}`
+              }
+              title={copied ? "Copied" : "Copy address"}
+            >
+              {copied ? (
+                <svg
+                  className="size-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20 6 9 17l-5-5"></path>
+                </svg>
+              ) : (
+                <svg
+                  className="size-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                </svg>
+              )}
+            </button>
+            {EXTERNAL_LINKS.map((link) => (
+              <ExternalLink
+                key={link.label}
+                label={link.label}
+                href={link.href(trader)}
+                iconLight={link.iconLight}
+                iconDark={link.iconDark}
+              />
+            ))}
+          </div>
         </div>
+      </section>
+      {state.status === "loading" ? (
+        <>
+          <section className={CARD_CLASSES}>
+            <p className="animate-pulse text-sm text-ink-muted">
+              Loading stats…
+            </p>
+          </section>
+          <section className={CARD_CLASSES}>
+            <h2 className="text-sm font-semibold text-ink">
+              {POSITIONS_HEADING}
+            </h2>
+            <p className="animate-pulse text-sm text-ink-muted">
+              Loading positions…
+            </p>
+          </section>
+        </>
+      ) : state.status === "missing" ? (
+        <section className={CARD_CLASSES}>
+          <h2 className="text-sm font-semibold text-ink">
+            {POSITIONS_HEADING}
+          </h2>
+          <p className="text-sm text-ink-muted">
+            No resolved positions for {trader}.
+          </p>
+        </section>
+      ) : state.status === "error" ? (
+        <section className={CARD_CLASSES}>
+          <h2 className="text-sm font-semibold text-ink">
+            {POSITIONS_HEADING}
+          </h2>
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            <p className="font-semibold">Could not load trader detail</p>
+            <p className="mt-1">{state.message}</p>
+          </div>
+        </section>
       ) : (
         <>
-          <dl className="flex flex-wrap gap-x-10 gap-y-3">
-            <Stat
-              label="PnL"
-              value={formatSignedUsdCompact(state.payload.total.pnl)}
-            />
-            <Stat
-              label="PnL post-fee"
-              value={formatSignedUsdCompact(state.payload.total.pnl_post_fee)}
-            />
-            <Stat
-              label="Positions"
-              value={String(state.payload.total.position_count)}
-            />
-          </dl>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[44rem] border-collapse text-sm">
-              <thead>
-                <tr className="text-left text-xs font-semibold tracking-wide text-ink-muted uppercase">
-                  {positionColumns.map((column, index) => (
-                    <th
-                      key={column.label}
-                      scope="col"
-                      className={
-                        index >= 2
-                          ? "px-2 py-2 text-right font-semibold"
-                          : "px-2 py-2 font-semibold"
-                      }
-                    >
-                      {column.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {state.payload.positions.length === 0 ? (
-                  <tr>
-                    <td
-                      className="px-2 py-4 text-sm text-ink-muted"
-                      colSpan={positionColumns.length}
-                    >
-                      No resolved positions.
-                    </td>
-                  </tr>
-                ) : (
-                  state.payload.positions.map((row) => (
-                    <tr
-                      key={row.position_key}
-                      className="border-t border-border tabular-nums"
-                    >
-                      {positionColumns.map((column) => column.render(row))}
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+          <CashflowSummaryCard user={state.payload.user} />
+          {state.buckets.length > 0 || state.pie.length > 0 ? (
+            <section>
+              <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                Position distribution
+              </h2>
+              <div className="mt-4 grid gap-8 lg:grid-cols-3">
+                <div className="min-w-0 lg:col-span-2">
+                  <ChartCard
+                    className="h-full"
+                    title="Position PnL distribution"
+                    description="Positions per post-fee PnL bucket (bars, left axis) vs cumulative share (step line, right axis)"
+                    legend={[
+                      { label: "Positions", color: "var(--pm-chart-1)" },
+                      { label: "Cumulative %", color: "var(--pm-chart-2)" },
+                    ]}
+                  >
+                    <BucketHistogramChart
+                      data={state.buckets}
+                      noun="Positions"
+                      count={(bucket) => bucket.position_count}
+                      pct={(bucket) => bucket.position_pct}
+                      low={(bucket) => bucket.pnl_post_fee_bucket_low}
+                      high={(bucket) => bucket.pnl_post_fee_bucket_high}
+                      sum={(bucket) => bucket.pnl_post_fee_sum}
+                    />
+                  </ChartCard>
+                </div>
+                <ChartCard
+                  className="h-full"
+                  title="Position PnL bands"
+                  description="Positions per coarse gain/loss band"
+                  legend={state.pie.map((band, index) => ({
+                    label: band.pie_bucket,
+                    color: pieSliceColor(index),
+                  }))}
+                >
+                  <PieChart
+                    data={state.pie}
+                    noun="Positions"
+                    pieBucket={(band) => band.pie_bucket}
+                    count={(band) => band.position_count}
+                    pct={(band) => band.position_pct}
+                    sum={(band) => band.pnl_post_fee_sum}
+                  />
+                </ChartCard>
+              </div>
+            </section>
+          ) : null}
+          <WalletPositionsTable positions={state.payload.positions} />
         </>
       )}
-    </figure>
+    </div>
   );
 }
 

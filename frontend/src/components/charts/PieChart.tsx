@@ -5,16 +5,29 @@ import {
   formatPercent,
   formatSignedUsdCompact,
 } from "../../lib/format";
-import type { UserPnlPie } from "../../types/api/userPnl";
 import { useChartSize } from "./useChartSize";
 
 /** Inner radius as a fraction of the outer radius (donut hole). */
 const INNER_RADIUS_RATIO = 0.62;
 
+/** Accessors the pie needs off each row, so any band-shaped row works. */
+export interface PieRow<T> {
+  /** Reads the row's band label (e.g. "Small Gain ($0 to $100)"). */
+  pieBucket: (row: T) => string;
+  /** Reads the row's count for the slice size. */
+  count: (row: T) => number;
+  /** Reads the row's share-of-total percent for the tooltip. */
+  pct: (row: T) => number;
+  /** Reads the row's sum of post-fee PnL (USD) for the tooltip. */
+  sum: (row: T) => number;
+}
+
 /** Props for the PnL pie chart. */
-export interface PieChartProps {
-  /** Pie bands; slices are sized by `trader_count` in payload order. */
-  data: readonly UserPnlPie[];
+export interface PieChartProps<T> extends PieRow<T> {
+  /** Pie bands; slices are sized by `count` in payload order. */
+  data: readonly T[];
+  /** Noun for the donut center and tooltips, e.g. "Traders" or "Positions". */
+  noun: string;
   /** Fixed chart height in px; omit to fill the parent container's height. */
   height?: number;
 }
@@ -32,57 +45,66 @@ export function pieSliceColor(index: number): string {
 }
 
 /**
- * Sums the trader counts across all bands for the donut center label.
- *
- * @param data - Pie bands.
- * @returns Total trader count.
- */
-function totalTraders(data: readonly UserPnlPie[]): number {
-  return data.reduce((sum, band) => sum + band.trader_count, 0);
-}
-
-/**
- * Builds tooltip markup for one pie band: band header plus trader count,
- * share, and PnL sum rows.
+ * Builds tooltip markup for one pie band: band header plus count, share, and
+ * PnL sum rows.
  *
  * @param band - Hovered band.
+ * @param accessors - Field accessors for the hovered band.
  * @param color - Fill color of the hovered slice.
+ * @param noun - Donut-center noun (e.g. "Traders"/"Positions").
  * @returns Tooltip HTML string.
  */
-function tooltipHtml(band: UserPnlPie, color: string): string {
+function tooltipHtml<T>(
+  band: T,
+  { pieBucket, count, pct, sum }: PieRow<T>,
+  color: string,
+  noun: string,
+): string {
   return (
-    `<div style="font-weight:600;">${band.pie_bucket}</div>` +
+    `<div style="font-weight:600;">${pieBucket(band)}</div>` +
     `<div style="display:flex;align-items:center;gap:6px;margin-top:3px;">` +
     `<span style="width:8px;height:8px;border-radius:2px;background:${color};flex:none;"></span>` +
-    `<span style="flex:1;color:#d4d4d4;">Traders</span>` +
-    `<span style="font-variant-numeric:tabular-nums;">${band.trader_count}</span>` +
+    `<span style="flex:1;color:#d4d4d4;">${noun}</span>` +
+    `<span style="font-variant-numeric:tabular-nums;">${count(band)}</span>` +
     `</div>` +
     `<div style="display:flex;align-items:center;gap:6px;margin-top:3px;">` +
     `<span style="flex:1;color:#d4d4d4;">Share</span>` +
-    `<span style="font-variant-numeric:tabular-nums;">${formatPercent(band.trader_pct)}</span>` +
+    `<span style="font-variant-numeric:tabular-nums;">${formatPercent(pct(band))}</span>` +
     `</div>` +
     `<div style="display:flex;align-items:center;gap:6px;margin-top:3px;">` +
     `<span style="flex:1;color:#d4d4d4;">PnL sum</span>` +
-    `<span style="font-variant-numeric:tabular-nums;">${formatSignedUsdCompact(band.pnl_post_fee_sum)}</span>` +
+    `<span style="font-variant-numeric:tabular-nums;">${formatSignedUsdCompact(sum(band))}</span>` +
     `</div>`
   );
 }
 
 /**
- * Donut chart of trader counts per coarse gain/loss band. Reading only —
- * slices carry no click interaction. Colors cycle the shared chart
- * palette (see {@link pieSliceColor}); the donut center shows the total
- * trader count. Zero-count bands render no slice but keep their palette
- * slot so legends stay aligned. React owns the container and lifecycle;
- * d3 owns the SVG and the tooltip. Without an explicit `height` the chart
- * fills its parent so stretched card layouts keep the donut centered;
- * a min-height fallback keeps the donut visible inside auto-height
- * parents (e.g. single-column mobile stacking) where `h-full` collapses.
+ * Donut chart of counts per coarse gain/loss band. Reading only — slices
+ * carry no click interaction. Colors cycle the shared chart palette (see
+ * {@link pieSliceColor}); the donut center shows the total count. Zero-count
+ * bands render no slice but keep their palette slot so legends stay aligned.
  *
- * @param props - Pie bands and optional fixed chart height.
+ * React owns the container and lifecycle; d3 owns the SVG and the tooltip.
+ * The row type is generic so both the trader-level (`WalletPnlPie`) and
+ * per-position (`WalletPositionPie`) payloads can be rendered without
+ * adaptation. Without an explicit `height` the chart fills its parent so
+ * stretched card layouts keep the donut centered; a min-height fallback
+ * keeps the donut visible inside auto-height parents (e.g. single-column
+ * mobile stacking) where `h-full` collapses.
+ *
+ * @param props - Pie bands, field accessors, the count noun, and an optional
+ *   fixed chart height.
  * @returns The responsive chart element.
  */
-export function PieChart({ data, height }: PieChartProps): JSX.Element {
+export function PieChart<T>({
+  data,
+  noun,
+  height,
+  pieBucket,
+  count,
+  pct,
+  sum,
+}: PieChartProps<T>): JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
   const size = useChartSize(containerRef);
 
@@ -125,65 +147,62 @@ export function PieChart({ data, height }: PieChartProps): JSX.Element {
       .style("line-height", "1.4")
       .style("box-shadow", "0 4px 12px rgba(0, 0, 0, 0.25)");
 
-    const arcGenerator = arc<PieArcDatum<UserPnlPie>>()
+    const arcGenerator = arc<PieArcDatum<T>>()
       .innerRadius(innerRadius)
       .outerRadius(outerRadius);
-    const pieGenerator = pie<UserPnlPie>()
+    const pieGenerator = pie<T>()
       .sort(null)
-      .value((band) => band.trader_count);
+      .value((band) => count(band));
 
     svg
       .append("g")
       .selectAll("path")
-      .data(pieGenerator(data.filter((band) => band.trader_count > 0)))
+      .data(pieGenerator(data.filter((band) => count(band) > 0)))
       .enter()
       .append("path")
       .attr("transform", `translate(${centerX}, ${centerY})`)
-      .attr("fill", (arcDatum: PieArcDatum<UserPnlPie>) =>
+      .attr("fill", (arcDatum: PieArcDatum<T>) =>
         pieSliceColor(data.indexOf(arcDatum.data)),
       )
-      .attr(
-        "d",
-        (arcDatum: PieArcDatum<UserPnlPie>) => arcGenerator(arcDatum) ?? "",
-      )
+      .attr("d", (arcDatum: PieArcDatum<T>) => arcGenerator(arcDatum) ?? "")
       .on("mouseenter", function highlight(this: SVGPathElement) {
         select(this).attr("fill-opacity", 0.8);
       })
-      .on(
-        "mousemove",
-        (event: MouseEvent, arcDatum: PieArcDatum<UserPnlPie>) => {
-          const [pointerX, pointerY] = pointer(event, container);
-          tooltip
-            .style("display", null)
-            .html(
-              tooltipHtml(
-                arcDatum.data,
-                pieSliceColor(data.indexOf(arcDatum.data)),
-              ),
-            );
-          const tooltipWidth = tooltip.node()?.offsetWidth ?? 170;
-          const tooltipHeight = tooltip.node()?.offsetHeight ?? 90;
-          const left =
-            pointerX + 16 + tooltipWidth > size.width
-              ? pointerX - 16 - tooltipWidth
-              : pointerX + 16;
-          const top = Math.max(
-            Math.min(
-              pointerY - tooltipHeight / 2,
-              size.height - tooltipHeight - 8,
+      .on("mousemove", (event: MouseEvent, arcDatum: PieArcDatum<T>) => {
+        const [pointerX, pointerY] = pointer(event, container);
+        tooltip
+          .style("display", null)
+          .html(
+            tooltipHtml(
+              arcDatum.data,
+              { pieBucket, count, pct, sum },
+              pieSliceColor(data.indexOf(arcDatum.data)),
+              noun,
             ),
-            8,
           );
-          tooltip
-            .style("left", `${Math.max(left, 8)}px`)
-            .style("top", `${top}px`);
-        },
-      )
+        const tooltipWidth = tooltip.node()?.offsetWidth ?? 170;
+        const tooltipHeight = tooltip.node()?.offsetHeight ?? 90;
+        const left =
+          pointerX + 16 + tooltipWidth > size.width
+            ? pointerX - 16 - tooltipWidth
+            : pointerX + 16;
+        const top = Math.max(
+          Math.min(
+            pointerY - tooltipHeight / 2,
+            size.height - tooltipHeight - 8,
+          ),
+          8,
+        );
+        tooltip
+          .style("left", `${Math.max(left, 8)}px`)
+          .style("top", `${top}px`);
+      })
       .on("mouseleave", function restore(this: SVGPathElement) {
         select(this).attr("fill-opacity", null);
         tooltip.style("display", "none");
       });
 
+    const total = data.reduce((sumCount, band) => sumCount + count(band), 0);
     svg
       .append("text")
       .attr("x", centerX)
@@ -192,7 +211,7 @@ export function PieChart({ data, height }: PieChartProps): JSX.Element {
       .attr("font-size", 22)
       .attr("font-weight", 600)
       .attr("fill", "var(--pm-ink)")
-      .text(formatCompactNumber(totalTraders(data)));
+      .text(formatCompactNumber(total));
     svg
       .append("text")
       .attr("x", centerX)
@@ -200,19 +219,19 @@ export function PieChart({ data, height }: PieChartProps): JSX.Element {
       .attr("text-anchor", "middle")
       .attr("font-size", 11)
       .attr("fill", "var(--pm-chart-axis)")
-      .text("traders");
+      .text(noun.toLowerCase());
 
     return () => {
       svg.remove();
       tooltip.remove();
     };
-  }, [data, size]);
+  }, [data, size, noun, pieBucket, count, pct, sum]);
 
   return (
     <div
       ref={containerRef}
       role="img"
-      aria-label="Donut chart of trader counts per post-fee PnL band"
+      aria-label={`Donut chart of ${noun.toLowerCase()} per post-fee PnL band`}
       className={
         height === undefined
           ? "relative h-full min-h-56 w-full"

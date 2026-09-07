@@ -143,6 +143,25 @@ export function formatSignedUsdCompact(value: number): string {
 }
 
 /**
+ * Formats a USD amount without an explicit plus sign in compact K/M/B
+ * notation above the thousands mark, plain dollars below, e.g. `$30.23M` /
+ * `$1.2K` / `$412` — used for magnitude stat rows where full precision is
+ * too wide.
+ *
+ * @param value - USD amount to format.
+ * @returns Compact currency string; negatives keep their minus sign.
+ */
+export function formatUsdCompact(value: number): string {
+  if (!Number.isFinite(value)) {
+    return "–";
+  }
+  if (Math.abs(value) < 1000) {
+    return formatUsd(value);
+  }
+  return `$${signedCompactFormatter.format(value)}`;
+}
+
+/**
  * Formats a percentage with one decimal, e.g. `42.0%`.
  *
  * @param value - Percentage value (already ×100, not a fraction).
@@ -208,4 +227,21 @@ export function pnlPostFeeColor(value: number): string {
     return "text-chart-1";
   }
   return "text-ink";
+}
+
+/**
+ * Formats a PnL bucket's inclusive low / exclusive high bounds as a
+ * low-to-high range in compact currency, e.g. `$-1K to $-100`. Used for
+ * the histogram tooltip's bucket label; the axis shows single compact
+ * endpoints instead so bars stay readable.
+ *
+ * @param low - Inclusive lower bound of the bucket in USD.
+ * @param high - Exclusive upper bound of the bucket in USD.
+ * @returns Compact currency range label.
+ */
+export function formatRange(low: number, high: number): string {
+  if (!Number.isFinite(low) || !Number.isFinite(high)) {
+    return "–";
+  }
+  return `$${formatCompactNumber(low)} to $${formatCompactNumber(high)}`;
 }
