@@ -41,7 +41,8 @@ const CARD_CLASSES =
   "flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm";
 
 /** Header of the positions card, shown above the table (or its state notice). */
-const POSITIONS_HEADING = "Resolved positions, ordered by post-fee PnL";
+const POSITIONS_HEADING =
+  "Resolved positions, ordered by absolute post-fee PnL";
 
 /** Duration of the "Copied" feedback before the copy button reverts (ms). */
 const COPY_FEEDBACK_MS = 1500;
@@ -70,6 +71,21 @@ const EXTERNAL_LINKS: readonly {
     iconDark: etherscanDark,
   },
 ];
+
+/**
+ * Sorts positions by absolute post-fee PnL, descending, so the table leads
+ * with the largest wins and losses regardless of sign.
+ *
+ * @param positions - Positions as returned by the API.
+ * @returns A new sorted array; the input is not mutated.
+ */
+function sortByAbsPnlPostFee(
+  positions: readonly WalletPosition[],
+): WalletPosition[] {
+  return [...positions].sort(
+    (a, b) => Math.abs(b[PNL_POST_FEE]) - Math.abs(a[PNL_POST_FEE]),
+  );
+}
 
 /** Props for the WalletDetail island. */
 export interface WalletDetailProps {
@@ -299,6 +315,12 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
     },
   ];
 
+  /** Table rows in the loaded state, sorted by absolute post-fee PnL. */
+  const tablePositions =
+    state.status === "loaded"
+      ? sortByAbsPnlPostFee(state.payload.positions)
+      : [];
+
   return (
     <div className="flex flex-col gap-4">
       <section className={CARD_CLASSES}>
@@ -471,7 +493,7 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
                   </tr>
                 </thead>
                 <tbody>
-                  {state.payload.positions.length === 0 ? (
+                  {tablePositions.length === 0 ? (
                     <tr>
                       <td
                         className="px-2 py-4 text-sm text-ink-muted"
@@ -481,7 +503,7 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
                       </td>
                     </tr>
                   ) : (
-                    state.payload.positions.map((row) => (
+                    tablePositions.map((row) => (
                       <tr
                         key={row[POSITION_KEY]}
                         className="border-t border-border tabular-nums"
