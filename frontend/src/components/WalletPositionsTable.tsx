@@ -127,6 +127,21 @@ const POSITION_COLUMNS: readonly PositionColumn[] = [
 ];
 
 /**
+ * Parses a user-entered page number and clamps it to the valid page range.
+ *
+ * @param draft - Raw text typed by the user.
+ * @param pageCount - Total number of pages (at least 1).
+ * @returns The clamped 1-indexed page, or null when the input is not a number.
+ */
+function parseRequestedPage(draft: string, pageCount: number): number | null {
+  const parsed = Number.parseInt(draft, 10);
+  if (Number.isNaN(parsed)) {
+    return null;
+  }
+  return Math.min(Math.max(parsed, 1), pageCount);
+}
+
+/**
  * Renders the resolved-positions card: a heading, a hint line, and a table
  * of positions sorted by absolute post-fee PnL (descending), paginated
  * client-side at {@link POSITIONS_PER_PAGE} rows per page. Each question
@@ -149,6 +164,23 @@ export function WalletPositionsTable({
   /** Currently displayed page, 1-indexed; clamped if the data shrinks. */
   const [page, setPage] = useState(1);
   const currentPage = Math.min(page, pageCount);
+
+  /** Whether the page indicator is currently edited as a text input. */
+  const [isEditingPage, setIsEditingPage] = useState(false);
+
+  /** Draft text of the page input while editing. */
+  const [pageDraft, setPageDraft] = useState("");
+
+  /**
+   * Commits the draft page number (if valid) and leaves edit mode.
+   */
+  const commitPageDraft = (): void => {
+    const requested = parseRequestedPage(pageDraft, pageCount);
+    if (requested !== null) {
+      setPage(requested);
+    }
+    setIsEditingPage(false);
+  };
 
   /** Rows belonging to the current page slice. */
   const visibleRows = rows.slice(
@@ -223,9 +255,42 @@ export function WalletPositionsTable({
           >
             Previous
           </button>
-          <span className="text-xs text-ink-muted tabular-nums">
-            Page {currentPage} of {pageCount}
-          </span>
+          {isEditingPage ? (
+            <input
+              type="text"
+              inputMode="numeric"
+              aria-label="Go to page"
+              value={pageDraft}
+              autoFocus
+              onFocus={(event) => {
+                event.currentTarget.select();
+              }}
+              onChange={(event) => {
+                setPageDraft(event.currentTarget.value);
+              }}
+              onBlur={commitPageDraft}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.currentTarget.blur();
+                } else if (event.key === "Escape") {
+                  setIsEditingPage(false);
+                }
+              }}
+              className="w-12 rounded-md border border-border bg-surface px-1 py-0.5 text-center text-xs text-ink tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            />
+          ) : (
+            <button
+              type="button"
+              title="Click to type a page number"
+              className="rounded-md text-xs text-ink-muted tabular-nums transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              onClick={() => {
+                setPageDraft(String(currentPage));
+                setIsEditingPage(true);
+              }}
+            >
+              Page {currentPage} of {pageCount}
+            </button>
+          )}
           <button
             type="button"
             className={pageButtonClasses}
