@@ -1,0 +1,148 @@
+"""Token page endpoints: 5m price candles and market metadata for a token."""
+
+from datetime import datetime
+
+import duckdb
+from litestar import get
+from litestar.exceptions import NotFoundException
+
+from schemas import TokenCandle, TokenDetail, TokenMarket, TokenMarketRow
+
+TOKEN_CANDLES_QUERY = """
+SELECT
+    bucket_start,
+    CAST(open AS DOUBLE) AS open,
+    CAST(high AS DOUBLE) AS high,
+    CAST(low AS DOUBLE) AS low,
+    CAST(close AS DOUBLE) AS close
+FROM fct_clob_candles_5m
+WHERE token_id = ?
+    AND bucket_start >= COALESCE(CAST(? AS TIMESTAMP), '-infinity'::TIMESTAMP)
+    AND bucket_start <= COALESCE(CAST(? AS TIMESTAMP), 'infinity'::TIMESTAMP)
+ORDER BY bucket_start DESC
+LIMIT ?
+"""
+
+TOKEN_MARKET_QUERY = """
+SELECT
+    token_id,
+    question,
+    event_market_name,
+    event_market_id,
+    condition_id,
+    tags,
+    neg_risk,
+    market_start_time,
+    market_end_time,
+    resolved_on_timestamp,
+    orders_end_time,
+    final_outcome,
+    token_outcome,
+    CAST(settlement_value AS DOUBLE) AS settlement_value
+FROM stg_wc_markets
+WHERE token_id = ?
+"""
+
+COMPLEMENTARY_TOKEN_QUERY = """
+SELECT
+    token_id,
+    question,
+    event_market_name,
+    event_market_id,
+    condition_id,
+    tags,
+    neg_risk,
+    market_start_time,
+    market_end_time,
+    resolved_on_timestamp,
+    orders_end_time,
+    final_outcome,
+    token_outcome,
+    CAST(settlement_value AS DOUBLE) AS settlement_value
+FROM stg_wc_markets
+WHERE condition_id = ?
+    AND token_id != ?
+"""
+
+
+def _row_to_token_market(row: TokenMarketRow) -> TokenMarket:
+    """Build a TokenMarket from a stg_wc_markets row.
+
+    Args:
+        row: The 14-value row fetched from stg_wc_markets.
+
+    Returns:
+        The parsed TokenMarket.
+    """
+    return TokenMarket(
+        token_id=row[0],
+        question=row[1],
+        event_market_name=row[2],
+        event_market_id=row[3],
+        condition_id=row[4],
+        tags=row[5],
+        neg_risk=row[6],
+        market_start_time=row[7],
+        market_end_time=row[8],
+        resolved_on_timestamp=row[9],
+        orders_end_time=row[10],
+        final_outcome=row[11],
+        token_outcome=row[12],
+        settlement_value=row[13],
+    )
+
+
+@get("/token_id/{token_id:str}/price", sync_to_thread=False)
+def get_token_price(
+    db: duckdb.DuckDBPyConnection,
+    token_id: str,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    limit: int = 500,
+) -> list[TokenCandle]:
+    """Return 5-minute OHLC candles for a token, ascending by bucket.
+
+    Args:
+        db: Read-only DuckDB connection from the app lifespan.
+        token_id: Polymarket token id to fetch candles for.
+        start: Optional inclusive lower bound on bucket start.
+        end: Optional inclusive upper bound on bucket start.
+        limit: Maximum number of candles; the most recent are kept.
+
+    Returns:
+        Up to ``limit`` candles ordered ascending by bucket start. Empty when
+        the token has no price rows.
+    """
+    rows = db.execute(TOKEN_CANDLES_QUERY, [token_id, start, end, limit]).fetchall()
+    candles = [TokenCandle(*row) for row in rows]
+    candles.reverse()
+    return candles
+
+
+@get("/token_id/{token_id:str}", sync_to_thread=False)
+def get_token(db: duckdb.DuckDBPyConnection, token_id: str) -> TokenDetail:
+    """Return a token's market metadata plus its complementary token.
+
+    Args:
+        db: Read-only DuckDB connection from the app lifespan.
+        token_id: Polymarket token id to look up.
+
+    Returns:
+        The token's market row and the other token sharing its condition_id.
+
+    Raises:
+        NotFoundException: If the token is unknown or has no complementary
+            token.
+    """
+    row = db.execute(TOKEN_MARKET_QUERY, [token_id]).fetchone()
+    if row is None:
+        raise NotFoundException(detail=f"token {token_id} not found")
+    token = _row_to_token_market(row)
+    complementary_row = db.execute(
+        COMPLEMENTARY_TOKEN_QUERY, [token.condition_id, token_id]
+    ).fetchone()
+    if complementary_row is None:
+        raise NotFoundException(detail=f"no complementary token found for {token_id}")
+    return TokenDetail(
+        token=token, complementary=_row_to_token_market(complementary_row)
+    )

@@ -1,6 +1,6 @@
 """Response schemas for the API."""
 
-from datetime import date
+from datetime import date, datetime
 
 from msgspec import Struct
 
@@ -131,3 +131,58 @@ type WalletPositionRow = tuple[
 ]
 """One resolved position as a fixed 30-value tuple; tag order is fixed and
 mirrored by the frontend `WalletPosition` type (see spec 001)."""
+
+
+class TokenCandle(Struct):
+    """One 5-minute OHLC price candle for a token."""
+
+    bucket_start: datetime
+    open: float
+    high: float
+    low: float
+    close: float
+
+
+class TokenMarket(Struct):
+    """One token's market metadata row from stg_wc_markets."""
+
+    token_id: str
+    question: str
+    event_market_name: str
+    event_market_id: str
+    condition_id: str
+    tags: str
+    neg_risk: bool
+    market_start_time: str | None
+    market_end_time: str | None
+    resolved_on_timestamp: str | None
+    orders_end_time: str | None
+    final_outcome: str | None
+    token_outcome: str | None
+    settlement_value: float | None
+
+
+class TokenDetail(Struct):
+    """A token together with its complementary token of the same condition."""
+
+    token: TokenMarket
+    complementary: TokenMarket
+
+
+type TokenMarketRow = tuple[
+    str,  # token_id
+    str,  # question
+    str,  # event_market_name
+    str,  # event_market_id
+    str,  # condition_id
+    str,  # tags
+    bool,  # neg_risk
+    str | None,  # market_start_time
+    str | None,  # market_end_time
+    str | None,  # resolved_on_timestamp
+    str | None,  # orders_end_time
+    str | None,  # final_outcome
+    str | None,  # token_outcome
+    float | None,  # settlement_value
+]
+"""One stg_wc_markets row as a fixed 14-value tuple in column order."""

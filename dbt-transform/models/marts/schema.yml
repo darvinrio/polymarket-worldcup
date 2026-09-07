@@ -110,6 +110,31 @@ models:
       - name: final_outcome
         description: Market resolution outcome string from stg_wc_markets.
 
+  - name: fct_clob_candles_5m
+    description: >
+      View of 5-minute OHLC candles over int_clob_prices, one row per token
+      per bucket, read directly by the backend token price endpoint. Includes
+      resolution settlement rows, so a token's final candle carries its
+      settlement_value. Composite uniqueness of (token_id, bucket_start) is
+      enforced by the singular test tests/unique_fct_clob_candles_5m.sql.
+    columns:
+      - name: token_id
+        description: Polymarket token id (market outcome asset).
+        data_tests:
+          - not_null
+      - name: bucket_start
+        description: Start of the 5-minute bucket (UTC) derived from block_time.
+        data_tests:
+          - not_null
+      - name: open
+        description: Price of the earliest trade in the bucket (ties on block_time resolve arbitrarily).
+      - name: high
+        description: Highest price in the bucket.
+      - name: low
+        description: Lowest price in the bucket.
+      - name: close
+        description: Price of the latest trade in the bucket (ties on block_time resolve arbitrarily).
+
   - name: fct_wallet_pnl_buckets
     description: >
       Histogram-ready fact view: one row per signed power-of-10 PnL bucket over
