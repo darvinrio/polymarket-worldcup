@@ -89,7 +89,7 @@ human commit. Do not proceed past a section without explicit permission.
   `daily_kpi|wallet_pnl` in `frontend/src/` only hits
   `types/api/` type names and `overall.ts` labels. `bunx astro check` +
   `bun format` green.
-- **Commit:** (pending)
+- **Commit:** af9edf5
 
 ### 3. Full verification
 
