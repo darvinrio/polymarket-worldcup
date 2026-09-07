@@ -476,6 +476,15 @@ export function CashflowSummaryCard({
   const tree = buildCashflowTree(user);
   return (
     <section className={CARD_CLASSES}>
+      <header className="flex flex-col gap-1">
+        <h2 className="text-sm font-semibold text-ink">
+          Wallet Trading Summary
+        </h2>
+        <p className="text-xs text-ink-muted">
+          Transfers are valued at $0. USD Invested is volume invested, not the
+          starting capital of the wallet.
+        </p>
+      </header>
       <div className="grid gap-6 lg:grid-cols-2 lg:gap-4">
         <div className="order-2 min-w-0 lg:order-1">
           <CashflowTable rows={buildCashflowRows(user, tree)} />
