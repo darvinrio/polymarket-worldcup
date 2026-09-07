@@ -17,6 +17,7 @@ import {
   POSITIONS_HEADING,
   WalletPositionsTable,
 } from "./WalletPositionsTable";
+import { WalletTreemapCard } from "./WalletTreemapCard";
 import type {
   WalletPositionBucket,
   WalletPositionPie,
@@ -352,6 +353,7 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
               </div>
             </section>
           ) : null}
+          <WalletTreemapCard positions={state.payload.positions} />
           <WalletPositionsTable positions={state.payload.positions} />
         </>
       )}
