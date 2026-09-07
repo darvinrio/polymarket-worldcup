@@ -71,10 +71,7 @@ export function parseTokenMarket(value: unknown, label: string): TokenMarket {
       value.event_market_name,
       `${label}.event_market_name`,
     ),
-    event_market_id: parseString(
-      value.event_market_id,
-      `${label}.event_market_id`,
-    ),
+    event_market_id: nullableString("event_market_id"),
     condition_id: parseString(value.condition_id, `${label}.condition_id`),
     tags: parseString(value.tags, `${label}.tags`),
     neg_risk: parseBoolean(value.neg_risk, `${label}.neg_risk`),

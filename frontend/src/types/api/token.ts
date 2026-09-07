@@ -28,7 +28,7 @@ export interface TokenMarket {
   /** Human-readable event/market name. */
   event_market_name: string;
   /** Event/market identifier. */
-  event_market_id: string;
+  event_market_id: string | null;
   /** Condition id shared by the token and its complement. */
   condition_id: string;
   /** Comma-separated market tags. */
