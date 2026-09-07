@@ -3,18 +3,18 @@
 from litestar import Litestar, get
 from litestar.di import Provide
 
-from controllers.daily_kpi_controller import get_daily_kpi
+from controllers.overall_controller import (
+    get_overall_daily_kpi,
+    get_overall_wallet_pnl_buckets,
+    get_overall_wallet_pnl_pie,
+    get_overall_wallet_pnl_ranking,
+)
 from controllers.token_controller import get_token, get_token_price
 from controllers.wallet_controller import (
     get_wallet_position_buckets,
     get_wallet_position_pie,
     get_wallet_positions,
     get_wallet_summary,
-)
-from controllers.wallet_pnl_controller import (
-    get_wallet_pnl_buckets,
-    get_wallet_pnl_pie,
-    get_wallet_pnl_ranking,
 )
 from db import db_lifespan, provide_db
 
@@ -27,10 +27,10 @@ async def hello_there() -> dict[str, str]:
 
 app = Litestar(
     route_handlers=[
-        get_daily_kpi,
-        get_wallet_pnl_ranking,
-        get_wallet_pnl_buckets,
-        get_wallet_pnl_pie,
+        get_overall_daily_kpi,
+        get_overall_wallet_pnl_ranking,
+        get_overall_wallet_pnl_buckets,
+        get_overall_wallet_pnl_pie,
         get_wallet_summary,
         get_wallet_positions,
         get_wallet_position_buckets,

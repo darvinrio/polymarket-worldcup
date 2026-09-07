@@ -1,14 +1,34 @@
-"""Wallet PnL endpoints: top/bottom traders and PnL distribution charts."""
+"""Overall domain endpoints: daily KPI metrics and wallet PnL distributions."""
 
 import duckdb
 from litestar import get
 
 from schemas import (
+    DailyKpi,
     WalletPnlBucket,
     WalletPnlPie,
     WalletPnlRanking,
     WalletPnlRow,
 )
+
+DAILY_KPI_QUERY = """
+SELECT
+    metric_date,
+    dau,
+    new_users,
+    returning_users,
+    total_users,
+    CAST(volume_shares_notional AS DOUBLE) AS volume_shares_notional,
+    CAST(volume_usd AS DOUBLE) AS volume_usd,
+    clob_dau,
+    clob_new_users,
+    clob_returning_users,
+    clob_total_users,
+    CAST(clob_volume_shares_notional AS DOUBLE) AS clob_volume_shares_notional,
+    CAST(clob_volume_usd AS DOUBLE) AS clob_volume_usd
+FROM fct__daily_activity_metrics
+ORDER BY metric_date
+"""
 
 TOP_PNL_QUERY = """
 SELECT
@@ -94,8 +114,22 @@ ORDER BY trader_count DESC
 """
 
 
-@get("/wallet_pnl_ranking", sync_to_thread=False)
-def get_wallet_pnl_ranking(db: duckdb.DuckDBPyConnection) -> WalletPnlRanking:
+@get("/overall_daily_kpi", sync_to_thread=False)
+def get_overall_daily_kpi(db: duckdb.DuckDBPyConnection) -> list[DailyKpi]:
+    """Return daily aggregated platform metrics.
+
+    Args:
+        db: Read-only DuckDB connection from the app lifespan.
+
+    Returns:
+        One DailyKpi row per metric date, ordered by date.
+    """
+    rows = db.execute(DAILY_KPI_QUERY).fetchall()
+    return [DailyKpi(*row) for row in rows]
+
+
+@get("/overall_wallet_pnl_ranking", sync_to_thread=False)
+def get_overall_wallet_pnl_ranking(db: duckdb.DuckDBPyConnection) -> WalletPnlRanking:
     """Return the top and bottom 10 traders by aggregate post-fee PnL.
 
     Args:
@@ -124,8 +158,10 @@ def get_wallet_pnl_ranking(db: duckdb.DuckDBPyConnection) -> WalletPnlRanking:
     return WalletPnlRanking(top=top, bottom=bottom)
 
 
-@get("/wallet_pnl_buckets", sync_to_thread=False)
-def get_wallet_pnl_buckets(db: duckdb.DuckDBPyConnection) -> list[WalletPnlBucket]:
+@get("/overall_wallet_pnl_buckets", sync_to_thread=False)
+def get_overall_wallet_pnl_buckets(
+    db: duckdb.DuckDBPyConnection,
+) -> list[WalletPnlBucket]:
     """Return signed power-of-10 PnL buckets.
 
     Args:
@@ -138,8 +174,8 @@ def get_wallet_pnl_buckets(db: duckdb.DuckDBPyConnection) -> list[WalletPnlBucke
     return [WalletPnlBucket(*row) for row in rows]
 
 
-@get("/wallet_pnl_pie", sync_to_thread=False)
-def get_wallet_pnl_pie(db: duckdb.DuckDBPyConnection) -> list[WalletPnlPie]:
+@get("/overall_wallet_pnl_pie", sync_to_thread=False)
+def get_overall_wallet_pnl_pie(db: duckdb.DuckDBPyConnection) -> list[WalletPnlPie]:
     """Return coarse gain/loss bands for the PnL pie chart.
 
     Args:
