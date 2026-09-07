@@ -14,7 +14,8 @@ SELECT
     CAST(open AS DOUBLE) AS open,
     CAST(high AS DOUBLE) AS high,
     CAST(low AS DOUBLE) AS low,
-    CAST(close AS DOUBLE) AS close
+    CAST(close AS DOUBLE) AS close,
+    CAST(n_entries AS BIGINT) AS n_entries
 FROM fct_clob_candles_5m
 WHERE token_id = ?
     AND bucket_start >= COALESCE(CAST(? AS TIMESTAMP), '-infinity'::TIMESTAMP)

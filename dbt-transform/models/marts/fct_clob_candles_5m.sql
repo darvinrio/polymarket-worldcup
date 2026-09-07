@@ -6,6 +6,7 @@ select
     arg_min(price, block_time) as open,
     max(price) as high,
     min(price) as low,
-    arg_max(price, block_time) as close
+    arg_max(price, block_time) as close,
+    count(*) as n_entries
 from {{ ref('int_clob_prices') }}
 group by 1, 2

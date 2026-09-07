@@ -141,6 +141,7 @@ class TokenCandle(Struct):
     high: float
     low: float
     close: float
+    n_entries: int
 
 
 class TokenMarket(Struct):

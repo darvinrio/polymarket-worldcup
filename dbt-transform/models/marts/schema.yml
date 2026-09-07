@@ -134,6 +134,12 @@ models:
         description: Lowest price in the bucket.
       - name: close
         description: Price of the latest trade in the bucket (ties on block_time resolve arbitrarily).
+        data_tests:
+          - not_null
+      - name: n_entries
+        description: Number of price entries (trades plus resolution rows) in the bucket.
+        data_tests:
+          - not_null
 
   - name: fct_wallet_pnl_buckets
     description: >
