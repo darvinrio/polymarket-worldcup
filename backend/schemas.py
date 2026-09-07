@@ -145,7 +145,7 @@ class TokenCandle(Struct):
 
 
 class TokenMarket(Struct):
-    """One token's market metadata row from stg_wc_markets."""
+    """One token's market metadata row from stg__wc_markets."""
 
     token_id: str
     question: str
@@ -186,4 +186,4 @@ type TokenMarketRow = tuple[
     str | None,  # token_outcome
     float | None,  # settlement_value
 ]
-"""One stg_wc_markets row as a fixed 14-value tuple in column order."""
+"""One stg__wc_markets row as a fixed 14-value tuple in column order."""

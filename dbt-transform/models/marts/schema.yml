@@ -1,7 +1,7 @@
 version: 2
 
 models:
-  - name: fct_daily_metrics
+  - name: fct__daily_activity_metrics
     description: >
       One row per UTC day with user and notional-volume metrics in two
       scopes: all activity and CLOB-only (trade_type starting with clob__).
@@ -62,13 +62,13 @@ models:
         data_tests:
           - not_null
 
-  - name: fct_positions_pnl_enriched
+  - name: fct__wallet__positions_enriched
     description: >
-      View over int_positions_pnl LEFT JOINed to stg_wc_markets on token_id,
-      adding the market metadata the wallet page needs. Left join preserves
-      every position even if its market is missing; all are matched currently.
-      Lives in marts because it is read directly by the backend wallet
-      positions endpoint.
+      View over int__positions__summary LEFT JOINed to stg__wc_markets on
+      token_id, adding the market metadata the wallet page needs. Left join
+      preserves every position even if its market is missing; all are matched
+      currently. Lives in marts because it is read directly by the backend
+      wallet positions endpoint.
     columns:
       - name: position_key
         description: Surrogate key = trader + token_id. Unique per resolved position.
@@ -102,21 +102,21 @@ models:
         data_tests:
           - not_null
       - name: question
-        description: Market question text from stg_wc_markets.
+        description: Market question text from stg__wc_markets.
       - name: condition_id
-        description: Market condition id from stg_wc_markets.
+        description: Market condition id from stg__wc_markets.
       - name: token_outcome
-        description: Outcome label of the token from stg_wc_markets.
+        description: Outcome label of the token from stg__wc_markets.
       - name: final_outcome
-        description: Market resolution outcome string from stg_wc_markets.
+        description: Market resolution outcome string from stg__wc_markets.
 
-  - name: fct_clob_candles_5m
+  - name: fct__clob_candles_5m
     description: >
-      View of 5-minute OHLC candles over int_clob_prices, one row per token
+      View of 5-minute OHLC candles over int__clob_prices, one row per token
       per bucket, read directly by the backend token price endpoint. Includes
       resolution settlement rows, so a token's final candle carries its
       settlement_value. Composite uniqueness of (token_id, bucket_start) is
-      enforced by the singular test tests/unique_fct_clob_candles_5m.sql.
+      enforced by the singular test tests/unique_fct__clob_candles_5m.sql.
     columns:
       - name: token_id
         description: Polymarket token id (market outcome asset).
@@ -141,14 +141,15 @@ models:
         data_tests:
           - not_null
 
-  - name: fct_wallet_pnl_buckets
+  - name: fct__overall__wallet_pnl_buckets
     description: >
       Histogram-ready fact view: one row per signed power-of-10 PnL bucket over
-      post-fee wallet PnL, derived from int_wallet_pnl_bucketed. Each trader is
-      counted once in exactly one bucket. trader_pct is a derived ratio over the
-      base int_wallet_pnl table count, so it can never go stale.
-      Composite uniqueness of (pnl_post_fee_bucket_low, pnl_post_fee_bucket_high)
-      is enforced by the singular test tests/unique_fct_wallet_pnl_buckets.sql.
+      post-fee wallet PnL, with the signed_bucket macro applied inline over
+      int__wallet__summary. Each trader is counted once in exactly one bucket.
+      trader_pct is a derived ratio over the base int__wallet__summary table
+      count, so it can never go stale. Composite uniqueness of
+      (pnl_post_fee_bucket_low, pnl_post_fee_bucket_high) is enforced by the
+      singular test tests/unique_fct__overall__wallet_pnl_buckets.sql.
     columns:
       - name: pnl_post_fee_bucket_low
         description: Inclusive lower bound of the bucket in USD.
@@ -171,14 +172,15 @@ models:
         data_tests:
           - not_null
 
-  - name: fct_wallet_position_buckets
+  - name: fct__wallet__position_pnl_buckets
     description: >
       Histogram-ready fact view: one row per signed power-of-10 PnL bucket over
-      a single trader's resolved positions, derived from
-      int_wallet_positions_bucketed. Each position is counted once in exactly
-      one bucket. position_pct is the share of that trader's own positions and
-      is a derived ratio over the trader's total position count, so it can
-      never go stale. Filter by WHERE trader = ? to chart one wallet.
+      a single trader's resolved positions, with the signed_bucket macro
+      applied inline over int__positions__summary. Each position is counted
+      once in exactly one bucket. position_pct is the share of that trader's
+      own positions and is a derived ratio over the trader's total position
+      count, so it can never go stale. Filter by WHERE trader = ? to chart one
+      wallet.
     columns:
       - name: trader
         description: Wallet address holding the positions.
@@ -205,14 +207,15 @@ models:
         data_tests:
           - not_null
 
-  - name: fct_wallet_position_pie
+  - name: fct__wallet__position_pnl_pie
     description: >
       Pie-chart fact view over a single trader's resolved positions
-      (Significant Loss, Small Loss, Small Gain, Positive), derived from
-      int_wallet_positions_bucketed. Each position is counted once in exactly
-      one band. position_pct is the share of that trader's own positions and
-      is a derived ratio over the trader's total position count, so it can
-      never go stale. Filter by WHERE trader = ? to chart one wallet.
+      (Significant Loss, Small Loss, Small Gain, Positive), with the
+      signed_bucket macro applied inline over int__positions__summary. Each
+      position is counted once in exactly one band. position_pct is the share
+      of that trader's own positions and is a derived ratio over the trader's
+      total position count, so it can never go stale. Filter by
+      WHERE trader = ? to chart one wallet.
     columns:
       - name: trader
         description: Wallet address holding the positions.
@@ -235,12 +238,13 @@ models:
         data_tests:
           - not_null
 
-  - name: fct_wallet_pnl_pie
+  - name: fct__overall__wallet_pnl_pie
     description: >
       Pie-chart fact view over post-fee wallet PnL (Significant Loss, Small Loss,
-      Small Gain, Positive), derived from int_wallet_pnl_bucketed. Each trader is
-      counted once in exactly one band. trader_pct is a derived ratio over the
-      base int_wallet_pnl table count, so it can never go stale.
+      Small Gain, Positive), with the signed_bucket macro applied inline over
+      int__wallet__summary. Each trader is counted once in exactly one band.
+      trader_pct is a derived ratio over the base int__wallet__summary table
+      count, so it can never go stale.
     columns:
       - name: pie_bucket
         description: Coarse PnL band label.

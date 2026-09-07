@@ -8,7 +8,7 @@ with trade_prices as (
         evt_index,
         token_id,
         usd / abs(shares_delta) as price
-    from {{ ref('stg_wc_events') }}
+    from {{ ref('stg__wc_events') }}
     where is_clob
 
 ),
@@ -24,7 +24,7 @@ resolution_prices as (
         cast(null as bigint) as evt_index,
         token_id,
         settlement_value as price
-    from {{ ref('stg_wc_markets') }}
+    from {{ ref('stg__wc_markets') }}
     where
         settlement_value is not null
         and try_cast(resolved_on_timestamp as timestamp) is not null

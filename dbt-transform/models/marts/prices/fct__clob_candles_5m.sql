@@ -8,5 +8,5 @@ select
     min(price) as low,
     arg_max(price, block_time) as close,
     count(*) as n_entries
-from {{ ref('int_clob_prices') }}
+from {{ ref('int__clob_prices') }}
 group by 1, 2

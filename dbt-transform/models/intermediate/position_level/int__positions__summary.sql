@@ -3,14 +3,14 @@
 with events as (
 
     select *
-    from {{ ref('stg_wc_events') }}
+    from {{ ref('stg__wc_events') }}
 
 ),
 
 markets as (
 
     select *
-    from {{ ref('stg_wc_markets') }}
+    from {{ ref('stg__wc_markets') }}
 
 ),
 

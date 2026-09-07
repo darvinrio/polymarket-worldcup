@@ -36,7 +36,7 @@ SELECT
     COALESCE(CAST(merge_count_usd AS DOUBLE), 0.0) AS merge_count_usd,
     COALESCE(CAST(convert_count_usd AS DOUBLE), 0.0) AS convert_count_usd,
     COALESCE(CAST(transfer_count_usd AS DOUBLE), 0.0) AS transfer_count_usd
-FROM int_wallet_pnl
+FROM int__wallet__summary
 ORDER BY pnl_post_fee DESC
 LIMIT 10
 """
@@ -67,7 +67,7 @@ SELECT
     COALESCE(CAST(merge_count_usd AS DOUBLE), 0.0) AS merge_count_usd,
     COALESCE(CAST(convert_count_usd AS DOUBLE), 0.0) AS convert_count_usd,
     COALESCE(CAST(transfer_count_usd AS DOUBLE), 0.0) AS transfer_count_usd
-FROM int_wallet_pnl
+FROM int__wallet__summary
 ORDER BY pnl_post_fee ASC
 LIMIT 10
 """
@@ -79,7 +79,7 @@ SELECT
     trader_count,
     trader_pct,
     CAST(pnl_post_fee_sum AS DOUBLE) AS pnl_post_fee_sum
-FROM fct_wallet_pnl_buckets
+FROM fct__overall__wallet_pnl_buckets
 ORDER BY pnl_post_fee_bucket_low
 """
 
@@ -89,7 +89,7 @@ SELECT
     trader_count,
     trader_pct,
     CAST(pnl_post_fee_sum AS DOUBLE) AS pnl_post_fee_sum
-FROM fct_wallet_pnl_pie
+FROM fct__overall__wallet_pnl_pie
 ORDER BY trader_count DESC
 """
 

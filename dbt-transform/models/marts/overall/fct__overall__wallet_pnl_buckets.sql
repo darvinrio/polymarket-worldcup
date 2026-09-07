@@ -2,7 +2,10 @@
 
 with bucketed as (
 
-    select * from {{ ref('int_wallet_pnl_bucketed') }}
+    select
+        pnl_post_fee,
+        {{ signed_bucket('pnl_post_fee', 'pnl_post_fee') }}
+    from {{ ref('int__wallet__summary') }}
 
 ),
 
@@ -24,7 +27,7 @@ final as (
         pnl_post_fee_bucket_low,
         pnl_post_fee_bucket_high,
         trader_count,
-        round(100.0 * trader_count / (select count(*) from {{ ref('int_wallet_pnl') }}), 1) as trader_pct,
+        round(100.0 * trader_count / (select count(*) from {{ ref('int__wallet__summary') }}), 1) as trader_pct,
         pnl_post_fee_sum
     from buckets
 

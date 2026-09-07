@@ -6,7 +6,7 @@ with duplicates as (
         token_id,
         bucket_start,
         count(*) as n_records
-    from {{ ref('fct_clob_candles_5m') }}
+    from {{ ref('fct__clob_candles_5m') }}
     group by 1, 2
     having count(*) > 1
 

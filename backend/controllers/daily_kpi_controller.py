@@ -20,7 +20,7 @@ SELECT
     clob_total_users,
     CAST(clob_volume_shares_notional AS DOUBLE) AS clob_volume_shares_notional,
     CAST(clob_volume_usd AS DOUBLE) AS clob_volume_usd
-FROM fct_daily_metrics
+FROM fct__daily_activity_metrics
 ORDER BY metric_date
 """
 

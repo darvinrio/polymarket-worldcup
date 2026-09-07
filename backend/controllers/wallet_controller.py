@@ -37,7 +37,7 @@ SELECT
     COALESCE(CAST(merge_count_usd AS DOUBLE), 0.0) AS merge_count_usd,
     COALESCE(CAST(convert_count_usd AS DOUBLE), 0.0) AS convert_count_usd,
     COALESCE(CAST(transfer_count_usd AS DOUBLE), 0.0) AS transfer_count_usd
-FROM int_wallet_pnl
+FROM int__wallet__summary
 WHERE trader = ?
 """
 
@@ -73,7 +73,7 @@ SELECT
     condition_id,
     token_outcome,
     final_outcome
-FROM fct_positions_pnl_enriched
+FROM fct__wallet__positions_enriched
 WHERE trader = ?
 ORDER BY pnl_post_fee DESC
 """
@@ -85,7 +85,7 @@ SELECT
     position_count,
     position_pct,
     CAST(pnl_post_fee_sum AS DOUBLE) AS pnl_post_fee_sum
-FROM fct_wallet_position_buckets
+FROM fct__wallet__position_pnl_buckets
 WHERE trader = ?
 ORDER BY pnl_post_fee_bucket_low
 """
@@ -96,7 +96,7 @@ SELECT
     position_count,
     position_pct,
     CAST(pnl_post_fee_sum AS DOUBLE) AS pnl_post_fee_sum
-FROM fct_wallet_position_pie
+FROM fct__wallet__position_pnl_pie
 WHERE trader = ?
 ORDER BY position_count DESC
 """

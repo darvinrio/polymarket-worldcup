@@ -16,7 +16,7 @@ SELECT
     CAST(low AS DOUBLE) AS low,
     CAST(close AS DOUBLE) AS close,
     CAST(n_entries AS BIGINT) AS n_entries
-FROM fct_clob_candles_5m
+FROM fct__clob_candles_5m
 WHERE token_id = ?
     AND bucket_start >= COALESCE(CAST(? AS TIMESTAMP), '-infinity'::TIMESTAMP)
     AND bucket_start <= COALESCE(CAST(? AS TIMESTAMP), 'infinity'::TIMESTAMP)
@@ -40,7 +40,7 @@ SELECT
     final_outcome,
     token_outcome,
     CAST(settlement_value AS DOUBLE) AS settlement_value
-FROM stg_wc_markets
+FROM stg__wc_markets
 WHERE token_id = ?
 """
 
@@ -60,17 +60,17 @@ SELECT
     final_outcome,
     token_outcome,
     CAST(settlement_value AS DOUBLE) AS settlement_value
-FROM stg_wc_markets
+FROM stg__wc_markets
 WHERE condition_id = ?
     AND token_id != ?
 """
 
 
 def _row_to_token_market(row: TokenMarketRow) -> TokenMarket:
-    """Build a TokenMarket from a stg_wc_markets row.
+    """Build a TokenMarket from a stg__wc_markets row.
 
     Args:
-        row: The 14-value row fetched from stg_wc_markets.
+        row: The 14-value row fetched from stg__wc_markets.
 
     Returns:
         The parsed TokenMarket.
