@@ -1,5 +1,5 @@
 /**
- * Types mirroring the backend `WalletDetail` msgspec schema
+ * Types mirroring the backend wallet msgspec schemas
  * (see `backend/schemas.py` and `backend/controllers/wallet_controller.py`).
  *
  * Positions travel as compact arrays of tuples instead of per-key objects
@@ -155,11 +155,3 @@ export type WalletPosition = [
   string, // token_outcome
   string, // final_outcome
 ];
-
-/** Combined aggregate and per-position payload for the wallet page. */
-export interface WalletDetailPayload {
-  /** Aggregate PnL row for the trader. */
-  user: WalletSummary;
-  /** Per-position tuples, post-fee PnL descending (backend order). */
-  positions: WalletPosition[];
-}

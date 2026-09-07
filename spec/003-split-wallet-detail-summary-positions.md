@@ -55,7 +55,7 @@ human commit. Do not proceed past a section without explicit permission.
   summary row, `GET /wallet/{addr}/positions` returns the tuples, unknown
   trader 404s on summary and `[]` on positions. Backend checklist green
   (`ruff format/check`, `ty check`).
-- **Commit:** (pending)
+- **Commit:** 5036e06d2c0d4e3d262f0def4a3ae45b649f20b4
 
 ### 2. Frontend types + api + island
 - `types/api/walletDetail.ts`: drop `WalletDetailPayload`; keep `WalletSummary`,
