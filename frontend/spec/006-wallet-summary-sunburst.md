@@ -157,7 +157,7 @@ before the next section starts.
 - Chart palette: `--pm-chart-1` #DE5E5F (loss), `--pm-chart-2` #009B6B (gain),
   `--pm-chart-3` #5E92DE (IN), `--pm-chart-4` #F7E1A1 (OUT).
 - Card shell (unchanged): `flex min-w-0 flex-col gap-3 rounded-xl border
-  border-border bg-surface p-4 shadow-sm`.
+border-border bg-surface p-4 shadow-sm`.
 - Card grid: `lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]`; chart column
   `order-1 lg:order-2`, table column `order-2 lg:order-1`.
 - Number formats: USD via `formatUsdCompact`, signed via
