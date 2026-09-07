@@ -16,18 +16,29 @@ const HOLE_RADIUS_RATIO = 0.4;
 /** Gap between the chart's outer edge and its container (px). */
 const OUTER_PADDING = 4;
 
-/**
- * Base fill-opacity per ring depth — the IN/OUT halves render strongest,
- * their children slightly lighter, leaves lightest.
- */
-const DEPTH_OPACITY: Readonly<Record<number, number>> = {
-  1: 0.9,
-  2: 0.7,
-  3: 0.5,
-};
-
-/** How much hovering brightens a segment's fill-opacity (capped at 1). */
+/** How much hovering brightens a segment's fill-opacity (clamped at 1). */
 const HOVER_OPACITY_BOOST = 0.25;
+
+/** Rough glyph width of the center value, in em per character (tabular digits). */
+const CENTER_VALUE_EM_PER_CHAR = 0.6;
+
+/** Upper bound of the center value's font size (px). */
+const CENTER_VALUE_MAX_FONT_SIZE = 16;
+
+/** Lower bound of the center value's font size (px). */
+const CENTER_VALUE_MIN_FONT_SIZE = 11;
+
+/**
+ * Inline fill-opacity style for a segment's ring depth. The value is a
+ * `--pm-sunburst-depth-*` theme token (see theme.css) so dark mode can lift
+ * the shading for contrast; hover brightens via calc() on the same token.
+ *
+ * @param depth - Ring depth of the segment (1 = IN/OUT halves, 3 = leaves).
+ * @returns CSS fill-opacity value for the segment.
+ */
+function depthFillOpacity(depth: number): string {
+  return `var(--pm-sunburst-depth-${depth})`;
+}
 
 /** Minimum container width/height (px) below which nothing renders. */
 const MIN_SIZE = 120;
@@ -72,6 +83,26 @@ type SunburstRoot<T> = { readonly isRoot: true; readonly nodes: readonly T[] };
 type SunburstDatum<T> = SunburstRoot<T> | T;
 
 /**
+ * Roughly estimates the center value's font size so it fits the hole: the
+ * value may span ~90% of the hole's diameter at ~0.6em per character,
+ * clamped to a legible 11–16px band.
+ *
+ * @param holeRadius - Radius of the center hole in px.
+ * @param value - The preformatted center value whose width to fit.
+ * @returns Font size in px.
+ */
+function centerValueFontSize(holeRadius: number, value: string): number {
+  const holeDiameterSpan = holeRadius * 2 * 0.9;
+  return Math.max(
+    CENTER_VALUE_MIN_FONT_SIZE,
+    Math.min(
+      CENTER_VALUE_MAX_FONT_SIZE,
+      holeDiameterSpan / (CENTER_VALUE_EM_PER_CHAR * value.length),
+    ),
+  );
+}
+
+/**
  * Type guard separating the wrapper root from user nodes so downstream
  * accessors can narrow `SunburstDatum<T>` back to `T`.
  *
@@ -80,17 +111,6 @@ type SunburstDatum<T> = SunburstRoot<T> | T;
  */
 function isRootDatum<T>(datum: SunburstDatum<T>): datum is SunburstRoot<T> {
   return datum !== null && typeof datum === "object" && "isRoot" in datum;
-}
-
-/**
- * Base fill-opacity for a segment's ring depth (parents stronger, leaves
- * lighter).
- *
- * @param node - Rendered segment node.
- * @returns Base fill-opacity between 0 and 1.
- */
-function baseOpacity(node: { depth: number }): number {
-  return DEPTH_OPACITY[node.depth] ?? 1;
 }
 
 /**
@@ -159,7 +179,10 @@ function segmentTooltipHtml<T>(
  * React owns the container and lifecycle; d3 owns the SVG and the tooltip.
  * The node type is generic with accessor props (same pattern as PieChart).
  * Colors come per node via the `color` accessor; shading by ring depth is
- * applied here through fill-opacity.
+ * applied here through theme-driven fill-opacity (`--pm-sunburst-depth-*`
+ * tokens in theme.css, lifted in dark mode for contrast). The container is
+ * a keyboard-focusable image (`role="img"`) carrying the shared
+ * focus-visible ring and an aria-label describing the halves.
  *
  * @param props - Half nodes, field accessors, and the center value/label
  *   with its text color class.
@@ -233,7 +256,7 @@ export function SunburstChart<T>({
       .style("display", "none")
       .style("pointer-events", "none")
       .style("z-index", "10")
-      .style("min-width", "150px")
+      .style("min-width", "172px")
       .style("padding", "8px 10px")
       .style("border-radius", "8px")
       .style("background", "rgba(23, 23, 23, 0.92)")
@@ -257,7 +280,7 @@ export function SunburstChart<T>({
       .append("path")
       .attr("transform", `translate(${centerX}, ${centerY})`)
       .attr("fill", (node) => color(node.data))
-      .attr("fill-opacity", (node) => baseOpacity(node))
+      .style("fill-opacity", (node) => depthFillOpacity(node.depth))
       .attr("stroke", "var(--pm-surface)")
       .attr("stroke-width", 1)
       .attr("d", (node) => arcGenerator(node) ?? "")
@@ -268,9 +291,9 @@ export function SunburstChart<T>({
           _event: MouseEvent,
           node: HierarchyRectangularNode<T>,
         ) {
-          select(this).attr(
+          select(this).style(
             "fill-opacity",
-            Math.min(baseOpacity(node) + HOVER_OPACITY_BOOST, 1),
+            `calc(${depthFillOpacity(node.depth)} + ${HOVER_OPACITY_BOOST})`,
           );
         },
       )
@@ -313,17 +336,18 @@ export function SunburstChart<T>({
           _event: MouseEvent,
           node: HierarchyRectangularNode<T>,
         ) {
-          select(this).attr("fill-opacity", baseOpacity(node));
+          select(this).style("fill-opacity", depthFillOpacity(node.depth));
           tooltip.style("display", "none");
         },
       );
 
+    const centerFontSize = centerValueFontSize(holeRadius, centerValue);
     svg
       .append("text")
       .attr("x", centerX)
       .attr("y", centerY - 2)
       .attr("text-anchor", "middle")
-      .attr("font-size", 16)
+      .attr("font-size", centerFontSize)
       .attr("font-weight", 600)
       .attr("class", centerColor)
       .attr("fill", "currentColor")
@@ -331,7 +355,7 @@ export function SunburstChart<T>({
     svg
       .append("text")
       .attr("x", centerX)
-      .attr("y", centerY + 14)
+      .attr("y", centerY + centerFontSize * 0.35 + 9)
       .attr("text-anchor", "middle")
       .attr("font-size", 10)
       .attr("fill", "var(--pm-chart-axis)")
@@ -359,10 +383,12 @@ export function SunburstChart<T>({
       ref={containerRef}
       role="img"
       aria-label="Sunburst chart of wallet cashflow: money in (blue) versus money out (yellow)"
+      tabIndex={0}
       className={
-        height === undefined
+        (height === undefined
           ? "relative h-full min-h-56 w-full"
-          : "relative w-full"
+          : "relative w-full") +
+        " focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       }
       style={height === undefined ? undefined : { height }}
     />

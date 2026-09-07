@@ -112,7 +112,7 @@ consumes the existing `WalletSummary` row already fetched by `fetchWalletDetail`
   desktop and sunburst above table at mobile width; every sunburst segment has
   a matching table row with identical USD (and count where applicable);
   Positions/Transfers/PnL-pre-fee rows present; no horizontal scroll at 375px.
-- **Commit:** _(pending)_
+- **Commit:** 151a17c
 
 ### 3. Theme polish + old summary removal
 

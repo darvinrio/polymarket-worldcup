@@ -37,6 +37,12 @@
   /* Chart chrome — swaps with mode */
   --pm-chart-grid: #e5e5e5;
   --pm-chart-axis: #737373;
+
+  /* Sunburst ring shading — fill-opacity per ring depth; lifted in dark
+     mode so the shaded arcs keep contrast against the dark surface */
+  --pm-sunburst-depth-1: 0.9;
+  --pm-sunburst-depth-2: 0.7;
+  --pm-sunburst-depth-3: 0.55;
 }
 
 .dark {
@@ -55,6 +61,10 @@
 
   --pm-chart-grid: #262626;
   --pm-chart-axis: #a3a3a3;
+
+  --pm-sunburst-depth-1: 0.95;
+  --pm-sunburst-depth-2: 0.82;
+  --pm-sunburst-depth-3: 0.7;
 }
 
 /*

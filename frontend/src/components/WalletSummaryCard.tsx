@@ -1,4 +1,4 @@
-import type { JSX, ReactNode } from "react";
+import type { JSX } from "react";
 import { SunburstChart } from "./charts/SunburstChart";
 import {
   formatSignedUsdCompact,
@@ -10,139 +10,6 @@ import type { WalletSummary } from "../types/api/walletDetail";
 /** Shared card shell, matching ChartCard / TraderRankingTable. */
 const CARD_CLASSES =
   "flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm";
-
-/** One preformatted stat in the aggregate summary card. */
-interface SummaryStat {
-  /** Uppercase micro-label of the stat. */
-  label: string;
-  /** Preformatted value (signed/unsigned currency or a count). */
-  value: string;
-}
-
-/** One labeled cluster of stats in the aggregate summary card. */
-interface SummaryStatGroup {
-  /** Uppercase micro-label heading of the group. */
-  label: string;
-  /** Stats of the group, in display order. */
-  stats: readonly SummaryStat[];
-}
-
-/**
- * Renders one aggregate stat: an uppercase micro-label over a tabular,
- * prominent value.
- *
- * @param label - Stat name, e.g. "PnL post-fee".
- * @param value - Preformatted stat value.
- * @returns The stat element.
- */
-function Stat({ label, value }: { label: string; value: string }): JSX.Element {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
-        {label}
-      </dt>
-      <dd className="text-lg font-semibold text-ink tabular-nums">{value}</dd>
-    </div>
-  );
-}
-
-/**
- * Renders one labeled cluster of aggregate stats: an uppercase micro-label
- * heading over a wrapping row of {@link Stat} definition terms.
- *
- * @param props - Group heading and the Stat children to render.
- * @returns The stat group element.
- */
-function StatGroup({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}): JSX.Element {
-  return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <span className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
-        {label}
-      </span>
-      <dl className="flex flex-wrap gap-x-10 gap-y-3">{children}</dl>
-    </div>
-  );
-}
-
-/**
- * Builds the grouped summary stats shown in the aggregate card from the
- * trader's WalletSummary row. USD notionals use the compact form via
- * `formatUsdCompact`; PnL fields use the compact signed form; counts render
- * as plain integers.
- *
- * @param user - Validated aggregate row for the trader.
- * @returns Stat groups in display order: PnL & flows, trading activity,
- *   corporate actions.
- */
-function buildSummaryGroups(user: WalletSummary): readonly SummaryStatGroup[] {
-  return [
-    {
-      label: "PnL & flows",
-      stats: [
-        { label: "PnL", value: formatSignedUsdCompact(user.pnl) },
-        {
-          label: "PnL post-fee",
-          value: formatSignedUsdCompact(user.pnl_post_fee),
-        },
-        { label: "Positions", value: String(user.position_count) },
-        { label: "Invested", value: formatUsdCompact(user.usd_invested) },
-        { label: "Realized", value: formatUsdCompact(user.usd_realized) },
-        { label: "Payout", value: formatUsdCompact(user.usd_on_resolution) },
-        { label: "Fees", value: formatUsdCompact(user.usd_fee) },
-      ],
-    },
-    {
-      label: "Trading activity",
-      stats: [
-        { label: "Market buys", value: String(user.buy_market_fills) },
-        {
-          label: "Market buys USD",
-          value: formatUsdCompact(user.buy_market_fills_usd),
-        },
-        { label: "Market sells", value: String(user.sell_market_fills) },
-        {
-          label: "Market sells USD",
-          value: formatUsdCompact(user.sell_market_fills_usd),
-        },
-        { label: "Limit buys", value: String(user.buy_limit_fills) },
-        {
-          label: "Limit buys USD",
-          value: formatUsdCompact(user.buy_limit_fills_usd),
-        },
-        { label: "Limit sells", value: String(user.sell_limit_fills) },
-        {
-          label: "Limit sells USD",
-          value: formatUsdCompact(user.sell_limit_fills_usd),
-        },
-      ],
-    },
-    {
-      label: "Corporate actions",
-      stats: [
-        { label: "Splits", value: String(user.split_count) },
-        { label: "Splits USD", value: formatUsdCompact(user.split_count_usd) },
-        { label: "Merges", value: String(user.merge_count) },
-        { label: "Merges USD", value: formatUsdCompact(user.merge_count_usd) },
-        { label: "Converts", value: String(user.convert_count) },
-        {
-          label: "Converts USD",
-          value: formatUsdCompact(user.convert_count_usd),
-        },
-        { label: "Transfers", value: String(user.transfer_count) },
-        {
-          label: "Transfers USD",
-          value: formatUsdCompact(user.transfer_count_usd),
-        },
-      ],
-    },
-  ];
-}
 
 /** Semantic fill colors for the cashflow tree, from the shared chart palette. */
 const CASHFLOW_IN_COLOR = "var(--pm-chart-3)";
@@ -468,9 +335,11 @@ function formatCashflowRowUsd(row: CashflowTableRow): string {
 
 /**
  * Renders the cashflow table: Label | USD | Count rows for the flattened
- * cashflow tree plus the "Other" rows. Group headings carry their half's
- * totals; leaf rows are indented; blank cells render an em dash; the PnL
- * rows get the semantic gain/loss text color on their USD cell.
+ * cashflow tree plus the "Other" rows, styled to the positions-table
+ * conventions. Group headings carry their half's totals and get extra top
+ * spacing between the IN and OUT blocks; leaf rows are indented; blank
+ * cells render a faint em dash (the placeholder token); PnL rows are
+ * semibold with the semantic gain/loss text color on their USD cell.
  *
  * @param props - Flattened table rows from {@link buildCashflowRows}.
  * @returns The cashflow table element.
@@ -496,39 +365,33 @@ function CashflowTable({
         </tr>
       </thead>
       <tbody className="tabular-nums">
-        {rows.map((row) => (
-          <tr key={row.label} className="border-t border-border">
-            <td
-              className={
-                row.heading
-                  ? "px-2 py-2 text-xs font-semibold tracking-wide text-ink-muted uppercase"
-                  : row.indent
-                    ? "py-2 pr-2 pl-6 text-ink"
-                    : "px-2 py-2 text-ink"
-              }
-            >
-              {row.label}
-            </td>
-            <td
-              className={
-                row.heading
-                  ? "px-2 py-2 text-right text-xs font-semibold text-ink-muted"
-                  : `px-2 py-2 text-right ${row.colorClass ?? "text-ink"}`
-              }
-            >
-              {formatCashflowRowUsd(row)}
-            </td>
-            <td
-              className={
-                row.heading
-                  ? "px-2 py-2 text-right text-xs font-semibold text-ink-muted"
-                  : "px-2 py-2 text-right text-ink"
-              }
-            >
-              {row.count === null ? "–" : String(row.count)}
-            </td>
-          </tr>
-        ))}
+        {rows.map((row, index) => {
+          const groupBreak = row.heading && index > 0 ? "pt-3" : "";
+          const labelClass = row.heading
+            ? `px-2 py-2 ${groupBreak} text-xs font-semibold tracking-wide text-ink-muted uppercase`
+            : row.indent
+              ? "py-2 pr-2 pl-6 text-ink"
+              : "px-2 py-2 text-ink";
+          const usdClass = row.heading
+            ? `px-2 py-2 ${groupBreak} text-right text-xs font-semibold text-ink-muted`
+            : row.usd === null
+              ? "px-2 py-2 text-right text-ink-faint"
+              : `px-2 py-2 text-right ${row.signed ? "font-semibold " : ""}${row.colorClass ?? "text-ink"}`;
+          const countClass = row.heading
+            ? `px-2 py-2 ${groupBreak} text-right text-xs font-semibold text-ink-muted`
+            : row.count === null
+              ? "px-2 py-2 text-right text-ink-faint"
+              : "px-2 py-2 text-right text-ink";
+          return (
+            <tr key={row.label} className="border-t border-border">
+              <td className={labelClass}>{row.label}</td>
+              <td className={usdClass}>{formatCashflowRowUsd(row)}</td>
+              <td className={countClass}>
+                {row.count === null ? "–" : String(row.count)}
+              </td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );
@@ -538,8 +401,6 @@ function CashflowTable({
  * The wallet summary card: one grid holding the cashflow table and the
  * IN/OUT sunburst, both driven by a single cashflow tree — sunburst on
  * top and table below under lg, table left / sunburst right at lg+.
- * The previous grouped stat rows stay visible below the grid until the
- * theme-polish task removes them.
  *
  * @param props - The trader's validated aggregate row.
  * @returns The summary card element.
@@ -570,15 +431,6 @@ export function CashflowSummaryCard({
             height={280}
           />
         </div>
-      </div>
-      <div className="flex flex-col gap-5">
-        {buildSummaryGroups(user).map((group) => (
-          <StatGroup key={group.label} label={group.label}>
-            {group.stats.map((stat) => (
-              <Stat key={stat.label} label={stat.label} value={stat.value} />
-            ))}
-          </StatGroup>
-        ))}
       </div>
     </section>
   );
