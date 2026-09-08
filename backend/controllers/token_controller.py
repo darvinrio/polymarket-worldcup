@@ -141,8 +141,8 @@ def get_token_price(
     return candles
 
 
-@get("/token_id/{token_id:str}/hourly", sync_to_thread=False)
-def get_token_hourly(
+@get("/token_id/{token_id:str}/hourly_kpis", sync_to_thread=False)
+def get_token_hourly_kpis(
     db: duckdb.DuckDBPyConnection,
     token_id: str,
     start: datetime | None = None,
