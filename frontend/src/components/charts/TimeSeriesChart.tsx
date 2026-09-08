@@ -18,7 +18,6 @@ import {
   formatCompactNumber,
   formatTooltipDate,
 } from "../../lib/format";
-import type { DailyKpi } from "../../types/api/dailyKpi";
 import { useChartSize } from "./useChartSize";
 
 /** How a single series is drawn on the chart. */
@@ -31,7 +30,7 @@ export type YAxisSide = "left" | "right";
  * Declarative description of one series. Charts are configured entirely
  * through arrays of these, so new charts or restyles need no chart code.
  */
-export interface SeriesConfig {
+export interface SeriesConfig<T> {
   /** Stable identifier for the series. */
   id: string;
   /** Human-readable label shown in the tooltip. */
@@ -39,7 +38,7 @@ export interface SeriesConfig {
   /** Rendering style for the series. */
   kind: SeriesKind;
   /** Extracts the plotted value from a data row. */
-  accessor: (row: DailyKpi) => number;
+  accessor: (row: T) => number;
   /** Fill/stroke color for the series. */
   color: string;
   /** Y-axis the series is scaled against (defaults to "left"). */
@@ -51,11 +50,13 @@ export interface SeriesConfig {
 }
 
 /** Props for the generic time-series chart. */
-export interface TimeSeriesChartProps {
-  /** Daily rows, sorted ascending by `metric_date`. */
-  data: readonly DailyKpi[];
+export interface TimeSeriesChartProps<T> {
+  /** Rows, sorted ascending by the timestamp the `time` accessor returns. */
+  data: readonly T[];
   /** Series to render; stacked bars draw first, then lines/areas on top. */
-  series: readonly SeriesConfig[];
+  series: readonly SeriesConfig<T>[];
+  /** Extracts the UTC timestamp a row is plotted at. */
+  time: (row: T) => Date;
   /** Chart height in px (defaults to 280). */
   height?: number;
   /** Formatter for y-axis ticks (defaults to compact K/M/B). */
@@ -63,9 +64,9 @@ export interface TimeSeriesChartProps {
 }
 
 /** Internal date/value pair consumed by the d3 generators. */
-interface Point {
+interface Point<T> {
   date: Date;
-  row: DailyKpi;
+  row: T;
 }
 
 /** Chart margins in px. */
@@ -82,20 +83,23 @@ interface Margins {
  * @param config - Series to resolve.
  * @returns The configured side, or "left" when unset.
  */
-function axisSide(config: SeriesConfig): YAxisSide {
+function axisSide<T>(config: SeriesConfig<T>): YAxisSide {
   return config.yAxis ?? "left";
 }
 
 /**
- * Converts rows into date/value points. Rows must already be date-sorted
- * (fetchDailyKpi guarantees this); the UTC midnight parse matches scaleUtc.
+ * Converts rows into date/value points. Rows must already be sorted
+ * ascending by the timestamp the `time` accessor returns; timestamps must
+ * be UTC-anchored (e.g. `Date` from a `...T00:00:00Z` parse or a full UTC
+ * ISO string) to match scaleUtc.
  *
- * @param data - Daily rows to convert.
+ * @param data - Rows to convert.
+ * @param time - Extracts the UTC timestamp a row is plotted at.
  * @returns Points with parsed dates.
  */
-function toPoints(data: readonly DailyKpi[]): Point[] {
+function toPoints<T>(data: readonly T[], time: (row: T) => Date): Point<T>[] {
   return data.map((row) => ({
-    date: new Date(`${row.metric_date}T00:00:00Z`),
+    date: time(row),
     row,
   }));
 }
@@ -109,9 +113,9 @@ function toPoints(data: readonly DailyKpi[]): Point[] {
  * @param side - Which axis side to measure.
  * @returns Max value on that side, at least 1 to keep scales sane.
  */
-function axisMax(
-  points: readonly Point[],
-  series: readonly SeriesConfig[],
+function axisMax<T>(
+  points: readonly Point<T>[],
+  series: readonly SeriesConfig<T>[],
   side: YAxisSide,
 ): number {
   let max = 0;
@@ -144,7 +148,7 @@ function axisMax(
  * @param points - Data points, sorted ascending.
  * @returns Smallest gap, falling back to the total span (or 1 ms).
  */
-function minDateStep(points: readonly Point[]): number {
+function minDateStep<T>(points: readonly Point<T>[]): number {
   let step = Number.POSITIVE_INFINITY;
   for (let index = 1; index < points.length; index += 1) {
     const previous = points[index - 1];
@@ -183,7 +187,10 @@ function formatXAxisTick(value: Date | NumberValue): string {
  * @param series - Series to show values for.
  * @returns Tooltip HTML string.
  */
-function tooltipHtml(point: Point, series: readonly SeriesConfig[]): string {
+function tooltipHtml<T>(
+  point: Point<T>,
+  series: readonly SeriesConfig<T>[],
+): string {
   const rows = series
     .map(
       (config) =>
@@ -203,15 +210,17 @@ function tooltipHtml(point: Point, series: readonly SeriesConfig[]): string {
  * areas, crosshair) plus the tooltip. Adding series, switching kinds, or
  * moving a series to the right axis is a config change only.
  *
- * @param props - Data, series configs, optional height and tick formatter.
+ * @param props - Data, `time` accessor, series configs, optional height and
+ *   tick formatter.
  * @returns The responsive chart element.
  */
-export function TimeSeriesChart({
+export function TimeSeriesChart<T>({
   data,
   series,
+  time,
   height = 280,
   yTickFormatter = formatCompactNumber,
-}: TimeSeriesChartProps): JSX.Element {
+}: TimeSeriesChartProps<T>): JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
   const size = useChartSize(containerRef);
 
@@ -227,7 +236,7 @@ export function TimeSeriesChart({
       return undefined;
     }
 
-    const points = toPoints(data);
+    const points = toPoints(data, time);
     const first = points[0]?.date;
     const last = points[points.length - 1]?.date;
     if (!first || !last) {
@@ -326,7 +335,7 @@ export function TimeSeriesChart({
     )) {
       const yScale = axisSide(config) === "right" ? yRight : yLeft;
       if (config.kind === "area") {
-        const areaGenerator = area<Point>()
+        const areaGenerator = area<Point<T>>()
           .x((point) => xScale(point.date))
           .y0(() => yScale(0))
           .y1((point) => yScale(config.accessor(point.row)))
@@ -338,7 +347,7 @@ export function TimeSeriesChart({
           .attr("fill-opacity", config.fillOpacity ?? 0.35)
           .attr("d", areaGenerator);
       }
-      const lineGenerator = line<Point>()
+      const lineGenerator = line<Point<T>>()
         .x((point) => xScale(point.date))
         .y((point) => yScale(config.accessor(point.row)))
         .defined((point) => Number.isFinite(config.accessor(point.row)));
@@ -413,7 +422,7 @@ export function TimeSeriesChart({
       .attr("stroke-dasharray", "3 3")
       .style("display", "none");
 
-    const bisectDate = bisector<Point, Date>((point) => point.date).center;
+    const bisectDate = bisector<Point<T>, Date>((point) => point.date).center;
 
     svg.on("mousemove", (event: MouseEvent) => {
       const [pointerX, pointerY] = pointer(event, container);
@@ -447,7 +456,7 @@ export function TimeSeriesChart({
       svg.remove();
       tooltip.remove();
     };
-  }, [data, series, size, yTickFormatter]);
+  }, [data, series, time, size, yTickFormatter]);
 
   const ariaLabel =
     series.length > 0

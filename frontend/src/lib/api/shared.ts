@@ -45,6 +45,21 @@ export function parseInteger(value: unknown, label: string): number {
 }
 
 /**
+ * Validates an unknown value as a boolean.
+ *
+ * @param value - Raw value from the JSON payload.
+ * @param label - Field path used in error messages.
+ * @returns The validated boolean.
+ * @throws Error when the value is not a boolean.
+ */
+export function parseBoolean(value: unknown, label: string): boolean {
+  if (typeof value !== "boolean") {
+    throw new Error(`${label}: expected a boolean`);
+  }
+  return value;
+}
+
+/**
  * Validates an unknown value as a string.
  *
  * @param value - Raw value from the JSON payload.

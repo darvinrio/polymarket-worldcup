@@ -3,10 +3,10 @@
 with duplicates as (
 
     select
-        pnl_post_fee_bucket_low,
-        pnl_post_fee_bucket_high,
+        trader,
+        token_id,
         count(*) as n_records
-    from {{ ref('fct_wallet_pnl_buckets') }}
+    from {{ ref('fct__token__trader_ranking') }}
     group by 1, 2
     having count(*) > 1
 

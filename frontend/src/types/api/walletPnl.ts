@@ -1,6 +1,6 @@
 /**
  * Types mirroring the backend `WalletPnl*` msgspec schemas
- * (see `backend/schemas.py` and `backend/controllers/wallet_pnl_controller.py`).
+ * (see `backend/schemas.py` and `backend/controllers/overall_controller.py`).
  */
 
 /** Aggregate PnL and activity for a single trader. */

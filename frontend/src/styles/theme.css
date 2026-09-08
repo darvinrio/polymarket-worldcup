@@ -35,6 +35,11 @@
   --pm-chart-4: #f7e1a1;
   --pm-chart-5: #6250d6;
 
+  /* Candle direction — semantic up/down, reusing the series green/red so
+     candles read consistently with post-fee PnL cells */
+  --pm-chart-up: #009b6b;
+  --pm-chart-down: #de5e5f;
+
   /* Chart chrome — swaps with mode */
   --pm-chart-grid: #e5e5e5;
   --pm-chart-axis: #737373;
@@ -92,6 +97,8 @@
   --color-chart-3: var(--pm-chart-3);
   --color-chart-4: var(--pm-chart-4);
   --color-chart-5: var(--pm-chart-5);
+  --color-chart-up: var(--pm-chart-up);
+  --color-chart-down: var(--pm-chart-down);
   --color-chart-grid: var(--pm-chart-grid);
   --color-chart-axis: var(--pm-chart-axis);
 }

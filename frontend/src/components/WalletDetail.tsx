@@ -4,7 +4,10 @@ import etherscanDark from "../assets/logos/etherscan-dark.svg";
 import etherscanLight from "../assets/logos/etherscan-light.svg";
 import polymarketDark from "../assets/logos/polymarket-dark.svg";
 import polymarketLight from "../assets/logos/polymarket-light.svg";
-import { fetchWalletDetail } from "../lib/api/walletDetail";
+import {
+  fetchWalletPositions,
+  fetchWalletSummary,
+} from "../lib/api/walletDetail";
 import {
   fetchWalletPositionBuckets,
   fetchWalletPositionPie,
@@ -17,11 +20,43 @@ import {
   POSITIONS_HEADING,
   WalletPositionsTable,
 } from "./WalletPositionsTable";
+import { WalletTreemapCard } from "./WalletTreemapCard";
 import type {
   WalletPositionBucket,
   WalletPositionPie,
 } from "../types/api/walletPosition";
-import { type WalletDetailPayload } from "../types/api/walletDetail";
+import {
+  type WalletPosition,
+  type WalletSummary,
+} from "../types/api/walletDetail";
+
+/**
+ * Fetch state of the wallet page's three independent slices: the aggregate
+ * summary row, the light distribution charts (buckets + pie), and the heavy
+ * per-position list that hydrates last.
+ */
+type WalletState = {
+  /** Summary slice: drives the cashflow summary card and missing state. */
+  summary:
+    | { status: "loading" }
+    | { status: "loaded"; payload: WalletSummary }
+    | { status: "missing" }
+    | { status: "error"; message: string };
+  /** Distribution slice: light, drives the histogram + pie section. */
+  distribution:
+    | { status: "loading" }
+    | {
+        status: "loaded";
+        buckets: WalletPositionBucket[];
+        pie: WalletPositionPie[];
+      }
+    | { status: "error"; message: string };
+  /** Positions slice: heavy, hydrates last; drives treemap + table. */
+  positions:
+    | { status: "loading" }
+    | { status: "loaded"; positions: WalletPosition[] }
+    | { status: "error"; message: string };
+};
 
 /** Shared card shell, matching ChartCard / TraderRankingTable. */
 const CARD_CLASSES =
@@ -60,18 +95,6 @@ export interface WalletDetailProps {
   /** Wallet address (hex) taken from the `/wallet/[wallet]` route param. */
   wallet: string;
 }
-
-/** Possible render states of the wallet detail page. */
-type WalletState =
-  | { status: "loading" }
-  | {
-      status: "loaded";
-      payload: WalletDetailPayload;
-      buckets: WalletPositionBucket[];
-      pie: WalletPositionPie[];
-    }
-  | { status: "missing" }
-  | { status: "error"; message: string };
 
 /**
  * Renders one icon-only external link in the address card: the brand icon
@@ -122,18 +145,23 @@ function ExternalLink({
 
 /**
  * Page body for the dedicated wallet page: fetches the trader's combined
- * aggregate row and per-position tuples together with the per-position PnL
- * buckets and pie bands in parallel and shows a cashflow summary card
- * (IN/OUT sunburst + cashflow table), a position distribution section
- * (histogram + pie), and a positions table. A 404 from the detail endpoint
- * (no resolved positions) renders the empty state; any other failure
- * renders the amber error box.
+ * aggregate row, the light per-position PnL buckets and pie bands, and the
+ * heavy per-position tuples, each hydrating independently. Shows a cashflow
+ * summary card (IN/OUT sunburst + cashflow table), a position distribution
+ * section (histogram + pie) that renders as soon as the light slice lands,
+ * then the PnL treemap and positions table once the heavy positions slice
+ * arrives. A 404 from the detail endpoint (no resolved positions) renders
+ * the empty state; any other failure renders the amber error box.
  *
  * @param props - Wallet address from the route param.
  * @returns The wallet detail element.
  */
 export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
-  const [state, setState] = useState<WalletState>({ status: "loading" });
+  const [state, setState] = useState<WalletState>({
+    summary: { status: "loading" },
+    distribution: { status: "loading" },
+    positions: { status: "loading" },
+  });
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The backend queries by lowercased address; the URL segment may be mixed case.
@@ -174,31 +202,85 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
-    setState({ status: "loading" });
-    Promise.all([
-      fetchWalletDetail(trader, controller.signal),
-      fetchWalletPositionBuckets(trader, controller.signal),
-      fetchWalletPositionPie(trader, controller.signal),
-    ])
-      .then(([payload, buckets, pie]) => {
+    setState({
+      summary: { status: "loading" },
+      distribution: { status: "loading" },
+      positions: { status: "loading" },
+    });
+    const message = (error: unknown, fallback: string): string =>
+      error instanceof Error ? error.message : fallback;
+    // Summary chain: 404 → "missing", which aborts the rest of the page.
+    fetchWalletSummary(trader, controller.signal)
+      .then((payload) => {
         if (cancelled) {
           return;
         }
         if (payload === null) {
-          setState({ status: "missing" });
+          setState((prev) => ({ ...prev, summary: { status: "missing" } }));
+          controller.abort();
         } else {
-          setState({ status: "loaded", payload, buckets, pie });
+          setState((prev) => ({
+            ...prev,
+            summary: { status: "loaded", payload },
+          }));
         }
       })
       .catch((error: unknown) => {
         if (!cancelled) {
-          setState({
-            status: "error",
-            message:
-              error instanceof Error
-                ? error.message
-                : "Failed to load trader detail.",
-          });
+          setState((prev) => ({
+            ...prev,
+            summary: {
+              status: "error",
+              message: message(error, "Failed to load trader summary."),
+            },
+          }));
+        }
+      });
+    // Distribution chain: buckets + pie hydrate as one light slice,
+    // independently of the heavy positions payload.
+    Promise.all([
+      fetchWalletPositionBuckets(trader, controller.signal),
+      fetchWalletPositionPie(trader, controller.signal),
+    ])
+      .then(([buckets, pie]) => {
+        if (!cancelled) {
+          setState((prev) => ({
+            ...prev,
+            distribution: { status: "loaded", buckets, pie },
+          }));
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setState((prev) => ({
+            ...prev,
+            distribution: {
+              status: "error",
+              message: message(error, "Failed to load position distribution."),
+            },
+          }));
+        }
+      });
+    // Positions chain: heavy payload, hydrates last and independently of
+    // the distribution charts.
+    fetchWalletPositions(trader, controller.signal)
+      .then((positions) => {
+        if (!cancelled) {
+          setState((prev) => ({
+            ...prev,
+            positions: { status: "loaded", positions },
+          }));
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setState((prev) => ({
+            ...prev,
+            positions: {
+              status: "error",
+              message: message(error, "Failed to load positions."),
+            },
+          }));
         }
       });
     return () => {
@@ -266,96 +348,160 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
           </div>
         </div>
       </section>
-      {state.status === "loading" ? (
-        <>
-          <section className={CARD_CLASSES}>
-            <p className="animate-pulse text-sm text-ink-muted">
-              Loading stats…
-            </p>
-          </section>
-          <section className={CARD_CLASSES}>
-            <h2 className="text-sm font-semibold text-ink">
-              {POSITIONS_HEADING}
-            </h2>
-            <p className="animate-pulse text-sm text-ink-muted">
-              Loading positions…
-            </p>
-          </section>
-        </>
-      ) : state.status === "missing" ? (
+      {state.summary.status === "loading" ? (
         <section className={CARD_CLASSES}>
-          <h2 className="text-sm font-semibold text-ink">
-            {POSITIONS_HEADING}
-          </h2>
+          <p className="animate-pulse text-sm text-ink-muted">Loading stats…</p>
+        </section>
+      ) : state.summary.status === "loaded" ? (
+        <CashflowSummaryCard user={state.summary.payload} />
+      ) : state.summary.status === "missing" ? (
+        <section className={CARD_CLASSES}>
           <p className="text-sm text-ink-muted">
-            No resolved positions for {trader}.
+            No trader found for {trader}.
           </p>
         </section>
-      ) : state.status === "error" ? (
+      ) : (
         <section className={CARD_CLASSES}>
-          <h2 className="text-sm font-semibold text-ink">
-            {POSITIONS_HEADING}
-          </h2>
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-            <p className="font-semibold">Could not load trader detail</p>
-            <p className="mt-1">{state.message}</p>
+            <p className="font-semibold">Could not load trader summary</p>
+            <p className="mt-1">{state.summary.message}</p>
           </div>
         </section>
-      ) : (
+      )}
+      {state.summary.status === "missing" ? null : (
         <>
-          <CashflowSummaryCard user={state.payload.user} />
-          {state.buckets.length > 0 || state.pie.length > 0 ? (
-            <section>
-              <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
-                Position distribution
-              </h2>
-              <div className="mt-4 grid gap-8 lg:grid-cols-3">
-                <div className="min-w-0 lg:col-span-2">
-                  <ChartCard
-                    className="h-full"
-                    title="Position PnL distribution"
-                    description="Positions per post-fee PnL bucket (bars, left axis) vs cumulative share (step line, right axis)"
-                    legend={[
-                      { label: "Positions", color: "var(--pm-chart-1)" },
-                      { label: "Cumulative %", color: "var(--pm-chart-2)" },
-                    ]}
-                  >
-                    <BucketHistogramChart
-                      data={state.buckets}
-                      noun="Positions"
-                      count={(bucket) => bucket.position_count}
-                      pct={(bucket) => bucket.position_pct}
-                      low={(bucket) => bucket.pnl_post_fee_bucket_low}
-                      high={(bucket) => bucket.pnl_post_fee_bucket_high}
-                      sum={(bucket) => bucket.pnl_post_fee_sum}
-                    />
-                  </ChartCard>
-                </div>
-                <ChartCard
-                  className="h-full"
-                  title="Position PnL bands"
-                  description="Positions per coarse gain/loss band"
-                  legend={state.pie.map((band, index) => ({
-                    label: band.pie_bucket,
-                    color: pieSliceColor(index),
-                  }))}
-                >
-                  <PieChart
-                    data={state.pie}
-                    noun="Positions"
-                    pieBucket={(band) => band.pie_bucket}
-                    count={(band) => band.position_count}
-                    pct={(band) => band.position_pct}
-                    sum={(band) => band.pnl_post_fee_sum}
-                  />
-                </ChartCard>
-              </div>
-            </section>
-          ) : null}
-          <WalletPositionsTable positions={state.payload.positions} />
+          <DistributionSection state={state.distribution} />
+          <PositionsSection state={state.positions} />
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * Position distribution section: PnL histogram + pie bands, hydrated from
+ * the light buckets/pie slice independently of the heavy positions payload.
+ * Shows a pulse placeholder while loading and an amber error box on
+ * failure; renders nothing when both payloads come back empty.
+ *
+ * @param props - Distribution slice state.
+ * @returns The distribution section element.
+ */
+function DistributionSection({
+  state,
+}: {
+  state: WalletState["distribution"];
+}): JSX.Element {
+  if (state.status === "loading") {
+    return (
+      <section className={CARD_CLASSES}>
+        <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+          Position distribution
+        </h2>
+        <p className="animate-pulse text-sm text-ink-muted">
+          Loading distribution…
+        </p>
+      </section>
+    );
+  }
+  if (state.status === "error") {
+    return (
+      <section className={CARD_CLASSES}>
+        <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+          Position distribution
+        </h2>
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="font-semibold">Could not load distribution</p>
+          <p className="mt-1">{state.message}</p>
+        </div>
+      </section>
+    );
+  }
+  if (state.buckets.length === 0 && state.pie.length === 0) {
+    return <></>;
+  }
+  return (
+    <section>
+      <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+        Position distribution
+      </h2>
+      <div className="mt-4 grid gap-8 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
+          <ChartCard
+            className="h-full"
+            title="Position PnL distribution"
+            description="Positions per post-fee PnL bucket (bars, left axis) vs cumulative share (step line, right axis)"
+            legend={[
+              { label: "Positions", color: "var(--pm-chart-1)" },
+              { label: "Cumulative %", color: "var(--pm-chart-2)" },
+            ]}
+          >
+            <BucketHistogramChart
+              data={state.buckets}
+              noun="Positions"
+              count={(bucket) => bucket.position_count}
+              pct={(bucket) => bucket.position_pct}
+              low={(bucket) => bucket.pnl_post_fee_bucket_low}
+              high={(bucket) => bucket.pnl_post_fee_bucket_high}
+              sum={(bucket) => bucket.pnl_post_fee_sum}
+            />
+          </ChartCard>
+        </div>
+        <ChartCard
+          className="h-full"
+          title="Position PnL bands"
+          description="Positions per coarse gain/loss band"
+          legend={state.pie.map((band, index) => ({
+            label: band.pie_bucket,
+            color: pieSliceColor(index),
+          }))}
+        >
+          <PieChart
+            data={state.pie}
+            noun="Positions"
+            pieBucket={(band) => band.pie_bucket}
+            count={(band) => band.position_count}
+            pct={(band) => band.position_pct}
+            sum={(band) => band.pnl_post_fee_sum}
+          />
+        </ChartCard>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Lower page section: positions PnL treemap and positions table, hydrated
+ * from the heavy positions slice independently of the distribution charts
+ * (positions settles last). Shows a pulse placeholder while loading and an
+ * amber error box on failure (the distribution section stays visible).
+ *
+ * @param props - Positions slice state.
+ * @returns The positions section element.
+ */
+function PositionsSection({
+  state,
+}: {
+  state: WalletState["positions"];
+}): JSX.Element {
+  return state.status === "loading" ? (
+    <section className={CARD_CLASSES}>
+      <h2 className="text-sm font-semibold text-ink">{POSITIONS_HEADING}</h2>
+      <p className="animate-pulse text-sm text-ink-muted">Loading positions…</p>
+    </section>
+  ) : state.status === "error" ? (
+    <section className={CARD_CLASSES}>
+      <h2 className="text-sm font-semibold text-ink">{POSITIONS_HEADING}</h2>
+      <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+        <p className="font-semibold">Could not load positions</p>
+        <p className="mt-1">{state.message}</p>
+      </div>
+    </section>
+  ) : (
+    <>
+      <WalletTreemapCard positions={state.positions} />
+      <WalletPositionsTable positions={state.positions} />
+    </>
   );
 }
 

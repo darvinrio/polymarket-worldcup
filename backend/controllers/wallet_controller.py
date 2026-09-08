@@ -1,14 +1,14 @@
-"""Wallet page endpoint: aggregate and per-position PnL for a single trader."""
+"""Wallet page endpoints: aggregate summary and per-position PnL for a trader."""
 
 import duckdb
 from litestar import get
 from litestar.exceptions import NotFoundException
 
 from schemas import (
-    WalletDetail,
     WalletPnlRow,
     WalletPositionBucket,
     WalletPositionPie,
+    WalletPositionRow,
 )
 
 WALLET_USER_QUERY = """
@@ -37,7 +37,7 @@ SELECT
     COALESCE(CAST(merge_count_usd AS DOUBLE), 0.0) AS merge_count_usd,
     COALESCE(CAST(convert_count_usd AS DOUBLE), 0.0) AS convert_count_usd,
     COALESCE(CAST(transfer_count_usd AS DOUBLE), 0.0) AS transfer_count_usd
-FROM int_wallet_pnl
+FROM int__wallet__summary
 WHERE trader = ?
 """
 
@@ -73,7 +73,7 @@ SELECT
     condition_id,
     token_outcome,
     final_outcome
-FROM int_positions_pnl_enriched
+FROM fct__wallet__positions_enriched
 WHERE trader = ?
 ORDER BY pnl_post_fee DESC
 """
@@ -85,7 +85,7 @@ SELECT
     position_count,
     position_pct,
     CAST(pnl_post_fee_sum AS DOUBLE) AS pnl_post_fee_sum
-FROM fct_wallet_position_buckets
+FROM fct__wallet__position_pnl_buckets
 WHERE trader = ?
 ORDER BY pnl_post_fee_bucket_low
 """
@@ -96,24 +96,22 @@ SELECT
     position_count,
     position_pct,
     CAST(pnl_post_fee_sum AS DOUBLE) AS pnl_post_fee_sum
-FROM fct_wallet_position_pie
+FROM fct__wallet__position_pnl_pie
 WHERE trader = ?
 ORDER BY position_count DESC
 """
 
 
 @get("/wallet/{wallet:str}", sync_to_thread=False)
-def get_wallet_detail(db: duckdb.DuckDBPyConnection, wallet: str) -> WalletDetail:
-    """Return the aggregate PnL and per-position breakdowns for a trader.
+def get_wallet_summary(db: duckdb.DuckDBPyConnection, wallet: str) -> WalletPnlRow:
+    """Return the aggregate PnL and activity row for a single trader.
 
     Args:
         db: Read-only DuckDB connection from the app lifespan.
         wallet: Wallet address (hex) of the trader to look up.
 
     Returns:
-        The trader's aggregate PnL plus one 30-value tuple per position.
-        Fill-type USD sums (e.g. ``buy_market_fills_usd``) default to 0 when
-        the position had no fills of that category.
+        The trader's aggregate PnL row.
 
     Raises:
         NotFoundException: If the trader has no resolved positions.
@@ -121,43 +119,61 @@ def get_wallet_detail(db: duckdb.DuckDBPyConnection, wallet: str) -> WalletDetai
     user = db.execute(WALLET_USER_QUERY, [wallet.lower()]).fetchone()
     if user is None:
         raise NotFoundException(detail=f"no PnL found for trader {wallet}")
+    return WalletPnlRow(*user)
+
+
+@get("/wallet/{wallet:str}/positions", sync_to_thread=False)
+def get_wallet_positions(
+    db: duckdb.DuckDBPyConnection, wallet: str
+) -> list[WalletPositionRow]:
+    """Return one trader's per-position PnL tuples.
+
+    Args:
+        db: Read-only DuckDB connection from the app lifespan.
+        wallet: Wallet address (hex) of the trader to look up.
+
+    Returns:
+        One 30-value ``WalletPositionRow`` tuple per position, ordered by
+        post-fee PnL descending. Fill-type USD sums (e.g.
+        ``buy_market_fills_usd``) default to 0 when the position had no fills
+        of that category. Empty when the trader has no resolved positions.
+    """
     rows = db.execute(WALLET_POSITIONS_PNL_QUERY, [wallet.lower()]).fetchall()
-    positions = [
+    return [
         (
-            row[0],  # position_key
-            row[1],  # token_id
-            float(row[2]),  # settlement_value
-            float(row[3]),  # final_shares
-            float(row[4]),  # usd_fee
-            float(row[5]),  # usd_on_resolution
-            float(row[6]),  # usd_invested
-            float(row[7]),  # usd_realized
-            float(row[8]),  # pnl
-            float(row[9]),  # pnl_post_fee
-            int(row[10]),  # buy_market_fills
-            int(row[11]),  # sell_market_fills
-            int(row[12]),  # buy_limit_fills
-            int(row[13]),  # sell_limit_fills
-            float(row[14]),  # buy_market_fills_usd
-            float(row[15]),  # sell_market_fills_usd
-            float(row[16]),  # buy_limit_fills_usd
-            float(row[17]),  # sell_limit_fills_usd
-            int(row[18]),  # split_count
-            int(row[19]),  # merge_count
-            int(row[20]),  # convert_count
-            int(row[21]),  # transfer_count
-            float(row[22]),  # split_count_usd
-            float(row[23]),  # merge_count_usd
-            float(row[24]),  # convert_count_usd
-            float(row[25]),  # transfer_count_usd
-            row[26],  # question
-            row[27],  # condition_id
-            row[28],  # token_outcome
-            row[29],  # final_outcome
+            row[0],
+            row[1],
+            float(row[2]),
+            float(row[3]),
+            float(row[4]),
+            float(row[5]),
+            float(row[6]),
+            float(row[7]),
+            float(row[8]),
+            float(row[9]),
+            int(row[10]),
+            int(row[11]),
+            int(row[12]),
+            int(row[13]),
+            float(row[14]),
+            float(row[15]),
+            float(row[16]),
+            float(row[17]),
+            int(row[18]),
+            int(row[19]),
+            int(row[20]),
+            int(row[21]),
+            float(row[22]),
+            float(row[23]),
+            float(row[24]),
+            float(row[25]),
+            row[26],
+            row[27],
+            row[28],
+            row[29],
         )
         for row in rows
     ]
-    return WalletDetail(user=WalletPnlRow(*user), positions=positions)
 
 
 @get("/wallet/{wallet:str}/position_buckets", sync_to_thread=False)

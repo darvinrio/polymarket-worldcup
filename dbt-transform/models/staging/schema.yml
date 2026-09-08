@@ -1,7 +1,7 @@
 version: 2
 
 models:
-  - name: stg_wc_events
+  - name: stg__wc_events
     description: >
       World Cup events staged for analytics. Ephemeral: inlined into
       downstream models and never materialized to the warehouse.
@@ -35,7 +35,7 @@ models:
       - name: fill_category
         description: Canonical fill taxonomy bucket from trade_type_map (buy_market/sell_market/buy_limit/sell_limit/split/merge/convert/transfer); other for unmapped trade_types.
 
-  - name: stg_wc_markets
+  - name: stg__wc_markets
     description: >
       World Cup markets staged for analytics, one row per token. Materialized as
       a table carrying the full raw column set (14 columns) so market context

@@ -29,7 +29,6 @@ import {
   USD_INVESTED,
   USD_ON_RESOLUTION,
   USD_REALIZED,
-  type WalletDetailPayload,
   type WalletPosition,
   type WalletSummary,
 } from "../../types/api/walletDetail";
@@ -43,14 +42,14 @@ import {
 } from "./shared";
 
 /**
- * Validates one unknown response element into a WalletSummary.
+ * Validates the bare /api/wallet/{wallet} summary response payload.
  *
- * @param value - Raw element from the JSON payload.
- * @param label - Field path used in error messages.
- * @returns A fully validated WalletSummary.
- * @throws Error when the element does not match the WalletSummary schema.
+ * @param value - Parsed JSON body of unknown shape.
+ * @returns A validated wallet summary row.
+ * @throws Error when the payload does not match the WalletSummary schema.
  */
-function parseWalletSummary(value: unknown, label: string): WalletSummary {
+export function parseWalletSummary(value: unknown): WalletSummary {
+  const label = "wallet_summary";
   if (!isRecord(value)) {
     throw new Error(`${label}: expected an object`);
   }
@@ -207,40 +206,29 @@ function parseWalletPosition(value: unknown, label: string): WalletPosition {
 }
 
 /**
- * Validates the full /api/wallet/{wallet} response payload.
+ * Validates a /api/wallet/{wallet}/positions response payload.
  *
  * @param value - Parsed JSON body of unknown shape.
- * @returns A validated wallet detail with aggregate and position rows.
- * @throws Error when the payload does not match the WalletDetail schema.
+ * @returns A validated list of per-position tuples.
+ * @throws Error when the payload is not a list of 30-value tuples.
  */
-export function parseWalletDetail(value: unknown): WalletDetailPayload {
-  if (!isRecord(value)) {
-    throw new Error("wallet_detail: expected an object");
-  }
-  return {
-    user: parseWalletSummary(value.user, "wallet_detail.user"),
-    positions: parseList(
-      value.positions,
-      "wallet_detail.positions",
-      parseWalletPosition,
-    ),
-  };
+export function parseWalletPositions(value: unknown): WalletPosition[] {
+  return parseList(value, "wallet_positions", parseWalletPosition);
 }
 
 /**
- * Fetches the combined wallet detail (aggregate PnL row plus per-position
- * tuples) for a single trader from the backend.
+ * Fetches the trader's aggregate PnL summary row from the backend.
  *
  * @param wallet - Wallet address (hex) of the trader to look up.
  * @param signal - Optional abort signal forwarded to fetch.
- * @returns The trader's aggregate row and positions, or null when the backend
- *   responds 404 (the trader has no resolved positions).
+ * @returns The trader's aggregate row, or null when the backend responds 404
+ *   (the trader has no row in `int_wallet_pnl`).
  * @throws Error on non-2xx responses other than 404, or schema mismatches.
  */
-export async function fetchWalletDetail(
+export async function fetchWalletSummary(
   wallet: string,
   signal?: AbortSignal,
-): Promise<WalletDetailPayload | null> {
+): Promise<WalletSummary | null> {
   const payload: unknown = await fetchJsonOrNull(
     `/api/wallet/${encodeURIComponent(wallet)}`,
     signal,
@@ -248,5 +236,28 @@ export async function fetchWalletDetail(
   if (payload === null) {
     return null;
   }
-  return parseWalletDetail(payload);
+  return parseWalletSummary(payload);
+}
+
+/**
+ * Fetches the trader's per-position tuples from the backend.
+ *
+ * @param wallet - Wallet address (hex) of the trader to look up.
+ * @param signal - Optional abort signal forwarded to fetch.
+ * @returns The trader's positions, post-fee PnL descending; an empty list
+ *   when the trader is unknown or has no resolved positions.
+ * @throws Error on non-2xx responses, or schema mismatches.
+ */
+export async function fetchWalletPositions(
+  wallet: string,
+  signal?: AbortSignal,
+): Promise<WalletPosition[]> {
+  const payload: unknown = await fetchJsonOrNull(
+    `/api/wallet/${encodeURIComponent(wallet)}/positions`,
+    signal,
+  );
+  if (payload === null) {
+    return [];
+  }
+  return parseWalletPositions(payload);
 }

@@ -1,7 +1,7 @@
 version: 2
 
 models:
-  - name: int_positions_pnl
+  - name: int__positions__summary
     description: >
       One row per (trader, token_id, settlement_value). Aggregates every ledger
       event for a resolved position into the cash flows used to derive PnL:
@@ -101,61 +101,41 @@ models:
       - name: transfer_count_usd
         description: Sum of usd across transfer events.
 
-  - name: int_positions_pnl_enriched
+  - name: int__clob_prices
     description: >
-      View over int_positions_pnl LEFT JOINed to stg_wc_markets on token_id,
-      adding the market metadata the wallet page needs. Left join preserves
-      every position even if its market is missing; all are matched currently.
+      One row per token price point: every clob trade priced as
+      usd / abs(shares_delta), plus one resolution row per token at
+      greatest(market_end_time, resolved_on_timestamp) priced at
+      settlement_value. Trade rows carry block_number/evt_index; resolution
+      rows leave them null. Matches the final_price_df logic from
+      analytics/archive/per_position_pnl.py. Stored sorted by token_id,
+      block_time. Multiple fills can share (token_id, block_time), so there is
+      no unique key.
     columns:
-      - name: position_key
-        description: Surrogate key = trader + token_id. Unique per resolved position.
-
-      - name: trader
-        description: Wallet address holding the position.
+      - name: block_time
+        description: Trade timestamp for clob rows; resolution time for resolution rows.
+        data_tests:
+          - not_null
+      - name: block_number
+        description: Block of the clob fill; null on resolution rows.
+      - name: evt_index
+        description: Event index of the clob fill; null on resolution rows.
       - name: token_id
         description: Polymarket token id (market outcome asset).
-      - name: settlement_value
-        description: USD value of the token on resolution (1.0 for a winner).
-      - name: final_shares
-        description: Net share balance at resolution.
+        data_tests:
+          - not_null
+      - name: price
+        description: USD price per share; settlement_value on resolution rows.
+        data_tests:
+          - not_null
 
-      - name: usd_fee
-        description: Total fees paid across all events in the position.
-
-      - name: usd_on_resolution
-        description: USD value of all shares held at resolution = final_shares * settlement_value.
-
-      - name: usd_invested
-        description: Total USD spent acquiring shares.
-
-      - name: usd_realized
-        description: Total USD realized from selling/redeeming shares.
-
-      - name: pnl
-        description: usd_on_resolution - usd_invested + usd_realized.
-
-      - name: pnl_post_fee
-        description: pnl - usd_fee.
-
-      - name: question
-        description: Market question text from stg_wc_markets.
-
-      - name: condition_id
-        description: Market condition id from stg_wc_markets.
-
-      - name: token_outcome
-        description: Outcome label of the token from stg_wc_markets.
-
-      - name: final_outcome
-        description: Market resolution outcome string from stg_wc_markets.
-
-  - name: int_wallet_pnl
+  - name: int__wallet__summary
     description: >
       One row per trader with their aggregate PnL across all resolved positions.
       PnL is post-fee (pnl_post_fee), the measure used across the reporting
-      marts. Bucketing is applied downstream in views (never persisted here) so
-      the table stays slim and aggregation-only. Traders with no resolved
-      position (null pnl_post_fee) are excluded.
+      marts. Bucketing is applied downstream in the marts (never persisted
+      here) so the table stays slim and aggregation-only. Traders with no
+      resolved position (null pnl_post_fee) are excluded.
     columns:
       - name: trader
         description: Wallet address. Unique key.
@@ -214,70 +194,3 @@ models:
         description: Total USD across convert events in the wallet.
       - name: transfer_count_usd
         description: Total USD across transfer events in the wallet.
-
-  - name: int_wallet_positions_bucketed
-    description: >
-      View over int_positions_pnl applying the signed_bucket macro to each
-      position's post-fee PnL, exposing signed power-of-10 bucket bounds
-      (pnl_post_fee_bucket_low/high) and the coarse pie band per position.
-      Derivation only, never materialized; filter by WHERE trader = ? to
-      bucket one wallet's positions. One row per resolved position.
-    columns:
-      - name: position_key
-        description: Surrogate key = trader + token_id. Unique per resolved position.
-      - name: trader
-        description: Wallet address holding the position.
-      - name: token_id
-        description: Polymarket token id (market outcome asset).
-      - name: settlement_value
-        description: USD value of the token on resolution (1.0 for a winner).
-      - name: final_shares
-        description: Net share balance at resolution.
-      - name: usd_fee
-        description: Total fees paid across all events in the position.
-      - name: usd_on_resolution
-        description: USD value of all shares held at resolution.
-      - name: usd_invested
-        description: Total USD spent acquiring shares.
-      - name: usd_realized
-        description: Total USD realized from selling/redeeming shares.
-      - name: pnl
-        description: usd_on_resolution - usd_invested + usd_realized.
-      - name: pnl_post_fee
-        description: pnl - usd_fee.
-      - name: pnl_post_fee_bucket_low
-        description: Inclusive lower bound of the signed power-of-10 bucket.
-        data_tests:
-          - not_null
-      - name: pnl_post_fee_bucket_high
-        description: Exclusive upper bound of the signed power-of-10 bucket.
-        data_tests:
-          - not_null
-      - name: pie_bucket
-        description: Coarse gain/loss classification used for the pie chart.
-
-  - name: int_wallet_pnl_bucketed
-    description: >
-      View over int_wallet_pnl applying the signed_bucket macro: signed
-      power-of-10 bucket bounds (pnl_post_fee_bucket_low/high) and the coarse
-      pie band. Derivation only, never materialized; recomputes from the
-      current int_wallet_pnl table.
-    columns:
-      - name: trader
-        description: Wallet address. Unique key.
-      - name: pnl
-        description: Aggregate raw PnL excluding fees.
-      - name: pnl_post_fee
-        description: Aggregate PnL net of fees; the bucketed measure.
-      - name: position_count
-        description: Number of resolved (trader, token_id, settlement_value) positions.
-      - name: pnl_post_fee_bucket_low
-        description: Inclusive lower bound of the signed power-of-10 bucket.
-        data_tests:
-          - not_null
-      - name: pnl_post_fee_bucket_high
-        description: Exclusive upper bound of the signed power-of-10 bucket.
-        data_tests:
-          - not_null
-      - name: pie_bucket
-        description: Coarse gain/loss classification used for the pie chart.

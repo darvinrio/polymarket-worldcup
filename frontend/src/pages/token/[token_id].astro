@@ -1,0 +1,21 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import TokenDetail from "../../components/TokenDetail";
+
+// Required so this dynamic route is server-rendered on demand (no
+// getStaticPaths); Astro 7 static output prerenders every other route.
+export const prerender = false;
+
+// The question/outcome title is client-known, so the island renders the
+// heading; the tab title falls back to the token id until metadata lands.
+const tokenId = Astro.params.token_id ?? "";
+---
+
+<BaseLayout
+  title={tokenId}
+  description="5-minute candlestick price chart for a Polymarket token."
+>
+  <main class="mx-auto max-w-7xl px-6 py-10">
+    <TokenDetail client:load tokenId={tokenId} />
+  </main>
+</BaseLayout>

@@ -2,7 +2,7 @@
 
 with positions as (
 
-    select * from {{ ref('int_positions_pnl') }}
+    select * from {{ ref('int__positions__summary') }}
 
 ),
 
@@ -14,7 +14,7 @@ markets as (
         condition_id,
         token_outcome,
         final_outcome
-    from {{ ref('stg_wc_markets') }}
+    from {{ ref('stg__wc_markets') }}
 
 ),
 
