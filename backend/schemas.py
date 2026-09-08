@@ -154,6 +154,21 @@ class TokenHourlyMetric(Struct):
     volume_usd: float
 
 
+class TokenTraderRankRow(Struct):
+    """One trader's PnL restricted to a single token."""
+
+    trader: str
+    pnl: float
+    pnl_post_fee: float
+
+
+class TokenTraderRanking(Struct):
+    """Top and bottom traders by post-fee PnL on one token."""
+
+    top: list[TokenTraderRankRow]
+    bottom: list[TokenTraderRankRow]
+
+
 class TokenMarket(Struct):
     """One token's market metadata row from stg__wc_markets."""
 

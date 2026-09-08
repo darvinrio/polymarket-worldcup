@@ -124,7 +124,8 @@ mirroring `tests/unique_fct__overall__wallet_pnl_buckets.sql`):
 
 ### Backend endpoints (`backend/controllers/token_controller.py` + `schemas.py`)
 
-- `GET /token_id/{token_id:str}/hourly` → `list[TokenHourlyMetric]`
+- `GET /token_id/{token_id:str}/hourly_kpis` → `list[TokenHourlyMetric]`
+  (renamed from `/hourly` in commit `480cc12`)
   - `TokenHourlyMetric = Struct { bucket_start: datetime, active_traders: int,
     new_traders: int, volume_shares_notional: float, volume_usd: float }`.
   - Same params/pattern as the candles endpoint: optional `start`, `end`,
@@ -217,7 +218,7 @@ each human commit. Do not proceed past a section without explicit permission.
 - **Human reviewer criterion:** `curl
   'http://localhost:8000/token_id/<known_id>/hourly?limit=24'` returns ≤ 24
   rows ascending by bucket_start; checklist green.
-- **Commit:** —
+- **Commit:** `4f6c464`
 
 ### 4. Backend distribution + ranking endpoints
 - Add `TokenTraderRankRow`/`TokenTraderRanking` to `schemas.py`; add

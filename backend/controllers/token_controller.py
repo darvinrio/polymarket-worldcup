@@ -12,6 +12,10 @@ from schemas import (
     TokenHourlyMetric,
     TokenMarket,
     TokenMarketRow,
+    TokenTraderRanking,
+    TokenTraderRankRow,
+    WalletPnlBucket,
+    WalletPnlPie,
 )
 
 TOKEN_CANDLES_QUERY = """
@@ -43,6 +47,51 @@ WHERE token_id = ?
     AND bucket_start <= COALESCE(CAST(? AS TIMESTAMP), 'infinity'::TIMESTAMP)
 ORDER BY bucket_start DESC
 LIMIT ?
+"""
+
+TOKEN_PNL_BUCKETS_QUERY = """
+SELECT
+    pnl_post_fee_bucket_low,
+    pnl_post_fee_bucket_high,
+    trader_count,
+    trader_pct,
+    CAST(pnl_post_fee_sum AS DOUBLE) AS pnl_post_fee_sum
+FROM fct__token__trader_pnl_buckets
+WHERE token_id = ?
+ORDER BY pnl_post_fee_bucket_low
+"""
+
+TOKEN_PNL_PIE_QUERY = """
+SELECT
+    pie_bucket,
+    trader_count,
+    trader_pct,
+    CAST(pnl_post_fee_sum AS DOUBLE) AS pnl_post_fee_sum
+FROM fct__token__trader_pnl_pie
+WHERE token_id = ?
+ORDER BY trader_count DESC
+"""
+
+TOKEN_TOP_TRADERS_QUERY = """
+SELECT
+    trader,
+    CAST(pnl AS DOUBLE) AS pnl,
+    CAST(pnl_post_fee AS DOUBLE) AS pnl_post_fee
+FROM fct__token__trader_ranking
+WHERE token_id = ?
+ORDER BY pnl_post_fee DESC
+LIMIT 10
+"""
+
+TOKEN_BOTTOM_TRADERS_QUERY = """
+SELECT
+    trader,
+    CAST(pnl AS DOUBLE) AS pnl,
+    CAST(pnl_post_fee AS DOUBLE) AS pnl_post_fee
+FROM fct__token__trader_ranking
+WHERE token_id = ?
+ORDER BY pnl_post_fee ASC
+LIMIT 10
 """
 
 TOKEN_MARKET_QUERY = """
@@ -166,6 +215,76 @@ def get_token_hourly_kpis(
     metrics = [TokenHourlyMetric(*row) for row in rows]
     metrics.reverse()
     return metrics
+
+
+@get("/token_id/{token_id:str}/trader_pnl_buckets", sync_to_thread=False)
+def get_token_trader_pnl_buckets(
+    db: duckdb.DuckDBPyConnection,
+    token_id: str,
+) -> list[WalletPnlBucket]:
+    """Return signed power-of-10 post-fee PnL buckets for a token.
+
+    Args:
+        db: Read-only DuckDB connection from the app lifespan.
+        token_id: Polymarket token id to fetch buckets for.
+
+    Returns:
+        One WalletPnlBucket per bucket, ordered by lower bound ascending.
+    """
+    rows = db.execute(TOKEN_PNL_BUCKETS_QUERY, [token_id]).fetchall()
+    return [WalletPnlBucket(*row) for row in rows]
+
+
+@get("/token_id/{token_id:str}/trader_pnl_pie", sync_to_thread=False)
+def get_token_trader_pnl_pie(
+    db: duckdb.DuckDBPyConnection,
+    token_id: str,
+) -> list[WalletPnlPie]:
+    """Return coarse gain/loss bands for a token's trader PnL pie.
+
+    Args:
+        db: Read-only DuckDB connection from the app lifespan.
+        token_id: Polymarket token id to fetch pie bands for.
+
+    Returns:
+        One WalletPnlPie per band, ordered by trader count descending.
+    """
+    rows = db.execute(TOKEN_PNL_PIE_QUERY, [token_id]).fetchall()
+    return [WalletPnlPie(*row) for row in rows]
+
+
+@get("/token_id/{token_id:str}/trader_ranking", sync_to_thread=False)
+def get_token_trader_ranking(
+    db: duckdb.DuckDBPyConnection,
+    token_id: str,
+) -> TokenTraderRanking:
+    """Return the top and bottom 10 traders by post-fee PnL on a token.
+
+    Args:
+        db: Read-only DuckDB connection from the app lifespan.
+        token_id: Polymarket token id to rank traders for.
+
+    Returns:
+        The 10 most profitable and 10 least profitable traders on the token.
+    """
+
+    def _rows(query: str, descending: bool) -> list[TokenTraderRankRow]:
+        """Fetch and map ranking rows.
+
+        Args:
+            query: SQL that returns the TokenTraderRankRow columns in schema order.
+            descending: Whether pnl_post_fee was ordered descending.
+
+        Returns:
+            Mapped trader PnL rows, most extreme first.
+        """
+        rows = db.execute(query, [token_id]).fetchall()
+        mapped = [TokenTraderRankRow(*row) for row in rows]
+        return sorted(mapped, key=lambda r: r.pnl_post_fee, reverse=descending)
+
+    top = _rows(TOKEN_TOP_TRADERS_QUERY, descending=True)
+    bottom = _rows(TOKEN_BOTTOM_TRADERS_QUERY, descending=False)
+    return TokenTraderRanking(top=top, bottom=bottom)
 
 
 @get("/token_id/{token_id:str}", sync_to_thread=False)
