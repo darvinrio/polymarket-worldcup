@@ -5,11 +5,14 @@ import {
   fetchTokenHourlyMetrics,
   fetchTokenTraderPnlBuckets,
   fetchTokenTraderPnlPie,
+  fetchTokenTraderRanking,
 } from "../lib/api/token";
 import type {
   TokenCandle,
   TokenDetail as TokenDetailData,
   TokenHourlyMetric,
+  TokenTraderRanking,
+  TokenTraderRankRow,
 } from "../types/api/token";
 import type { WalletPnlBucket, WalletPnlPie } from "../types/api/walletPnl";
 import { BucketHistogramChart } from "./charts/BucketHistogramChart";
@@ -17,6 +20,7 @@ import { CandlestickChart, parseUtcTimestamp } from "./charts/CandlestickChart";
 import { ChartCard } from "./charts/ChartCard";
 import { PieChart, pieSliceColor } from "./charts/PieChart";
 import { TimeSeriesChart, type SeriesConfig } from "./charts/TimeSeriesChart";
+import { TraderRankingTable } from "./TraderRankingTable";
 
 /** Fetch state of the token's market metadata. */
 type MetadataState =
@@ -43,6 +47,12 @@ type DistributionState =
   | { status: "loaded"; buckets: WalletPnlBucket[]; pie: WalletPnlPie[] }
   | { status: "error"; message: string };
 
+/** Fetch state of the token's top/bottom trader ranking. */
+type RankingState =
+  | { status: "loading" }
+  | { status: "loaded"; ranking: TokenTraderRanking }
+  | { status: "error"; message: string };
+
 /** Shared card shell, matching ChartCard / WalletDetail. */
 const CARD_CLASSES =
   "flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm";
@@ -55,6 +65,9 @@ const ACTIVITY_HEADING = "Token activity";
 
 /** Section heading above the trader PnL distribution charts. */
 const DISTRIBUTION_HEADING = "Trader distribution";
+
+/** Section heading above the top/bottom trader ranking tables. */
+const RANKING_HEADING = "Rankings";
 
 /** Palette hues reused from the shared chart tokens (see dashboard.ts). */
 const COLORS = {
@@ -307,14 +320,81 @@ function DistributionSection({
 }
 
 /**
+ * Rankings section: top and bottom 10 traders by post-fee PnL restricted to
+ * this token, hydrated from the ranking slice independently of the other
+ * payloads. Tables render side by side (Positions column hidden — each
+ * trader holds exactly one position per token); rows link to wallet pages.
+ * Shows a pulse placeholder while loading and an amber error box on
+ * failure; renders nothing when both rankings come back empty.
+ *
+ * @param props - Ranking slice state.
+ * @returns The rankings section element.
+ */
+function RankingSection({ state }: { state: RankingState }): JSX.Element {
+  if (state.status === "loading") {
+    return (
+      <section className={CARD_CLASSES}>
+        <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+          {RANKING_HEADING}
+        </h2>
+        <p className="animate-pulse text-sm text-ink-muted">
+          Loading rankings…
+        </p>
+      </section>
+    );
+  }
+  if (state.status === "error") {
+    return (
+      <section className={CARD_CLASSES}>
+        <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+          {RANKING_HEADING}
+        </h2>
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="font-semibold">Could not load rankings</p>
+          <p className="mt-1">{state.message}</p>
+        </div>
+      </section>
+    );
+  }
+  if (state.ranking.top.length === 0 && state.ranking.bottom.length === 0) {
+    return <></>;
+  }
+  return (
+    <section className="flex min-w-0 flex-col gap-4">
+      <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+        {RANKING_HEADING}
+      </h2>
+      <div className="grid items-start gap-8 lg:grid-cols-2">
+        <TraderRankingTable
+          title="Top 10 traders on this market"
+          description="Best post-fee PnL first · click a row to open its wallet page"
+          traders={state.ranking.top}
+          trader={(row: TokenTraderRankRow): string => row.trader}
+          pnl={(row: TokenTraderRankRow): number => row.pnl}
+          pnlPostFee={(row: TokenTraderRankRow): number => row.pnl_post_fee}
+        />
+        <TraderRankingTable
+          title="Bottom 10 traders on this market"
+          description="Worst post-fee PnL first · click a row to open its wallet page"
+          traders={state.ranking.bottom}
+          trader={(row: TokenTraderRankRow): string => row.trader}
+          pnl={(row: TokenTraderRankRow): number => row.pnl}
+          pnlPostFee={(row: TokenTraderRankRow): number => row.pnl_post_fee}
+        />
+      </div>
+    </section>
+  );
+}
+
+/**
  * Page body for the dedicated token page: fetches the token's market
- * metadata, its 5-minute OHLC candles, its hourly activity metrics, and its
- * trader PnL distribution, hydrating them independently. The page title is
- * the market question plus the token's outcome badge; the browser tab title
- * is updated once metadata lands. A 404 from the detail endpoint renders
- * the empty state; any other failure renders the amber error box. The
- * candle, hourly, and distribution slices render their own loading/error/
- * empty states so one failure never blanks the page.
+ * metadata, its 5-minute OHLC candles, its hourly activity metrics, its
+ * trader PnL distribution, and its top/bottom trader ranking, hydrating
+ * them independently. The page title is the market question plus the
+ * token's outcome badge; the browser tab title is updated once metadata
+ * lands. A 404 from the detail endpoint renders the empty state; any other
+ * failure renders the amber error box. Every data slice renders its own
+ * loading/error/empty states so one failure never blanks the page.
  *
  * @param props - Token id from the route param.
  * @returns The token detail element.
@@ -328,6 +408,7 @@ export function TokenDetail({ tokenId }: TokenDetailProps): JSX.Element {
   const [distribution, setDistribution] = useState<DistributionState>({
     status: "loading",
   });
+  const [ranking, setRanking] = useState<RankingState>({ status: "loading" });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -336,6 +417,7 @@ export function TokenDetail({ tokenId }: TokenDetailProps): JSX.Element {
     setCandles({ status: "loading" });
     setHourly({ status: "loading" });
     setDistribution({ status: "loading" });
+    setRanking({ status: "loading" });
     const message = (error: unknown, fallback: string): string =>
       error instanceof Error ? error.message : fallback;
     // Metadata chain: 404 → "missing", which aborts the candles request.
@@ -408,6 +490,22 @@ export function TokenDetail({ tokenId }: TokenDetailProps): JSX.Element {
           setDistribution({
             status: "error",
             message: message(error, "Failed to load trader distribution."),
+          });
+        }
+      });
+    // Ranking chain: top/bottom tables hydrate as one slice, independently
+    // of the other payloads.
+    fetchTokenTraderRanking(tokenId, controller.signal)
+      .then((payload) => {
+        if (!cancelled) {
+          setRanking({ status: "loaded", ranking: payload });
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setRanking({
+            status: "error",
+            message: message(error, "Failed to load trader rankings."),
           });
         }
       });
@@ -505,6 +603,7 @@ export function TokenDetail({ tokenId }: TokenDetailProps): JSX.Element {
       )}
       <ActivitySection state={hourly} />
       <DistributionSection state={distribution} />
+      <RankingSection state={ranking} />
     </div>
   );
 }
