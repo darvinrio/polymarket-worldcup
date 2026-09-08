@@ -37,7 +37,7 @@ export interface ChartDefinition {
   /** Card description explaining the encodings/axes. */
   description: string;
   /** Series rendered by the chart. */
-  series: SeriesConfig[];
+  series: SeriesConfig<DailyKpi>[];
 }
 
 /** A titled column of charts sharing one market scope. */
@@ -59,7 +59,7 @@ export interface ChartSection {
  * @param scope - Market scope selecting the DailyKpi fields.
  * @returns Series configs for the chart.
  */
-function userActivitySeries(scope: MarketScope): SeriesConfig[] {
+function userActivitySeries(scope: MarketScope): SeriesConfig<DailyKpi>[] {
   const prefix = scopePrefix(scope);
   return [
     {
@@ -93,7 +93,7 @@ function userActivitySeries(scope: MarketScope): SeriesConfig[] {
  * @param scope - Market scope selecting the DailyKpi fields.
  * @returns Series configs for the chart.
  */
-function userGrowthSeries(scope: MarketScope): SeriesConfig[] {
+function userGrowthSeries(scope: MarketScope): SeriesConfig<DailyKpi>[] {
   const prefix = scopePrefix(scope);
   return [
     {
@@ -130,7 +130,7 @@ function volumeSeries(
   field: "volume_shares_notional" | "volume_usd",
   color: string,
   scope: MarketScope,
-): SeriesConfig[] {
+): SeriesConfig<DailyKpi>[] {
   const prefix = scopePrefix(scope);
   return [
     {

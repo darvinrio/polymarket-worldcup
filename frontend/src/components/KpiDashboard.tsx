@@ -107,7 +107,13 @@ export function KpiDashboard(): JSX.Element {
                   color: series.color,
                 }))}
               >
-                <TimeSeriesChart data={rows} series={chart.series} />
+                <TimeSeriesChart
+                  data={rows}
+                  time={(row: DailyKpi): Date =>
+                    new Date(`${row.metric_date}T00:00:00Z`)
+                  }
+                  series={chart.series}
+                />
               </ChartCard>
             ))}
           </section>

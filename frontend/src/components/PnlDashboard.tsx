@@ -3,6 +3,7 @@ import type {
   WalletPnlBucket,
   WalletPnlPie,
   WalletPnlRanking,
+  WalletPnlRow,
 } from "../types/api/walletPnl";
 import { ChartCard } from "./charts/ChartCard";
 import { BucketHistogramChart } from "./charts/BucketHistogramChart";
@@ -119,11 +120,19 @@ export function PnlDashboard({
             title="Top 10 wallets"
             description="Best post-fee PnL first · click a row to open its wallet page"
             traders={ranking.top}
+            trader={(row: WalletPnlRow): string => row.trader}
+            pnl={(row: WalletPnlRow): number => row.pnl}
+            pnlPostFee={(row: WalletPnlRow): number => row.pnl_post_fee}
+            positionCount={(row: WalletPnlRow): number => row.position_count}
           />
           <TraderRankingTable
             title="Bottom 10 wallets"
             description="Worst post-fee PnL first · click a row to open its wallet page"
             traders={ranking.bottom}
+            trader={(row: WalletPnlRow): string => row.trader}
+            pnl={(row: WalletPnlRow): number => row.pnl}
+            pnlPostFee={(row: WalletPnlRow): number => row.pnl_post_fee}
+            positionCount={(row: WalletPnlRow): number => row.position_count}
           />
         </div>
       </section>

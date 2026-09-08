@@ -202,14 +202,18 @@ function parseWalletPnlRow(value: unknown, label: string): WalletPnlRow {
 }
 
 /**
- * Validates one unknown response element into a WalletPnlBucket.
+ * Validates one unknown response element into a WalletPnlBucket. Also used
+ * by the token-scoped PnL bucket endpoint, which ships the identical shape.
  *
  * @param value - Raw element from the JSON payload.
  * @param label - Field path used in error messages.
  * @returns A fully validated WalletPnlBucket.
  * @throws Error when the element does not match the WalletPnlBucket schema.
  */
-function parseWalletPnlBucket(value: unknown, label: string): WalletPnlBucket {
+export function parseWalletPnlBucket(
+  value: unknown,
+  label: string,
+): WalletPnlBucket {
   if (!isRecord(value)) {
     throw new Error(`${label}: expected an object`);
   }
@@ -232,14 +236,15 @@ function parseWalletPnlBucket(value: unknown, label: string): WalletPnlBucket {
 }
 
 /**
- * Validates one unknown response element into a WalletPnlPie.
+ * Validates one unknown response element into a WalletPnlPie. Also used by
+ * the token-scoped PnL pie endpoint, which ships the identical shape.
  *
  * @param value - Raw element from the JSON payload.
  * @param label - Field path used in error messages.
  * @returns A fully validated WalletPnlPie.
  * @throws Error when the element does not match the WalletPnlPie schema.
  */
-function parseWalletPnlPie(value: unknown, label: string): WalletPnlPie {
+export function parseWalletPnlPie(value: unknown, label: string): WalletPnlPie {
   if (!isRecord(value)) {
     throw new Error(`${label}: expected an object`);
   }

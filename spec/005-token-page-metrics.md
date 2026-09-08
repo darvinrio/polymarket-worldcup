@@ -227,7 +227,7 @@ each human commit. Do not proceed past a section without explicit permission.
 - **Human reviewer criterion:** the three `curl`s return token-scoped
   payloads (buckets ordered by low; pie by count DESC; ranking
   `top[0].pnl_post_fee ≥ bottom[0].pnl_post_fee`); checklist green.
-- **Commit:** —
+- **Commit:** `2467e4c` + `7f073a0`
 
 ### 5. Frontend chart/table generalization + API layer
 - Generalize `TimeSeriesChart` to a generic row type + `time` accessor;
