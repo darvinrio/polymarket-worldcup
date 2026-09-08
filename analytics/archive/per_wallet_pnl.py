@@ -368,7 +368,7 @@ fig.add_trace(
 )
 
 ## plot only market only
-one_market_df = ar_activity_df_enhanced.filter(pl.col("token_id") == token_yes)
+one_market_df = ar_activity_df_enhanced.filter(pl.col("token_id") == token_no)
 time = one_market_df.select("block_time_right").to_series().to_list()
 unrealized_pnl = one_market_df.select("unrealized_pnl").to_series().to_list()
 current_value = one_market_df.select("current_value").to_series().to_list()
