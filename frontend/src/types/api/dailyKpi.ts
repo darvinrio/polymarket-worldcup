@@ -1,6 +1,6 @@
 /**
  * Types mirroring the backend `DailyKpi` msgspec schema
- * (see `backend/schemas.py` and `backend/controllers/daily_kpi_controller.py`).
+ * (see `backend/schemas.py` and `backend/controllers/overall_controller.py`).
  */
 
 /** One row of daily aggregated platform metrics. */

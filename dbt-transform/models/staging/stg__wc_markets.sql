@@ -14,3 +14,4 @@ select
     token_outcome,
     settlement_value
 from {{ source('raw', 'wc_markets') }}
+order by token_id

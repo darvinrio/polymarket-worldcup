@@ -1,13 +1,13 @@
 import { useEffect, useState, type JSX } from "react";
 import { CHART_SECTIONS } from "../config/dashboard";
-import { fetchDailyKpi } from "../lib/api/dailyKpi";
+import { fetchOverallDailyKpi } from "../lib/api/overall";
 import { formatTooltipDate } from "../lib/format";
 import type { DailyKpi } from "../types/api/dailyKpi";
 import { ChartCard } from "./charts/ChartCard";
 import { TimeSeriesChart } from "./charts/TimeSeriesChart";
 
 /**
- * Dashboard island: loads daily KPIs from /api/daily_kpi and renders the
+ * Dashboard island: loads daily KPIs from /api/overall_daily_kpi and renders the
  * configured chart sections (CLOB only on the left, all markets on the
  * right) with loading and error states.
  *
@@ -20,7 +20,7 @@ export function KpiDashboard(): JSX.Element {
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
-    fetchDailyKpi(controller.signal)
+    fetchOverallDailyKpi(controller.signal)
       .then((data) => {
         if (!cancelled) {
           setRows(data);
@@ -107,7 +107,13 @@ export function KpiDashboard(): JSX.Element {
                   color: series.color,
                 }))}
               >
-                <TimeSeriesChart data={rows} series={chart.series} />
+                <TimeSeriesChart
+                  data={rows}
+                  time={(row: DailyKpi): Date =>
+                    new Date(`${row.metric_date}T00:00:00Z`)
+                  }
+                  series={chart.series}
+                />
               </ChartCard>
             ))}
           </section>

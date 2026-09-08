@@ -42,6 +42,21 @@ const percentFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 });
 
+/** Price formatter with 2 decimals for per-share probabilities, e.g. "$0.52". */
+const priceFormatter = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** Medium date + short time formatter pinned to UTC for intraday tooltips. */
+const tooltipDateTimeFormatter = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "UTC",
+});
+
 /**
  * Formats a number in compact K/M/B notation.
  *
@@ -73,6 +88,31 @@ export function formatAxisDate(date: Date): string {
  */
 export function formatTooltipDate(date: Date): string {
   return tooltipDateFormatter.format(date);
+}
+
+/**
+ * Formats a date and time for intraday tooltips, e.g.
+ * "May 1, 2024, 3:05 PM".
+ *
+ * @param date - Date to format (interpreted in UTC).
+ * @returns Medium-length date plus short time string.
+ */
+export function formatTooltipDateTime(date: Date): string {
+  return tooltipDateTimeFormatter.format(date);
+}
+
+/**
+ * Formats a per-share price as USD with 2 decimals, e.g. `$0.52` — used
+ * for OHLC candles and price-axis ticks.
+ *
+ * @param value - Price in USDC per share; non-finite values render as "–".
+ * @returns Formatted currency string.
+ */
+export function formatPrice(value: number): string {
+  if (!Number.isFinite(value)) {
+    return "–";
+  }
+  return priceFormatter.format(value);
 }
 
 /**

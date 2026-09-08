@@ -2,7 +2,7 @@
 
 with positions as (
 
-    select * from {{ ref('int_positions_pnl') }}
+    select * from {{ ref('int__positions__summary') }}
 
 ),
 

@@ -3,7 +3,7 @@
 with events as (
 
     select *
-    from {{ ref('stg_wc_events') }}
+    from {{ ref('stg__wc_events') }}
 
 ),
 
