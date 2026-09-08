@@ -198,7 +198,7 @@ each human commit. Do not proceed past a section without explicit permission.
   --select fct__token__hourly_metrics`, and `uv run dbt test` pass; querying
   the mart for a known busy token shows sane hourly rows (active_traders ≥
   new_traders per hour, volumes > 0).
-- **Commit:** —
+- **Commit:** `8a4572d`
 
 ### 2. dbt distribution + ranking marts
 - Create `fct__token__trader_pnl_buckets.sql`, `fct__token__trader_pnl_pie.sql`

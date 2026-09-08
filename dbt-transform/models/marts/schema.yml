@@ -300,3 +300,101 @@ models:
         description: Sum of post-fee PnL across traders in the band.
         data_tests:
           - not_null
+
+  - name: fct__token__trader_pnl_buckets
+    description: >
+      Histogram-ready fact view: one row per signed power-of-10 PnL bucket
+      over post-fee PnL restricted to a single token, with the signed_bucket
+      macro applied inline over int__positions__summary. Each trader is
+      counted once in exactly one bucket per token (each trader holds exactly
+      one position per token_id, so trader count = position count). trader_pct
+      is a derived ratio over the token's own trader count in the base
+      int__positions__summary table, so it can never go stale. Filter by
+      WHERE token_id = ? to chart one market. Composite uniqueness of
+      (token_id, pnl_post_fee_bucket_low, pnl_post_fee_bucket_high) is
+      enforced by the singular test
+      tests/unique_fct__token__trader_pnl_buckets.sql.
+    columns:
+      - name: token_id
+        description: Polymarket token id (market outcome asset).
+        data_tests:
+          - not_null
+      - name: pnl_post_fee_bucket_low
+        description: Inclusive lower bound of the bucket in USD.
+        data_tests:
+          - not_null
+      - name: pnl_post_fee_bucket_high
+        description: Exclusive upper bound of the bucket in USD.
+        data_tests:
+          - not_null
+      - name: trader_count
+        description: Number of traders in this bucket on the token.
+        data_tests:
+          - not_null
+      - name: trader_pct
+        description: Percent of the token's traders in this bucket.
+        data_tests:
+          - not_null
+      - name: pnl_post_fee_sum
+        description: Sum of post-fee PnL across the token's traders in the bucket.
+        data_tests:
+          - not_null
+
+  - name: fct__token__trader_pnl_pie
+    description: >
+      Pie-chart fact view over post-fee PnL restricted to a single token
+      (Significant Loss, Small Loss, Small Gain, Positive), with the
+      signed_bucket macro applied inline over int__positions__summary. Each
+      trader is counted once in exactly one band per token. trader_pct is a
+      derived ratio over the token's own trader count in the base
+      int__positions__summary table, so it can never go stale. Filter by
+      WHERE token_id = ? to chart one market. Composite uniqueness of
+      (token_id, pie_bucket) is enforced by the singular test
+      tests/unique_fct__token__trader_pnl_pie.sql.
+    columns:
+      - name: token_id
+        description: Polymarket token id (market outcome asset).
+        data_tests:
+          - not_null
+      - name: pie_bucket
+        description: Coarse PnL band label.
+        data_tests:
+          - not_null
+      - name: trader_count
+        description: Number of traders in the band on the token.
+        data_tests:
+          - not_null
+      - name: trader_pct
+        description: Percent of the token's traders in this band.
+        data_tests:
+          - not_null
+      - name: pnl_post_fee_sum
+        description: Sum of post-fee PnL across the token's traders in the band.
+        data_tests:
+          - not_null
+
+  - name: fct__token__trader_ranking
+    description: >
+      Slim ranking view over int__positions__summary: one row per trader per
+      token with pnl and pnl_post_fee. No aggregation — ranking order and
+      top/bottom limits live in the backend controller. Read directly by the
+      backend token trader ranking endpoint. Composite uniqueness of
+      (trader, token_id) is enforced by the singular test
+      tests/unique_fct__token__trader_ranking.sql.
+    columns:
+      - name: trader
+        description: Wallet address holding the position.
+        data_tests:
+          - not_null
+      - name: token_id
+        description: Polymarket token id (market outcome asset).
+        data_tests:
+          - not_null
+      - name: pnl
+        description: usd_on_resolution - usd_invested + usd_realized.
+        data_tests:
+          - not_null
+      - name: pnl_post_fee
+        description: pnl - usd_fee.
+        data_tests:
+          - not_null
