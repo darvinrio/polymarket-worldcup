@@ -50,7 +50,7 @@ interface Margins {
  * @param value - Backend timestamp string, e.g. "2024-05-01T14:05:00".
  * @returns The parsed date.
  */
-function parseUtcTimestamp(value: string): Date {
+export function parseUtcTimestamp(value: string): Date {
   return /(?:z|[+-]\d{2}:?\d{2})$/i.test(value)
     ? new Date(value)
     : new Date(`${value}Z`);
