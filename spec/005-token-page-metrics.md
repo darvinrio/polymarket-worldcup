@@ -256,14 +256,14 @@ each human commit. Do not proceed past a section without explicit permission.
   accessors) with its own hydration slice.
 - **Human reviewer criterion:** `/token/[token_id]` shows histogram + pie;
   bars/legend match bucket counts for a spot-checked token.
-- **Commit:** —
+- **Commit:** `cfab881`
 
 ### 8. Token page: top/bottom 10 tables
 - Add the ranking section: two `TraderRankingTable`s (no Positions column),
   fetched as one slice; rows link to wallet pages.
 - **Human reviewer criterion:** `/token/[token_id]` shows both tables with
   working wallet links; ordering matches the backend payload.
-- **Commit:** —
+- **Commit:** `dcc7554`
 
 ### 9. Full verification
 - Backend: `uv run ruff format .`, `uv run ruff check .`, `uv run ty check`.
