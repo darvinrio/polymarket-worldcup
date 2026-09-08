@@ -9,7 +9,13 @@ from controllers.overall_controller import (
     get_overall_wallet_pnl_pie,
     get_overall_wallet_pnl_ranking,
 )
-from controllers.token_controller import get_token, get_token_price
+from controllers.token_controller import (
+    get_token,
+    get_token_price,
+    get_token_trader_pnl_buckets,
+    get_token_trader_pnl_pie,
+    get_token_trader_ranking,
+)
 from controllers.wallet_controller import (
     get_wallet_position_buckets,
     get_wallet_position_pie,
@@ -37,6 +43,9 @@ app = Litestar(
         get_wallet_position_pie,
         get_token,
         get_token_price,
+        get_token_trader_pnl_buckets,
+        get_token_trader_pnl_pie,
+        get_token_trader_ranking,
         hello_there,
     ],
     lifespan=[db_lifespan],
