@@ -240,7 +240,7 @@ each human commit. Do not proceed past a section without explicit permission.
 - **Human reviewer criterion:** `/` KPI dashboard and `/wallet/[wallet]`
   render unchanged; `/token/[token_id]` still renders candles; type check
   and format pass.
-- **Commit:** —
+- **Commit:** `ba7f0c0` + `787581f`
 
 ### 6. Token page: hourly activity charts
 - Add the "Token activity" section (3 `ChartCard`s with series configs) to
@@ -249,7 +249,7 @@ each human commit. Do not proceed past a section without explicit permission.
 - **Human reviewer criterion:** `/token/[token_id]` shows the three hourly
   charts (activity + both volumes) below the price chart; a token with no
   hourly data renders the empty state, not a broken page.
-- **Commit:** —
+- **Commit:** `9c48ebc`
 
 ### 7. Token page: distribution section
 - Add the "Trader distribution" section (histogram + pie via generic

@@ -3,14 +3,19 @@ import {
   fetchTokenCandles,
   fetchTokenDetail,
   fetchTokenHourlyMetrics,
+  fetchTokenTraderPnlBuckets,
+  fetchTokenTraderPnlPie,
 } from "../lib/api/token";
 import type {
   TokenCandle,
   TokenDetail as TokenDetailData,
   TokenHourlyMetric,
 } from "../types/api/token";
+import type { WalletPnlBucket, WalletPnlPie } from "../types/api/walletPnl";
+import { BucketHistogramChart } from "./charts/BucketHistogramChart";
 import { CandlestickChart, parseUtcTimestamp } from "./charts/CandlestickChart";
 import { ChartCard } from "./charts/ChartCard";
+import { PieChart, pieSliceColor } from "./charts/PieChart";
 import { TimeSeriesChart, type SeriesConfig } from "./charts/TimeSeriesChart";
 
 /** Fetch state of the token's market metadata. */
@@ -32,6 +37,12 @@ type HourlyState =
   | { status: "loaded"; metrics: TokenHourlyMetric[] }
   | { status: "error"; message: string };
 
+/** Fetch state of the token's trader PnL distribution (buckets + pie). */
+type DistributionState =
+  | { status: "loading" }
+  | { status: "loaded"; buckets: WalletPnlBucket[]; pie: WalletPnlPie[] }
+  | { status: "error"; message: string };
+
 /** Shared card shell, matching ChartCard / WalletDetail. */
 const CARD_CLASSES =
   "flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm";
@@ -41,6 +52,9 @@ const PRICE_TITLE = "5-minute price";
 
 /** Section heading above the hourly activity charts. */
 const ACTIVITY_HEADING = "Token activity";
+
+/** Section heading above the trader PnL distribution charts. */
+const DISTRIBUTION_HEADING = "Trader distribution";
 
 /** Palette hues reused from the shared chart tokens (see dashboard.ts). */
 const COLORS = {
@@ -197,13 +211,110 @@ function ActivitySection({ state }: { state: HourlyState }): JSX.Element {
 }
 
 /**
+ * Trader distribution section: post-fee PnL histogram + coarse bands pie,
+ * hydrated from the buckets/pie slice independently of the hourly and candle
+ * payloads. Shows a pulse placeholder while loading and an amber error box
+ * on failure; renders nothing when both payloads come back empty.
+ *
+ * @param props - Distribution slice state.
+ * @returns The trader distribution section element.
+ */
+function DistributionSection({
+  state,
+}: {
+  state: DistributionState;
+}): JSX.Element {
+  if (state.status === "loading") {
+    return (
+      <section className={CARD_CLASSES}>
+        <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+          {DISTRIBUTION_HEADING}
+        </h2>
+        <p className="animate-pulse text-sm text-ink-muted">
+          Loading distribution…
+        </p>
+      </section>
+    );
+  }
+  if (state.status === "error") {
+    return (
+      <section className={CARD_CLASSES}>
+        <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+          {DISTRIBUTION_HEADING}
+        </h2>
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="font-semibold">Could not load distribution</p>
+          <p className="mt-1">{state.message}</p>
+        </div>
+      </section>
+    );
+  }
+  if (state.buckets.length === 0 && state.pie.length === 0) {
+    return <></>;
+  }
+  return (
+    <section className="flex min-w-0 flex-col gap-4">
+      <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+        {DISTRIBUTION_HEADING}
+      </h2>
+      <div className="grid gap-8 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
+          <ChartCard
+            className="h-full"
+            title="Trader PnL distribution"
+            description="Traders per post-fee PnL bucket on this token (bars, left axis) vs cumulative share (step line, right axis)"
+            legend={[
+              { label: "Traders", color: "var(--pm-chart-1)" },
+              { label: "Cumulative %", color: "var(--pm-chart-2)" },
+            ]}
+          >
+            <BucketHistogramChart
+              data={state.buckets}
+              noun="Traders"
+              count={(bucket: WalletPnlBucket): number => bucket.trader_count}
+              pct={(bucket: WalletPnlBucket): number => bucket.trader_pct}
+              low={(bucket: WalletPnlBucket): number =>
+                bucket.pnl_post_fee_bucket_low
+              }
+              high={(bucket: WalletPnlBucket): number =>
+                bucket.pnl_post_fee_bucket_high
+              }
+              sum={(bucket: WalletPnlBucket): number => bucket.pnl_post_fee_sum}
+            />
+          </ChartCard>
+        </div>
+        <ChartCard
+          className="h-full"
+          title="Trader PnL bands"
+          description="Traders per coarse gain/loss band on this token"
+          legend={state.pie.map((band: WalletPnlPie, index: number) => ({
+            label: band.pie_bucket,
+            color: pieSliceColor(index),
+          }))}
+        >
+          <PieChart
+            data={state.pie}
+            noun="Traders"
+            pieBucket={(band: WalletPnlPie): string => band.pie_bucket}
+            count={(band: WalletPnlPie): number => band.trader_count}
+            pct={(band: WalletPnlPie): number => band.trader_pct}
+            sum={(band: WalletPnlPie): number => band.pnl_post_fee_sum}
+          />
+        </ChartCard>
+      </div>
+    </section>
+  );
+}
+
+/**
  * Page body for the dedicated token page: fetches the token's market
- * metadata, its 5-minute OHLC candles, and its hourly activity metrics,
- * hydrating them independently. The page title is the market question plus
- * the token's outcome badge; the browser tab title is updated once metadata
- * lands. A 404 from the detail endpoint renders the empty state; any other
- * failure renders the amber error box. The candle and hourly slices render
- * their own loading/error/empty states so one failure never blanks the page.
+ * metadata, its 5-minute OHLC candles, its hourly activity metrics, and its
+ * trader PnL distribution, hydrating them independently. The page title is
+ * the market question plus the token's outcome badge; the browser tab title
+ * is updated once metadata lands. A 404 from the detail endpoint renders
+ * the empty state; any other failure renders the amber error box. The
+ * candle, hourly, and distribution slices render their own loading/error/
+ * empty states so one failure never blanks the page.
  *
  * @param props - Token id from the route param.
  * @returns The token detail element.
@@ -214,6 +325,9 @@ export function TokenDetail({ tokenId }: TokenDetailProps): JSX.Element {
   });
   const [candles, setCandles] = useState<CandlesState>({ status: "loading" });
   const [hourly, setHourly] = useState<HourlyState>({ status: "loading" });
+  const [distribution, setDistribution] = useState<DistributionState>({
+    status: "loading",
+  });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -221,6 +335,7 @@ export function TokenDetail({ tokenId }: TokenDetailProps): JSX.Element {
     setMetadata({ status: "loading" });
     setCandles({ status: "loading" });
     setHourly({ status: "loading" });
+    setDistribution({ status: "loading" });
     const message = (error: unknown, fallback: string): string =>
       error instanceof Error ? error.message : fallback;
     // Metadata chain: 404 → "missing", which aborts the candles request.
@@ -274,6 +389,25 @@ export function TokenDetail({ tokenId }: TokenDetailProps): JSX.Element {
           setHourly({
             status: "error",
             message: message(error, "Failed to load hourly activity."),
+          });
+        }
+      });
+    // Distribution chain: buckets + pie hydrate as one light slice,
+    // independently of the hourly and candle payloads.
+    Promise.all([
+      fetchTokenTraderPnlBuckets(tokenId, controller.signal),
+      fetchTokenTraderPnlPie(tokenId, controller.signal),
+    ])
+      .then(([buckets, pie]) => {
+        if (!cancelled) {
+          setDistribution({ status: "loaded", buckets, pie });
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setDistribution({
+            status: "error",
+            message: message(error, "Failed to load trader distribution."),
           });
         }
       });
@@ -370,6 +504,7 @@ export function TokenDetail({ tokenId }: TokenDetailProps): JSX.Element {
         </ChartCard>
       )}
       <ActivitySection state={hourly} />
+      <DistributionSection state={distribution} />
     </div>
   );
 }
