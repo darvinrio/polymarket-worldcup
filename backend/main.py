@@ -11,6 +11,7 @@ from controllers.overall_controller import (
 )
 from controllers.token_controller import (
     get_token,
+    get_token_hourly_kpis,
     get_token_price,
     get_token_trader_pnl_buckets,
     get_token_trader_pnl_pie,
@@ -43,6 +44,7 @@ app = Litestar(
         get_wallet_position_pie,
         get_token,
         get_token_price,
+        get_token_hourly_kpis,
         get_token_trader_pnl_buckets,
         get_token_trader_pnl_pie,
         get_token_trader_ranking,
