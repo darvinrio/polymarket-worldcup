@@ -207,7 +207,7 @@ each human commit. Do not proceed past a section without explicit permission.
 - **Human reviewer criterion:** `uv run dbt run` + `uv run dbt test` green;
   for one busy token `sum(trader_pct)` ≈ 100 in both bucket and pie views;
   ranking view returns one row per trader for the token.
-- **Commit:** —
+- **Commit:** `dd273d1`
 
 ### 3. Backend hourly endpoint
 - Add `TokenHourlyMetric` to `schemas.py`; add `GET

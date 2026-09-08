@@ -144,6 +144,16 @@ class TokenCandle(Struct):
     n_entries: int
 
 
+class TokenHourlyMetric(Struct):
+    """One hour of trading activity for a token."""
+
+    bucket_start: datetime
+    active_traders: int
+    new_traders: int
+    volume_shares_notional: float
+    volume_usd: float
+
+
 class TokenMarket(Struct):
     """One token's market metadata row from stg__wc_markets."""
 

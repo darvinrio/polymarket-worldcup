@@ -6,7 +6,13 @@ import duckdb
 from litestar import get
 from litestar.exceptions import NotFoundException
 
-from schemas import TokenCandle, TokenDetail, TokenMarket, TokenMarketRow
+from schemas import (
+    TokenCandle,
+    TokenDetail,
+    TokenHourlyMetric,
+    TokenMarket,
+    TokenMarketRow,
+)
 
 TOKEN_CANDLES_QUERY = """
 SELECT
@@ -17,6 +23,21 @@ SELECT
     CAST(close AS DOUBLE) AS close,
     CAST(n_entries AS BIGINT) AS n_entries
 FROM fct__clob_candles_5m
+WHERE token_id = ?
+    AND bucket_start >= COALESCE(CAST(? AS TIMESTAMP), '-infinity'::TIMESTAMP)
+    AND bucket_start <= COALESCE(CAST(? AS TIMESTAMP), 'infinity'::TIMESTAMP)
+ORDER BY bucket_start DESC
+LIMIT ?
+"""
+
+TOKEN_HOURLY_QUERY = """
+SELECT
+    bucket_start,
+    CAST(active_traders AS BIGINT) AS active_traders,
+    CAST(new_traders AS BIGINT) AS new_traders,
+    CAST(volume_shares_notional AS DOUBLE) AS volume_shares_notional,
+    CAST(volume_usd AS DOUBLE) AS volume_usd
+FROM fct__token__hourly_metrics
 WHERE token_id = ?
     AND bucket_start >= COALESCE(CAST(? AS TIMESTAMP), '-infinity'::TIMESTAMP)
     AND bucket_start <= COALESCE(CAST(? AS TIMESTAMP), 'infinity'::TIMESTAMP)
@@ -118,6 +139,33 @@ def get_token_price(
     candles = [TokenCandle(*row) for row in rows]
     candles.reverse()
     return candles
+
+
+@get("/token_id/{token_id:str}/hourly", sync_to_thread=False)
+def get_token_hourly(
+    db: duckdb.DuckDBPyConnection,
+    token_id: str,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    limit: int = 500,
+) -> list[TokenHourlyMetric]:
+    """Return hourly activity metrics for a token, ascending by bucket.
+
+    Args:
+        db: Read-only DuckDB connection from the app lifespan.
+        token_id: Polymarket token id to fetch metrics for.
+        start: Optional inclusive lower bound on bucket start.
+        end: Optional inclusive upper bound on bucket start.
+        limit: Maximum number of hourly rows; the most recent are kept.
+
+    Returns:
+        Up to ``limit`` hourly rows ordered ascending by bucket start. Empty
+        when the token has no hourly activity.
+    """
+    rows = db.execute(TOKEN_HOURLY_QUERY, [token_id, start, end, limit]).fetchall()
+    metrics = [TokenHourlyMetric(*row) for row in rows]
+    metrics.reverse()
+    return metrics
 
 
 @get("/token_id/{token_id:str}", sync_to_thread=False)
