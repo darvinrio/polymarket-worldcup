@@ -58,3 +58,35 @@ export interface TokenDetail {
   /** The other token sharing the same condition id. */
   complementary: TokenMarket;
 }
+
+/** One hour of trading activity for a token. */
+export interface TokenHourlyMetric {
+  /** Start of the hourly bucket (UTC timestamp string). */
+  bucket_start: string;
+  /** Distinct traders who traded the token during the hour. */
+  active_traders: number;
+  /** Traders whose first-ever trade on this token fell in the hour. */
+  new_traders: number;
+  /** Shares notional traded during the hour. */
+  volume_shares_notional: number;
+  /** USD traded during the hour. */
+  volume_usd: number;
+}
+
+/** One trader's PnL restricted to a single token. */
+export interface TokenTraderRankRow {
+  /** Wallet address (hex) of the trader. */
+  trader: string;
+  /** PnL on this token before fees, in USD. */
+  pnl: number;
+  /** PnL on this token after fees, in USD. */
+  pnl_post_fee: number;
+}
+
+/** Top and bottom traders by post-fee PnL on one token. */
+export interface TokenTraderRanking {
+  /** The 10 most profitable traders on the token, best first. */
+  top: TokenTraderRankRow[];
+  /** The 10 least profitable traders on the token, worst first. */
+  bottom: TokenTraderRankRow[];
+}
