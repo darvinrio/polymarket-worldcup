@@ -105,21 +105,22 @@ models:
     description: >
       One row per token price point: every clob trade priced as
       usd / abs(shares_delta), plus one resolution row per token at
-      greatest(market_end_time, resolved_on_timestamp) priced at
-      settlement_value. Trade rows carry block_number/evt_index; resolution
-      rows leave them null. Matches the final_price_df logic from
+      res_block_time (the resolution transaction's block timestamp) priced at
+      settlement_value. Trade rows carry their fill block_number/evt_index;
+      resolution rows carry the resolution transaction's block_number/evt_index
+      (res_block_number/res_evt_index). Matches the final_price_df logic from
       analytics/archive/per_position_pnl.py. Stored sorted by token_id,
       block_time. Multiple fills can share (token_id, block_time), so there is
       no unique key.
     columns:
       - name: block_time
-        description: Trade timestamp for clob rows; resolution time for resolution rows.
+        description: Trade timestamp for clob rows; resolution tx block_time for resolution rows.
         data_tests:
           - not_null
       - name: block_number
-        description: Block of the clob fill; null on resolution rows.
+        description: Block of the clob fill; resolution tx block on resolution rows.
       - name: evt_index
-        description: Event index of the clob fill; null on resolution rows.
+        description: Event index of the clob fill; resolution tx event index on resolution rows.
       - name: token_id
         description: Polymarket token id (market outcome asset).
         data_tests:

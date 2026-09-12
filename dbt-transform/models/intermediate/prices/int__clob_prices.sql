@@ -16,18 +16,15 @@ with trade_prices as (
 resolution_prices as (
 
     select
-        greatest(
-            try_cast(market_end_time as timestamp),
-            try_cast(resolved_on_timestamp as timestamp)
-        ) as block_time,
-        cast(null as bigint) as block_number,
-        cast(null as bigint) as evt_index,
+        res_block_time as block_time,
+        try_cast(res_block_number as bigint) as block_number,
+        try_cast(res_evt_index as bigint) as evt_index,
         token_id,
         settlement_value as price
     from {{ ref('stg__wc_markets') }}
     where
         settlement_value is not null
-        and try_cast(resolved_on_timestamp as timestamp) is not null
+        and res_block_time is not null
 
 ),
 

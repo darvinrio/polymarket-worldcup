@@ -38,7 +38,7 @@ models:
   - name: stg__wc_markets
     description: >
       World Cup markets staged for analytics, one row per token. Materialized as
-      a table carrying the full raw column set (14 columns) so market context
+      a table carrying the full raw column set (18 columns) so market context
       flows into downstream analytics.
     columns:
       - name: token_id
@@ -70,6 +70,10 @@ models:
         description: Market open timestamp (UTC); null where unavailable.
       - name: market_end_time
         description: Market close timestamp (UTC); null where unavailable.
+      - name: game_start_time
+        description: >
+          Scheduled start of the underlying match (UTC); only populated for
+          match markets, null for non-match questions (e.g. worldcup winner).
       - name: resolved_on_timestamp
         description: Resolution timestamp (UTC); null where unavailable.
       - name: orders_end_time
@@ -84,3 +88,9 @@ models:
           - not_null
       - name: settlement_value
         description: USD value of a resolved token, 1.0 for YES on resolved markets.
+      - name: res_block_time
+        description: Block timestamp of the resolution transaction (UTC); null for unresolved markets.
+      - name: res_block_number
+        description: Block number of the resolution transaction, stored as text by the scraper.
+      - name: res_evt_index
+        description: Event index within the resolution transaction, stored as text by the scraper.
