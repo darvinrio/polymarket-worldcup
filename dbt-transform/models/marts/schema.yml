@@ -178,6 +178,29 @@ models:
         data_tests:
           - not_null
 
+  - name: fct__daily_oi
+    description: >
+      Table of platform-wide daily open interest: one row per UTC day with
+      the cumulative sum of signed shares_delta (no partition, summed over
+      all tokens) over the six OI trade types (merge, split,
+      clob__buy__split, clob__sell__merge, convert_from_no, convert_to_yes)
+      in stg__wc_events, in shares. OI does not decay on redemption or
+      resolution — only these six delta types move it. Sparse: rows exist
+      only for days with OI events; cumulative balance carries forward over
+      gaps. Read directly by the backend overall OI endpoint.
+    columns:
+      - name: metric_date
+        description: UTC calendar day derived from block_time.
+        data_tests:
+          - unique
+          - not_null
+      - name: oi
+        description: >
+          Platform-wide cumulative signed shares_delta through this day,
+          across the six OI trade types (shares outstanding).
+        data_tests:
+          - not_null
+
   - name: fct__overall__wallet_pnl_buckets
     description: >
       Histogram-ready fact view: one row per signed power-of-10 PnL bucket over
@@ -370,6 +393,33 @@ models:
           - not_null
       - name: pnl_post_fee_sum
         description: Sum of post-fee PnL across the token's traders in the band.
+        data_tests:
+          - not_null
+
+  - name: fct__token__daily_oi
+    description: >
+      Table of daily token-scoped open interest: one row per token per UTC
+      day with the cumulative sum of signed shares_delta over the six OI
+      trade types (merge, split, clob__buy__split, clob__sell__merge,
+      convert_from_no, convert_to_yes) in stg__wc_events, in shares. OI does
+      not decay on redemption or resolution — only these six delta types
+      move it. Sparse: rows exist only for days with OI events; cumulative
+      balance carries forward over gaps. Read directly by the backend token
+      OI endpoint. Composite uniqueness of (token_id, metric_date) is
+      enforced by the singular test tests/unique_fct__token__daily_oi.sql.
+    columns:
+      - name: token_id
+        description: Polymarket token id (market outcome asset).
+        data_tests:
+          - not_null
+      - name: metric_date
+        description: UTC calendar day derived from block_time.
+        data_tests:
+          - not_null
+      - name: oi
+        description: >
+          Cumulative signed shares_delta through this day for the token,
+          across the six OI trade types (shares outstanding).
         data_tests:
           - not_null
 
