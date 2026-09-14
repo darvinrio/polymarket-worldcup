@@ -80,7 +80,7 @@ human commit. Do not proceed without explicit permission.
 - **Human reviewer criterion:** `uv run dbt parse`, `uv run dbt run`,
   `uv run dbt test` pass; spot-check one busy token — mart's final `oi`
   equals a manual query of the six-type signed `shares_delta` sum.
-- **Commit:** —
+- **Commit:** `833441b`
 
 ### 2. Backend endpoints
 - Add `DailyOi`/`TokenOi` to `schemas.py`; add the two queries + handlers
@@ -91,7 +91,7 @@ human commit. Do not proceed without explicit permission.
   'http://localhost:8000/overall_daily_oi'` and
   `curl 'http://localhost:8000/token_id/<known_id>/oi?limit=24'` return
   ascending rows; checklist green.
-- **Commit:** —
+- **Commit:** `e90264f`
 
 ### 3. Frontend API + KPI OI section
 - Add `DailyOi`/`TokenOi` types + parsers + `fetchOverallDailyOi` /
@@ -101,18 +101,21 @@ human commit. Do not proceed without explicit permission.
   states. Run `bun format`; type check.
 - **Human reviewer criterion:** `/kpi` renders the OI area chart below the
   two scope columns; backend-down shows the amber error, not a blank page.
-- **Commit:** —
+- **Commit:** `ade5d22`
 
 ### 4. Token page OI card
 - Add the oi fetch slice + "Open interest" `ChartCard` to
   `TokenDetail.tsx` below the price chart.
 - **Human reviewer criterion:** `/token/[token_id]` shows the OI card for a
   busy token; a token with no OI events renders the empty state.
-- **Commit:** —
+- **Commit:** `d0fab8f`
 
 ### 5. Full verification
 - dbt: `uv run dbt debug`, `parse`, `run`, `test`. Backend checklist.
   Frontend: `bun format`, type check/build.
 - **Human reviewer criterion:** all green; spot-check `/kpi` and
   `/token/[token_id]` for busy + sparse tokens.
-- **Commit:** —
+- **Commit:** — (verification only; all checks green on 2026-09-14. Note:
+  `bun run build` prerenders `/pnl` and needs a live backend — port 8000
+  squatted by an unrelated Docker container, use
+  `BACKEND_URL=http://localhost:8001`.)
