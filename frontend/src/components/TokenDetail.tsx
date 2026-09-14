@@ -3,10 +3,12 @@ import {
   fetchTokenCandles,
   fetchTokenDetail,
   fetchTokenHourlyMetrics,
+  fetchTokenOi,
   fetchTokenTraderPnlBuckets,
   fetchTokenTraderPnlPie,
   fetchTokenTraderRanking,
 } from "../lib/api/token";
+import type { TokenOi } from "../types/api/openInterest";
 import type {
   TokenCandle,
   TokenDetail as TokenDetailData,
@@ -53,12 +55,19 @@ type RankingState =
   | { status: "loaded"; ranking: TokenTraderRanking }
   | { status: "error"; message: string };
 
+/** Fetch state of the token's daily open interest. */
+type OiState =
+  | { status: "loading" }
+  | { status: "loaded"; rows: TokenOi[] }
+  | { status: "error"; message: string };
+
 /** Shared card shell, matching ChartCard / WalletDetail. */
 const CARD_CLASSES =
   "flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm";
 
 /** Chart card headings. */
 const PRICE_TITLE = "5-minute price";
+const OI_TITLE = "Open interest";
 
 /** Section heading above the hourly activity charts. */
 const ACTIVITY_HEADING = "Token activity";
@@ -119,6 +128,20 @@ const VOLUME_USD_SERIES: readonly SeriesConfig<TokenHourlyMetric>[] = [
 /** Extracts the UTC hour a token hourly row is plotted at. */
 const hourlyTime = (row: TokenHourlyMetric): Date =>
   parseUtcTimestamp(row.bucket_start);
+
+/** Series for the token's daily open-interest area chart. */
+const OPEN_INTEREST_SERIES: readonly SeriesConfig<TokenOi>[] = [
+  {
+    id: "oi",
+    label: "Open interest",
+    kind: "area",
+    accessor: (row: TokenOi): number => row.oi,
+    color: "var(--pm-chart-5)",
+  },
+];
+
+/** Extracts the UTC day a token OI row is plotted at. */
+const oiTime = (row: TokenOi): Date => new Date(`${row.metric_date}T00:00:00Z`);
 
 /** Props for the TokenDetail island. */
 export interface TokenDetailProps {
@@ -409,6 +432,7 @@ export function TokenDetail({ tokenId }: TokenDetailProps): JSX.Element {
     status: "loading",
   });
   const [ranking, setRanking] = useState<RankingState>({ status: "loading" });
+  const [oi, setOi] = useState<OiState>({ status: "loading" });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -418,6 +442,7 @@ export function TokenDetail({ tokenId }: TokenDetailProps): JSX.Element {
     setHourly({ status: "loading" });
     setDistribution({ status: "loading" });
     setRanking({ status: "loading" });
+    setOi({ status: "loading" });
     const message = (error: unknown, fallback: string): string =>
       error instanceof Error ? error.message : fallback;
     // Metadata chain: 404 → "missing", which aborts the candles request.
@@ -506,6 +531,22 @@ export function TokenDetail({ tokenId }: TokenDetailProps): JSX.Element {
           setRanking({
             status: "error",
             message: message(error, "Failed to load trader rankings."),
+          });
+        }
+      });
+    // OI chain: hydrates independently on the shared controller, so a
+    // metadata 404 aborts it like the other requests.
+    fetchTokenOi(tokenId, controller.signal)
+      .then((payload) => {
+        if (!cancelled) {
+          setOi({ status: "loaded", rows: payload });
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setOi({
+            status: "error",
+            message: message(error, "Failed to load open interest."),
           });
         }
       });
@@ -599,6 +640,47 @@ export function TokenDetail({ tokenId }: TokenDetailProps): JSX.Element {
           ]}
         >
           <CandlestickChart data={candles.candles} />
+        </ChartCard>
+      )}
+      {oi.status === "loading" ? (
+        <ChartCard
+          title={OI_TITLE}
+          description="Cumulative open interest in shares (end of day)"
+        >
+          <p className="animate-pulse py-24 text-center text-sm text-ink-muted">
+            Loading open interest…
+          </p>
+        </ChartCard>
+      ) : oi.status === "error" ? (
+        <ChartCard
+          title={OI_TITLE}
+          description="Cumulative open interest in shares (end of day)"
+        >
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            <p className="font-semibold">Could not load open interest</p>
+            <p className="mt-1">{oi.message}</p>
+          </div>
+        </ChartCard>
+      ) : oi.rows.length === 0 ? (
+        <ChartCard
+          title={OI_TITLE}
+          description="Cumulative open interest in shares (end of day)"
+        >
+          <p className="py-24 text-center text-sm text-ink-muted">
+            No open interest events for this token.
+          </p>
+        </ChartCard>
+      ) : (
+        <ChartCard
+          title={OI_TITLE}
+          description="Cumulative open interest in shares (end of day)"
+          legend={[{ label: "Open interest", color: "var(--pm-chart-5)" }]}
+        >
+          <TimeSeriesChart
+            data={oi.rows}
+            time={oiTime}
+            series={OPEN_INTEREST_SERIES}
+          />
         </ChartCard>
       )}
       <ActivitySection state={hourly} />
