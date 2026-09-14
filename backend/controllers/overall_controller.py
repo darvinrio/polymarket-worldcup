@@ -1,10 +1,13 @@
-"""Overall domain endpoints: daily KPI metrics and wallet PnL distributions."""
+"""Overall domain endpoints: daily KPI metrics, open interest, and wallet PnL distributions."""
+
+from datetime import date
 
 import duckdb
 from litestar import get
 
 from schemas import (
     DailyKpi,
+    DailyOi,
     WalletPnlBucket,
     WalletPnlPie,
     WalletPnlRanking,
@@ -28,6 +31,17 @@ SELECT
     CAST(clob_volume_usd AS DOUBLE) AS clob_volume_usd
 FROM fct__daily_activity_metrics
 ORDER BY metric_date
+"""
+
+OVERALL_DAILY_OI_QUERY = """
+SELECT
+    metric_date,
+    CAST(oi AS DOUBLE) AS oi
+FROM fct__daily_oi
+WHERE metric_date >= COALESCE(CAST(? AS DATE), '-infinity'::DATE)
+    AND metric_date <= COALESCE(CAST(? AS DATE), 'infinity'::DATE)
+ORDER BY metric_date DESC
+LIMIT ?
 """
 
 TOP_PNL_QUERY = """
@@ -126,6 +140,30 @@ def get_overall_daily_kpi(db: duckdb.DuckDBPyConnection) -> list[DailyKpi]:
     """
     rows = db.execute(DAILY_KPI_QUERY).fetchall()
     return [DailyKpi(*row) for row in rows]
+
+
+@get("/overall_daily_oi", sync_to_thread=False)
+def get_overall_daily_oi(
+    db: duckdb.DuckDBPyConnection,
+    start: date | None = None,
+    end: date | None = None,
+    limit: int = 500,
+) -> list[DailyOi]:
+    """Return platform-wide daily open interest, ascending by date.
+
+    Args:
+        db: Read-only DuckDB connection from the app lifespan.
+        start: Optional inclusive lower bound on metric date.
+        end: Optional inclusive upper bound on metric date.
+        limit: Maximum number of rows; the most recent are kept.
+
+    Returns:
+        Up to ``limit`` rows ordered ascending by metric date.
+    """
+    rows = db.execute(OVERALL_DAILY_OI_QUERY, [start, end, limit]).fetchall()
+    oi = [DailyOi(*row) for row in rows]
+    oi.reverse()
+    return oi
 
 
 @get("/overall_wallet_pnl_ranking", sync_to_thread=False)

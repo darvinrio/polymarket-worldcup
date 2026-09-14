@@ -23,6 +23,13 @@ class DailyKpi(Struct):
     clob_volume_usd: float
 
 
+class DailyOi(Struct):
+    """Platform-wide daily open interest, in shares."""
+
+    metric_date: date
+    oi: float
+
+
 class WalletPnlRow(Struct):
     """Aggregate PnL and activity for a single trader."""
 
@@ -152,6 +159,13 @@ class TokenHourlyMetric(Struct):
     new_traders: int
     volume_shares_notional: float
     volume_usd: float
+
+
+class TokenOi(Struct):
+    """One day of open interest for a token, in shares."""
+
+    metric_date: date
+    oi: float
 
 
 class TokenTraderRankRow(Struct):

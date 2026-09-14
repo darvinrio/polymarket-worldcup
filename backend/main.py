@@ -5,6 +5,7 @@ from litestar.di import Provide
 
 from controllers.overall_controller import (
     get_overall_daily_kpi,
+    get_overall_daily_oi,
     get_overall_wallet_pnl_buckets,
     get_overall_wallet_pnl_pie,
     get_overall_wallet_pnl_ranking,
@@ -12,6 +13,7 @@ from controllers.overall_controller import (
 from controllers.token_controller import (
     get_token,
     get_token_hourly_kpis,
+    get_token_oi,
     get_token_price,
     get_token_trader_pnl_buckets,
     get_token_trader_pnl_pie,
@@ -35,6 +37,7 @@ async def hello_there() -> dict[str, str]:
 app = Litestar(
     route_handlers=[
         get_overall_daily_kpi,
+        get_overall_daily_oi,
         get_overall_wallet_pnl_ranking,
         get_overall_wallet_pnl_buckets,
         get_overall_wallet_pnl_pie,
@@ -45,6 +48,7 @@ app = Litestar(
         get_token,
         get_token_price,
         get_token_hourly_kpis,
+        get_token_oi,
         get_token_trader_pnl_buckets,
         get_token_trader_pnl_pie,
         get_token_trader_ranking,

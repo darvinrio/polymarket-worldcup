@@ -1,6 +1,6 @@
-"""Token page endpoints: 5m price candles and market metadata for a token."""
+"""Token page endpoints: 5m price candles, daily open interest, and market metadata."""
 
-from datetime import datetime
+from datetime import date, datetime
 
 import duckdb
 from litestar import get
@@ -12,6 +12,7 @@ from schemas import (
     TokenHourlyMetric,
     TokenMarket,
     TokenMarketRow,
+    TokenOi,
     TokenTraderRanking,
     TokenTraderRankRow,
     WalletPnlBucket,
@@ -46,6 +47,18 @@ WHERE token_id = ?
     AND bucket_start >= COALESCE(CAST(? AS TIMESTAMP), '-infinity'::TIMESTAMP)
     AND bucket_start <= COALESCE(CAST(? AS TIMESTAMP), 'infinity'::TIMESTAMP)
 ORDER BY bucket_start DESC
+LIMIT ?
+"""
+
+TOKEN_DAILY_OI_QUERY = """
+SELECT
+    metric_date,
+    CAST(oi AS DOUBLE) AS oi
+FROM fct__token__daily_oi
+WHERE token_id = ?
+    AND metric_date >= COALESCE(CAST(? AS DATE), '-infinity'::DATE)
+    AND metric_date <= COALESCE(CAST(? AS DATE), 'infinity'::DATE)
+ORDER BY metric_date DESC
 LIMIT ?
 """
 
@@ -215,6 +228,33 @@ def get_token_hourly_kpis(
     metrics = [TokenHourlyMetric(*row) for row in rows]
     metrics.reverse()
     return metrics
+
+
+@get("/token_id/{token_id:str}/oi", sync_to_thread=False)
+def get_token_oi(
+    db: duckdb.DuckDBPyConnection,
+    token_id: str,
+    start: date | None = None,
+    end: date | None = None,
+    limit: int = 500,
+) -> list[TokenOi]:
+    """Return daily open interest for a token, ascending by date.
+
+    Args:
+        db: Read-only DuckDB connection from the app lifespan.
+        token_id: Polymarket token id to fetch open interest for.
+        start: Optional inclusive lower bound on metric date.
+        end: Optional inclusive upper bound on metric date.
+        limit: Maximum number of rows; the most recent are kept.
+
+    Returns:
+        Up to ``limit`` rows ordered ascending by metric date. Empty when
+        the token has no OI events.
+    """
+    rows = db.execute(TOKEN_DAILY_OI_QUERY, [token_id, start, end, limit]).fetchall()
+    oi = [TokenOi(*row) for row in rows]
+    oi.reverse()
+    return oi
 
 
 @get("/token_id/{token_id:str}/trader_pnl_buckets", sync_to_thread=False)
