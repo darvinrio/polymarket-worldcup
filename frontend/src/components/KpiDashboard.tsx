@@ -86,14 +86,6 @@ export function KpiDashboard(): JSX.Element {
       <div className="rounded-xl border border-amber-300 bg-amber-50 p-6 text-sm text-amber-900">
         <p className="font-semibold">Could not load daily KPIs</p>
         <p className="mt-1">{errorMessage}</p>
-        <p className="mt-3 text-xs">
-          Make sure the backend is running:{" "}
-          <code className="rounded bg-amber-100 px-1 py-0.5">
-            uv run litestar --app main:app run --reload
-          </code>{" "}
-          from{" "}
-          <code className="rounded bg-amber-100 px-1 py-0.5">backend/</code>.
-        </p>
       </div>
     );
   }
@@ -167,15 +159,6 @@ export function KpiDashboard(): JSX.Element {
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-6 text-sm text-amber-900">
             <p className="font-semibold">Could not load open interest</p>
             <p className="mt-1">{oiErrorMessage}</p>
-            <p className="mt-3 text-xs">
-              Make sure the backend is running:{" "}
-              <code className="rounded bg-amber-100 px-1 py-0.5">
-                uv run litestar --app main:app run --reload
-              </code>{" "}
-              from{" "}
-              <code className="rounded bg-amber-100 px-1 py-0.5">backend/</code>
-              .
-            </p>
           </div>
         ) : oiRows === null ? (
           <p className="animate-pulse text-sm text-ink-muted">
