@@ -1,21 +1,37 @@
 import { useEffect, useState, type JSX } from "react";
 import { CHART_SECTIONS } from "../config/dashboard";
-import { fetchOverallDailyKpi } from "../lib/api/overall";
+import { fetchOverallDailyKpi, fetchOverallDailyOi } from "../lib/api/overall";
 import { formatTooltipDate } from "../lib/format";
 import type { DailyKpi } from "../types/api/dailyKpi";
+import type { TokenOi } from "../types/api/openInterest";
 import { ChartCard } from "./charts/ChartCard";
-import { TimeSeriesChart } from "./charts/TimeSeriesChart";
+import { TimeSeriesChart, type SeriesConfig } from "./charts/TimeSeriesChart";
+
+/** Series for the platform-wide open-interest area chart (all markets). */
+const OPEN_INTEREST_SERIES: readonly SeriesConfig<TokenOi>[] = [
+  {
+    id: "oi",
+    label: "Open interest",
+    kind: "area",
+    accessor: (row: TokenOi): number => row.oi,
+    color: "var(--pm-chart-5)",
+  },
+];
 
 /**
  * Dashboard island: loads daily KPIs from /api/overall_daily_kpi and renders the
  * configured chart sections (CLOB only on the left, all markets on the
- * right) with loading and error states.
+ * right) with loading and error states. Below the two scope columns, an
+ * independently hydrated slice renders the platform-wide open-interest
+ * area chart with its own loading/error/empty states.
  *
  * @returns The dashboard element.
  */
 export function KpiDashboard(): JSX.Element {
   const [rows, setRows] = useState<readonly DailyKpi[] | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [oiRows, setOiRows] = useState<readonly TokenOi[] | null>(null);
+  const [oiErrorMessage, setOiErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -32,6 +48,30 @@ export function KpiDashboard(): JSX.Element {
             error instanceof Error
               ? error.message
               : "Failed to load daily KPIs.",
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+    fetchOverallDailyOi(controller.signal)
+      .then((data) => {
+        if (!cancelled) {
+          setOiRows(data);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setOiErrorMessage(
+            error instanceof Error
+              ? error.message
+              : "Failed to load open interest.",
           );
         }
       });
@@ -119,6 +159,48 @@ export function KpiDashboard(): JSX.Element {
           </section>
         ))}
       </div>
+      <section className="flex min-w-0 flex-col gap-4">
+        <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+          Open interest
+        </h2>
+        {oiErrorMessage !== null ? (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-6 text-sm text-amber-900">
+            <p className="font-semibold">Could not load open interest</p>
+            <p className="mt-1">{oiErrorMessage}</p>
+            <p className="mt-3 text-xs">
+              Make sure the backend is running:{" "}
+              <code className="rounded bg-amber-100 px-1 py-0.5">
+                uv run litestar --app main:app run --reload
+              </code>{" "}
+              from{" "}
+              <code className="rounded bg-amber-100 px-1 py-0.5">backend/</code>
+              .
+            </p>
+          </div>
+        ) : oiRows === null ? (
+          <p className="animate-pulse text-sm text-ink-muted">
+            Loading open interest…
+          </p>
+        ) : oiRows.length === 0 ? (
+          <p className="text-sm text-ink-muted">
+            No open interest rows available yet.
+          </p>
+        ) : (
+          <ChartCard
+            title="Open interest"
+            description="Cumulative platform-wide open interest in shares"
+            legend={[{ label: "Open interest", color: "var(--pm-chart-5)" }]}
+          >
+            <TimeSeriesChart
+              data={oiRows}
+              time={(row: TokenOi): Date =>
+                new Date(`${row.metric_date}T00:00:00Z`)
+              }
+              series={OPEN_INTEREST_SERIES}
+            />
+          </ChartCard>
+        )}
+      </section>
     </div>
   );
 }

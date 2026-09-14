@@ -1,3 +1,4 @@
+import type { TokenOi } from "../../types/api/openInterest";
 import type {
   TokenCandle,
   TokenDetail,
@@ -7,7 +8,11 @@ import type {
   TokenTraderRankRow,
 } from "../../types/api/token";
 import type { WalletPnlBucket, WalletPnlPie } from "../../types/api/walletPnl";
-import { parseWalletPnlBucket, parseWalletPnlPie } from "./overall";
+import {
+  parseDailyOiRow,
+  parseWalletPnlBucket,
+  parseWalletPnlPie,
+} from "./overall";
 import {
   fetchJson,
   fetchJsonOrNull,
@@ -220,6 +225,40 @@ export async function fetchTokenHourlyMetrics(
     signal,
   );
   return parseTokenHourlyMetrics(payload);
+}
+
+/**
+ * Validates a /api/token_id/{token_id}/oi response payload.
+ *
+ * @param value - Parsed JSON body of unknown shape.
+ * @returns A validated list of OI rows, ascending by metric date.
+ * @throws Error when the payload is not a list of TokenOi rows.
+ */
+export function parseTokenOiList(value: unknown): TokenOi[] {
+  const rows = parseList(value, "token_daily_oi", parseDailyOiRow);
+  return rows.sort((a, b) => a.metric_date.localeCompare(b.metric_date));
+}
+
+/**
+ * Fetches a token's daily open interest, ascending by metric date. Reuses
+ * the `DailyOi` row parser — the token endpoint ships the identical shape.
+ *
+ * @param tokenId - Polymarket token id to fetch open interest for.
+ * @param signal - Optional abort signal forwarded to fetch.
+ * @param limit - Maximum number of rows to request (defaults to 500).
+ * @returns The OI rows; an empty list when the token has no OI events.
+ * @throws Error on non-2xx responses, or schema mismatches.
+ */
+export async function fetchTokenOi(
+  tokenId: string,
+  signal?: AbortSignal,
+  limit: number = 500,
+): Promise<TokenOi[]> {
+  const payload: unknown = await fetchJson(
+    `/api/token_id/${encodeURIComponent(tokenId)}/oi?limit=${limit}`,
+    signal,
+  );
+  return parseTokenOiList(payload);
 }
 
 /**

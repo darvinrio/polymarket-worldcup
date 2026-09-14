@@ -1,4 +1,5 @@
 import type { DailyKpi } from "../../types/api/dailyKpi";
+import type { DailyOi } from "../../types/api/openInterest";
 import type {
   WalletPnlBucket,
   WalletPnlPie,
@@ -105,6 +106,59 @@ export async function fetchOverallDailyKpi(
 ): Promise<DailyKpi[]> {
   const payload: unknown = await fetchJson("/api/overall_daily_kpi", signal);
   return parseOverallDailyKpiList(payload);
+}
+
+/**
+ * Validates one unknown response element into a DailyOi. Also used by the
+ * token-scoped open-interest endpoint, which ships the identical shape.
+ *
+ * @param value - Raw element from the JSON array.
+ * @param label - Field path used in error messages.
+ * @returns A fully validated DailyOi row.
+ * @throws Error when the element does not match the DailyOi schema.
+ */
+export function parseDailyOiRow(value: unknown, label: string): DailyOi {
+  if (!isRecord(value)) {
+    throw new Error(`${label}: expected an object`);
+  }
+  if (
+    typeof value.metric_date !== "string" ||
+    !ISO_DATE_PATTERN.test(value.metric_date)
+  ) {
+    throw new Error(`${label}.metric_date: expected an ISO date string`);
+  }
+  return {
+    metric_date: value.metric_date,
+    oi: parseFiniteNumber(value.oi, `${label}.oi`),
+  };
+}
+
+/**
+ * Validates the full /api/overall_daily_oi response payload.
+ *
+ * @param value - Parsed JSON body of unknown shape.
+ * @returns Validated rows sorted ascending by metric_date.
+ * @throws Error when the payload is not an array of DailyOi rows.
+ */
+export function parseOverallDailyOiList(value: unknown): DailyOi[] {
+  return parseList(value, "overall_daily_oi", parseDailyOiRow).sort((a, b) =>
+    a.metric_date.localeCompare(b.metric_date),
+  );
+}
+
+/**
+ * Fetches platform-wide daily open interest from the backend via the
+ * dev-server API proxy.
+ *
+ * @param signal - Optional abort signal forwarded to fetch.
+ * @returns Validated rows sorted ascending by metric_date.
+ * @throws Error on non-2xx responses or schema mismatches.
+ */
+export async function fetchOverallDailyOi(
+  signal?: AbortSignal,
+): Promise<DailyOi[]> {
+  const payload: unknown = await fetchJson("/api/overall_daily_oi", signal);
+  return parseOverallDailyOiList(payload);
 }
 
 /**
