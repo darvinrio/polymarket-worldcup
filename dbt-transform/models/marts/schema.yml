@@ -62,6 +62,99 @@ models:
         data_tests:
           - not_null
 
+  - name: fct__daily_volumes
+    description: >
+      One row per UTC day with trade volumes in notional shares and USD,
+      scoped several ways: all activity, CLOB-only, CLOB full-order buy/sell,
+      CLOB split-buy / merge-sell, and extended variants that combine
+      full-order with split/merge flow. Aggregated from stg__wc_events.
+    columns:
+      - name: metric_date
+        description: UTC calendar day derived from block_time.
+        data_tests:
+          - unique
+          - not_null
+      - name: volume_notional
+        description: Sum of shares_notional across all trade types.
+        data_tests:
+          - not_null
+      - name: volume_usd
+        description: Sum of usd across all trade types.
+        data_tests:
+          - not_null
+      - name: clob_volume_notional
+        description: Sum of shares_notional restricted to CLOB trades.
+        data_tests:
+          - not_null
+      - name: clob_volume_usd
+        description: Sum of usd restricted to CLOB trades.
+        data_tests:
+          - not_null
+      - name: clob_full_order_buy_volume_notional
+        description: Sum of shares_notional for clob__buy__full_order trades.
+        data_tests:
+          - not_null
+      - name: clob_full_order_buy_volume_usd
+        description: Sum of usd for clob__buy__full_order trades.
+        data_tests:
+          - not_null
+      - name: clob_full_order_sell_volume_notional
+        description: Sum of shares_notional for clob__sell__full_order trades.
+        data_tests:
+          - not_null
+      - name: clob_full_order_sell_volume_usd
+        description: Sum of usd for clob__sell__full_order trades.
+        data_tests:
+          - not_null
+      - name: clob_full_order_volume_notional
+        description: clob_full_order_buy + clob_full_order_sell notional.
+        data_tests:
+          - not_null
+      - name: clob_full_order_volume_usd
+        description: clob_full_order_buy + clob_full_order_sell USD.
+        data_tests:
+          - not_null
+      - name: clob_split_buy_volume_notional
+        description: Sum of shares_notional for clob__buy__split trades.
+        data_tests:
+          - not_null
+      - name: clob_split_buy_volume_usd
+        description: Sum of usd for clob__buy__split trades.
+        data_tests:
+          - not_null
+      - name: clob_merge_sell_volume_notional
+        description: Sum of shares_notional for clob__sell__merge trades.
+        data_tests:
+          - not_null
+      - name: clob_merge_sell_volume_usd
+        description: Sum of usd for clob__sell__merge trades.
+        data_tests:
+          - not_null
+      - name: clob_extended_buy_volume_notional
+        description: clob_full_order_buy + clob_split_buy notional.
+        data_tests:
+          - not_null
+      - name: clob_extended_buy_volume_usd
+        description: clob_full_order_buy + clob_split_buy USD.
+        data_tests:
+          - not_null
+      - name: clob_extended_sell_volume_notional
+        description: clob_full_order_sell + clob_merge_sell notional.
+        data_tests:
+          - not_null
+      - name: clob_extended_sell_volume_usd
+        description: clob_full_order_sell + clob_merge_sell USD.
+        data_tests:
+          - not_null
+      - name: clob_extended_volume_notional
+        description: All CLOB flow (full-order + split + merge) notional.
+        data_tests:
+          - not_null
+      - name: clob_extended_volume_usd
+        description: All CLOB flow (full-order + split + merge) USD.
+        data_tests:
+          - not_null
+
   - name: fct__wallet__positions_enriched
     description: >
       View over int__positions__summary LEFT JOINed to stg__wc_markets on
