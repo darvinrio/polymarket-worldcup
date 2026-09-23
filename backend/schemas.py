@@ -23,6 +23,32 @@ class DailyKpi(Struct):
     clob_volume_usd: float
 
 
+class DailyVolume(Struct):
+    """Daily trade volumes in notional shares and USD, scoped by CLOB flow."""
+
+    metric_date: date
+    volume_notional: float
+    volume_usd: float
+    clob_volume_notional: float
+    clob_volume_usd: float
+    clob_full_order_buy_volume_notional: float
+    clob_full_order_buy_volume_usd: float
+    clob_full_order_sell_volume_notional: float
+    clob_full_order_sell_volume_usd: float
+    clob_full_order_volume_notional: float
+    clob_full_order_volume_usd: float
+    clob_split_buy_volume_notional: float
+    clob_split_buy_volume_usd: float
+    clob_merge_sell_volume_notional: float
+    clob_merge_sell_volume_usd: float
+    clob_extended_buy_volume_notional: float
+    clob_extended_buy_volume_usd: float
+    clob_extended_sell_volume_notional: float
+    clob_extended_sell_volume_usd: float
+    clob_extended_volume_notional: float
+    clob_extended_volume_usd: float
+
+
 class WalletPnlRow(Struct):
     """Aggregate PnL and activity for a single trader."""
 

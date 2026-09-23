@@ -17,6 +17,7 @@ from controllers.token_controller import (
     get_token_trader_pnl_pie,
     get_token_trader_ranking,
 )
+from controllers.volume_controller import get_overall_daily_volumes
 from controllers.wallet_controller import (
     get_wallet_position_buckets,
     get_wallet_position_pie,
@@ -48,6 +49,7 @@ app = Litestar(
         get_token_trader_pnl_buckets,
         get_token_trader_pnl_pie,
         get_token_trader_ranking,
+        get_overall_daily_volumes,
         hello_there,
     ],
     lifespan=[db_lifespan],
