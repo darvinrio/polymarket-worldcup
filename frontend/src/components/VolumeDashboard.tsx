@@ -1,6 +1,6 @@
 import { useEffect, useState, type JSX } from "react";
 import { fetchOverallDailyVolumes } from "../lib/api/volumes";
-import { formatUsdCompact } from "../lib/format";
+import { formatTooltipDate, formatUsdCompact } from "../lib/format";
 import type { DailyVolume } from "../types/api/dailyVolume";
 import { ChartCard } from "./charts/ChartCard";
 import { TimeSeriesChart, type SeriesConfig } from "./charts/TimeSeriesChart";
@@ -140,12 +140,24 @@ export function VolumeDashboard(): JSX.Element {
   const time = (row: DailyVolume): Date =>
     new Date(`${row.metric_date}T00:00:00Z`);
 
+  const first = rows[0];
+  const last = rows[rows.length - 1];
+  const rangeLabel =
+    first && last
+      ? `${formatTooltipDate(new Date(`${first.metric_date}T00:00:00Z`))} – ${formatTooltipDate(
+          new Date(`${last.metric_date}T00:00:00Z`),
+        )}`
+      : "";
+
   return (
     <div className="flex flex-col gap-8">
       <header>
         <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
           Volumes
         </h1>
+        <p className="mt-1 text-sm text-neutral-500">
+          {rows.length} days · {rangeLabel}
+        </p>
       </header>
       <div className="grid items-start gap-8 lg:grid-cols-2">
         <ChartCard
@@ -153,7 +165,12 @@ export function VolumeDashboard(): JSX.Element {
           description="Daily traded volume in USD, all venues"
           legend={[{ label: "USD", color: "var(--pm-chart-1)" }]}
         >
-          <TimeSeriesChart data={rows} time={time} series={ALL_VOLUME_SERIES} />
+          <TimeSeriesChart
+            data={rows}
+            time={time}
+            series={ALL_VOLUME_SERIES}
+            yTickFormatter={formatUsdCompact}
+          />
         </ChartCard>
         <ChartCard
           title="CLOB trade volume"
@@ -164,6 +181,7 @@ export function VolumeDashboard(): JSX.Element {
             data={rows}
             time={time}
             series={CLOB_VOLUME_SERIES}
+            yTickFormatter={formatUsdCompact}
           />
         </ChartCard>
         <ChartCard
