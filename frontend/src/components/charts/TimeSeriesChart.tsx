@@ -61,6 +61,10 @@ export interface TimeSeriesChartProps<T> {
   height?: number;
   /** Formatter for y-axis ticks (defaults to compact K/M/B). */
   yTickFormatter?: (value: number) => string;
+  /** Formatter for tooltip values (defaults to compact K/M/B). */
+  tooltipValueFormatter?: (value: number) => string;
+  /** Optional accessor computing a bold Total row shown under the series rows in the tooltip. */
+  totalAccessor?: (row: T) => number;
 }
 
 /** Internal date/value pair consumed by the d3 generators. */
@@ -190,6 +194,8 @@ function formatXAxisTick(value: Date | NumberValue): string {
 function tooltipHtml<T>(
   point: Point<T>,
   series: readonly SeriesConfig<T>[],
+  valueFormatter: (value: number) => string,
+  totalAccessor?: (row: T) => number,
 ): string {
   const rows = series
     .map(
@@ -197,11 +203,18 @@ function tooltipHtml<T>(
         `<div style="display:flex;align-items:center;gap:6px;margin-top:3px;">` +
         `<span style="width:8px;height:8px;border-radius:2px;background:${config.color};flex:none;"></span>` +
         `<span style="flex:1;color:#d4d4d4;">${config.label}</span>` +
-        `<span style="font-variant-numeric:tabular-nums;">${formatCompactNumber(config.accessor(point.row))}</span>` +
+        `<span style="font-variant-numeric:tabular-nums;">${valueFormatter(config.accessor(point.row))}</span>` +
         `</div>`,
     )
     .join("");
-  return `<div style="font-weight:600;">${formatTooltipDate(point.date)}</div>${rows}`;
+  const totalRow =
+    totalAccessor === null || totalAccessor === undefined
+      ? ""
+      : `<div style="display:flex;align-items:center;gap:6px;margin-top:5px;border-top:1px solid #525252;padding-top:4px;">` +
+        `<span style="flex:1;color:#fafafa;font-weight:700;">Total</span>` +
+        `<span style="font-variant-numeric:tabular-nums;font-weight:700;">${valueFormatter(totalAccessor(point.row))}</span>` +
+        `</div>`;
+  return `<div style="font-weight:600;">${formatTooltipDate(point.date)}</div>${rows}${totalRow}`;
 }
 
 /**
@@ -210,8 +223,8 @@ function tooltipHtml<T>(
  * areas, crosshair) plus the tooltip. Adding series, switching kinds, or
  * moving a series to the right axis is a config change only.
  *
- * @param props - Data, `time` accessor, series configs, optional height and
- *   tick formatter.
+ * @param props - Data, `time` accessor, series configs, optional height,
+ *   tick/tooltip formatters, and optional tooltip total accessor.
  * @returns The responsive chart element.
  */
 export function TimeSeriesChart<T>({
@@ -220,6 +233,8 @@ export function TimeSeriesChart<T>({
   time,
   height = 280,
   yTickFormatter = formatCompactNumber,
+  tooltipValueFormatter = formatCompactNumber,
+  totalAccessor,
 }: TimeSeriesChartProps<T>): JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
   const size = useChartSize(containerRef);
@@ -433,7 +448,9 @@ export function TimeSeriesChart<T>({
       }
       const cx = xScale(point.date);
       crosshair.attr("x1", cx).attr("x2", cx).style("display", null);
-      tooltip.style("display", null).html(tooltipHtml(point, series));
+      tooltip
+        .style("display", null)
+        .html(tooltipHtml(point, series, tooltipValueFormatter, totalAccessor));
       const tooltipWidth = tooltip.node()?.offsetWidth ?? 170;
       const tooltipHeight = tooltip.node()?.offsetHeight ?? 90;
       const left =
@@ -456,7 +473,15 @@ export function TimeSeriesChart<T>({
       svg.remove();
       tooltip.remove();
     };
-  }, [data, series, time, size, yTickFormatter]);
+  }, [
+    data,
+    series,
+    time,
+    size,
+    yTickFormatter,
+    tooltipValueFormatter,
+    totalAccessor,
+  ]);
 
   const ariaLabel =
     series.length > 0

@@ -1,5 +1,6 @@
 import { useEffect, useState, type JSX } from "react";
 import { fetchOverallDailyVolumes } from "../lib/api/volumes";
+import { formatUsdCompact } from "../lib/format";
 import type { DailyVolume } from "../types/api/dailyVolume";
 import { ChartCard } from "./charts/ChartCard";
 import { TimeSeriesChart, type SeriesConfig } from "./charts/TimeSeriesChart";
@@ -23,6 +24,49 @@ const CLOB_VOLUME_SERIES: readonly SeriesConfig<DailyVolume>[] = [
     kind: "bar",
     accessor: (row: DailyVolume): number => row.clob_volume_usd,
     color: "var(--pm-chart-1)",
+  },
+];
+
+/** CLOB full-order (taker) volume (USD), stacked buy/sell components. */
+const CLOB_FULL_ORDER_SERIES: readonly SeriesConfig<DailyVolume>[] = [
+  {
+    id: "clob_full_order_buy_volume_usd",
+    label: "Buy",
+    kind: "stacked-bar",
+    accessor: (row: DailyVolume): number => row.clob_full_order_buy_volume_usd,
+    color: "var(--pm-chart-2)",
+  },
+  {
+    id: "clob_full_order_sell_volume_usd",
+    label: "Sell",
+    kind: "stacked-bar",
+    accessor: (row: DailyVolume): number => row.clob_full_order_sell_volume_usd,
+    color: "var(--pm-chart-3)",
+  },
+];
+
+/** CLOB extended volume (USD), stacked full-order / split-buy / merge-sell components. */
+const CLOB_EXTENDED_SERIES: readonly SeriesConfig<DailyVolume>[] = [
+  {
+    id: "clob_full_order_volume_usd",
+    label: "Full order",
+    kind: "stacked-bar",
+    accessor: (row: DailyVolume): number => row.clob_full_order_volume_usd,
+    color: "var(--pm-chart-1)",
+  },
+  {
+    id: "clob_split_buy_volume_usd",
+    label: "Split buy",
+    kind: "stacked-bar",
+    accessor: (row: DailyVolume): number => row.clob_split_buy_volume_usd,
+    color: "var(--pm-chart-2)",
+  },
+  {
+    id: "clob_merge_sell_volume_usd",
+    label: "Merge sell",
+    kind: "stacked-bar",
+    accessor: (row: DailyVolume): number => row.clob_merge_sell_volume_usd,
+    color: "var(--pm-chart-3)",
   },
 ];
 
@@ -120,6 +164,45 @@ export function VolumeDashboard(): JSX.Element {
             data={rows}
             time={time}
             series={CLOB_VOLUME_SERIES}
+          />
+        </ChartCard>
+        <ChartCard
+          title="CLOB full-order (taker) volume"
+          description="Daily CLOB full-order volume in USD, stacked by side"
+          legend={[
+            { label: "Buy", color: "var(--pm-chart-2)" },
+            { label: "Sell", color: "var(--pm-chart-3)" },
+          ]}
+        >
+          <TimeSeriesChart
+            data={rows}
+            time={time}
+            series={CLOB_FULL_ORDER_SERIES}
+            tooltipValueFormatter={formatUsdCompact}
+            yTickFormatter={formatUsdCompact}
+            totalAccessor={(row: DailyVolume): number =>
+              row.clob_full_order_volume_usd
+            }
+          />
+        </ChartCard>
+        <ChartCard
+          title="CLOB extended volume"
+          description="Daily CLOB extended volume in USD, stacked by flow"
+          legend={[
+            { label: "Full order", color: "var(--pm-chart-1)" },
+            { label: "Split buy", color: "var(--pm-chart-2)" },
+            { label: "Merge sell", color: "var(--pm-chart-3)" },
+          ]}
+        >
+          <TimeSeriesChart
+            data={rows}
+            time={time}
+            series={CLOB_EXTENDED_SERIES}
+            tooltipValueFormatter={formatUsdCompact}
+            yTickFormatter={formatUsdCompact}
+            totalAccessor={(row: DailyVolume): number =>
+              row.clob_extended_volume_usd
+            }
           />
         </ChartCard>
       </div>
