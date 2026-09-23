@@ -1,2 +1,3 @@
 Charts todo:
-- [] - Same distribution for the largest market
+- [] - OI Charts - with max OI
+- [] - compute vector distance from 0 for conviction
