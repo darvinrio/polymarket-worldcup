@@ -1,0 +1,13 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import VolumeDashboard from "../components/VolumeDashboard";
+---
+
+<BaseLayout
+  title="Volumes"
+  description="Daily trade volumes for Polymarket markets, rebuilt from raw onchain data."
+>
+  <main class="mx-auto max-w-7xl px-6 py-10">
+    <VolumeDashboard client:load />
+  </main>
+</BaseLayout>

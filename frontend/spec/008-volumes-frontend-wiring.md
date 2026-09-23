@@ -16,6 +16,7 @@ showing 4 USD volume charts, following the existing `/kpi` page pattern
 ## TODO list
 
 ### Step 1 — Type + API + plain page
+
 - Create `frontend/src/types/api/dailyVolume.ts`: hand-written mirror of
   `DailyVolume` (msgspec, `backend/schemas.py:26`), JSDoc per field,
   `metric_date: string`
@@ -39,6 +40,7 @@ showing 4 USD volume charts, following the existing `/kpi` page pattern
   card renders if backend is stopped; nav links work on desktop + mobile
 
 ### Step 2 — Stacked charts + tooltip totals
+
 - Extend `TimeSeriesChart.tsx` generically: optional chart prop adding a bold
   **Total** row to the tooltip (total accessor supplied per chart); optional
   tooltip/y-tick value formatter prop (USD pages pass `formatUsdCompact`)
@@ -55,6 +57,7 @@ showing 4 USD volume charts, following the existing `/kpi` page pattern
   `$30.23M`); y-ticks `$`-formatted
 
 ### Step 3 — Polish
+
 - Card titles/descriptions, header with `N days · <date range>` (like
   KpiDashboard), all 4 charts use `formatUsdCompact` ticks
 - Run `bun format` and `bunx astro check` clean
