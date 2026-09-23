@@ -1,4 +1,9 @@
 import { useEffect, useState, type JSX } from "react";
+import {
+  DateRangeToggle,
+  filterByHistoryMode,
+  type HistoryMode,
+} from "./DateRangeToggle";
 import { fetchOverallDailyVolumes } from "../lib/api/volumes";
 import { formatTooltipDate, formatUsdCompact } from "../lib/format";
 import type { DailyVolume } from "../types/api/dailyVolume";
@@ -79,6 +84,7 @@ const CLOB_EXTENDED_SERIES: readonly SeriesConfig<DailyVolume>[] = [
 export function VolumeDashboard(): JSX.Element {
   const [rows, setRows] = useState<readonly DailyVolume[] | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [historyMode, setHistoryMode] = useState<HistoryMode>("recent");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -140,8 +146,10 @@ export function VolumeDashboard(): JSX.Element {
   const time = (row: DailyVolume): Date =>
     new Date(`${row.metric_date}T00:00:00Z`);
 
-  const first = rows[0];
-  const last = rows[rows.length - 1];
+  const visibleRows = filterByHistoryMode(rows, historyMode);
+
+  const first = visibleRows[0];
+  const last = visibleRows[visibleRows.length - 1];
   const rangeLabel =
     first && last
       ? `${formatTooltipDate(new Date(`${first.metric_date}T00:00:00Z`))} – ${formatTooltipDate(
@@ -151,13 +159,16 @@ export function VolumeDashboard(): JSX.Element {
 
   return (
     <div className="flex flex-col gap-8">
-      <header>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
-          Volumes
-        </h1>
-        <p className="mt-1 text-sm text-neutral-500">
-          {rows.length} days · {rangeLabel}
-        </p>
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
+            Volumes
+          </h1>
+          <p className="mt-1 text-sm text-neutral-500">
+            {visibleRows.length} days · {rangeLabel}
+          </p>
+        </div>
+        <DateRangeToggle mode={historyMode} onChange={setHistoryMode} />
       </header>
       <div className="grid items-start gap-8 lg:grid-cols-2">
         <ChartCard
@@ -166,7 +177,7 @@ export function VolumeDashboard(): JSX.Element {
           legend={[{ label: "USD", color: "var(--pm-chart-1)" }]}
         >
           <TimeSeriesChart
-            data={rows}
+            data={visibleRows}
             time={time}
             series={ALL_VOLUME_SERIES}
             yTickFormatter={formatUsdCompact}
@@ -178,7 +189,7 @@ export function VolumeDashboard(): JSX.Element {
           legend={[{ label: "USD", color: "var(--pm-chart-1)" }]}
         >
           <TimeSeriesChart
-            data={rows}
+            data={visibleRows}
             time={time}
             series={CLOB_VOLUME_SERIES}
             yTickFormatter={formatUsdCompact}
@@ -193,7 +204,7 @@ export function VolumeDashboard(): JSX.Element {
           ]}
         >
           <TimeSeriesChart
-            data={rows}
+            data={visibleRows}
             time={time}
             series={CLOB_FULL_ORDER_SERIES}
             tooltipValueFormatter={formatUsdCompact}
@@ -213,7 +224,7 @@ export function VolumeDashboard(): JSX.Element {
           ]}
         >
           <TimeSeriesChart
-            data={rows}
+            data={visibleRows}
             time={time}
             series={CLOB_EXTENDED_SERIES}
             tooltipValueFormatter={formatUsdCompact}

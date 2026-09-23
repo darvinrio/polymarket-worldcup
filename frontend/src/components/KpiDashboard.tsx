@@ -3,6 +3,11 @@ import { CHART_SECTIONS } from "../config/dashboard";
 import { fetchOverallDailyKpi } from "../lib/api/overall";
 import { formatTooltipDate } from "../lib/format";
 import type { DailyKpi } from "../types/api/dailyKpi";
+import {
+  DateRangeToggle,
+  filterByHistoryMode,
+  type HistoryMode,
+} from "./DateRangeToggle";
 import { ChartCard } from "./charts/ChartCard";
 import { TimeSeriesChart } from "./charts/TimeSeriesChart";
 
@@ -16,6 +21,7 @@ import { TimeSeriesChart } from "./charts/TimeSeriesChart";
 export function KpiDashboard(): JSX.Element {
   const [rows, setRows] = useState<readonly DailyKpi[] | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [historyMode, setHistoryMode] = useState<HistoryMode>("recent");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -72,8 +78,10 @@ export function KpiDashboard(): JSX.Element {
     );
   }
 
-  const first = rows[0];
-  const last = rows[rows.length - 1];
+  const visibleRows = filterByHistoryMode(rows, historyMode);
+
+  const first = visibleRows[0];
+  const last = visibleRows[visibleRows.length - 1];
   const rangeLabel =
     first && last
       ? `${formatTooltipDate(new Date(`${first.metric_date}T00:00:00Z`))} – ${formatTooltipDate(
@@ -83,13 +91,16 @@ export function KpiDashboard(): JSX.Element {
 
   return (
     <div className="flex flex-col gap-8">
-      <header>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
-          Daily KPIs
-        </h1>
-        <p className="mt-1 text-sm text-neutral-500">
-          {rows.length} days · {rangeLabel}
-        </p>
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-ink">
+            Daily KPIs
+          </h1>
+          <p className="mt-1 text-sm text-neutral-500">
+            {visibleRows.length} days · {rangeLabel}
+          </p>
+        </div>
+        <DateRangeToggle mode={historyMode} onChange={setHistoryMode} />
       </header>
       <div className="grid items-start gap-8 lg:grid-cols-2">
         {CHART_SECTIONS.map((section) => (
@@ -108,7 +119,7 @@ export function KpiDashboard(): JSX.Element {
                 }))}
               >
                 <TimeSeriesChart
-                  data={rows}
+                  data={visibleRows}
                   time={(row: DailyKpi): Date =>
                     new Date(`${row.metric_date}T00:00:00Z`)
                   }
