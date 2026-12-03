@@ -33,9 +33,9 @@ import {
 import type { WalletProfile } from "../types/api/walletProfile";
 
 /**
- * Fetch state of the wallet page's three independent slices: the aggregate
- * summary row, the light distribution charts (buckets + pie), and the heavy
- * per-position list that hydrates last.
+ * Fetch state of the wallet page's four independent slices: the aggregate
+ * summary row, the light distribution charts (buckets + pie), the heavy
+ * per-position list that hydrates last, and the optional public profile.
  */
 type WalletState = {
   /** Summary slice: drives the cashflow summary card and missing state. */
@@ -61,8 +61,11 @@ type WalletState = {
   /**
    * Profile slice: the trader's public Gamma name. Failures mean "no
    * profile" (null) rather than an error, so the address stays the label.
+   * The loading state is tracked so the name line can reserve its height
+   * instead of shifting the card when the response lands.
    */
-  profile: WalletProfile | null;
+  profile:
+    { status: "loading" } | { status: "loaded"; profile: WalletProfile | null };
 };
 
 /** Shared card shell, matching ChartCard / TraderRankingTable. */
@@ -183,18 +186,18 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
     summary: { status: "loading" },
     distribution: { status: "loading" },
     positions: { status: "loading" },
-    profile: null,
+    profile: { status: "loading" },
   });
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The backend queries by lowercased address; the URL segment may be mixed case.
   const trader = wallet.toLowerCase();
   // Display order: public name, then pseudonym, then the address itself.
+  const profile =
+    state.profile.status === "loaded" ? state.profile.profile : null;
   const displayName =
-    firstNonBlank(
-      state.profile?.name ?? null,
-      state.profile?.pseudonym ?? null,
-    ) ?? trader;
+    firstNonBlank(profile?.name ?? null, profile?.pseudonym ?? null) ?? trader;
+  const profileLoading = state.profile.status === "loading";
 
   /**
    * Copies the full address to the clipboard and shows transient
@@ -235,7 +238,7 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
       summary: { status: "loading" },
       distribution: { status: "loading" },
       positions: { status: "loading" },
-      profile: null,
+      profile: { status: "loading" },
     });
     const message = (error: unknown, fallback: string): string =>
       error instanceof Error ? error.message : fallback;
@@ -316,14 +319,20 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
     // Profile chain: independent of the PnL slices; any failure resolves to
     // null, so a missing profile never affects the rest of the page.
     fetchWalletProfile(trader, controller.signal)
-      .then((profile) => {
+      .then((payload) => {
         if (!cancelled) {
-          setState((prev) => ({ ...prev, profile }));
+          setState((prev) => ({
+            ...prev,
+            profile: { status: "loaded", profile: payload },
+          }));
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setState((prev) => ({ ...prev, profile: null }));
+          setState((prev) => ({
+            ...prev,
+            profile: { status: "loaded", profile: null },
+          }));
         }
       });
     return () => {
@@ -338,9 +347,20 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
         <span className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
           Wallet address
         </span>
-        <p className="text-sm text-ink">{displayName}</p>
+        <p
+          className="truncate font-display text-2xl leading-tight font-bold tracking-tight text-ink"
+          aria-busy={profileLoading}
+        >
+          {/* Invisible copy of the address reserves the line height while the
+              profile loads, so the name appearing causes no layout shift. */}
+          <span className={profileLoading ? "invisible" : undefined}>
+            {displayName}
+          </span>
+        </p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="font-mono text-sm break-all text-ink">{trader}</span>
+          <span className="font-mono text-sm break-all text-ink-muted">
+            {trader}
+          </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
