@@ -130,7 +130,7 @@ outage (503) shows only the address, while stats, distribution and positions
 still load. Navigating between wallets resets the name correctly (no stale
 name from the previous address). `bun format` and `bunx astro check` green.
 
-**Commit:** 9a03a0a
+**Commit:** efde785
 
 ### 3. Presentation polish and full verification
 
