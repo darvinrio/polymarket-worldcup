@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "duckdb>=1.5.5",
+    "httpx>=0.29.0",
     "litestar[standard]>=2.24.0",
     "loguru>=0.7.3",
     "msgspec>=0.21.1",
