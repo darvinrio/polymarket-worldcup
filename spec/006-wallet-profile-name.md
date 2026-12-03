@@ -112,7 +112,7 @@ unreachable/timing-out Gamma returns 503 and a log line. Existing wallet routes
 respond unchanged. Backend checklist green: `uv run ruff format .`,
 `uv run ruff check . --fix`, `uv run ruff check .`, `uv run ty check`.
 
-**Commit:** (pending human review)
+**Commit:** 1dc5b1b
 
 ### 2. Frontend: fetch and display the name (function first)
 
@@ -130,7 +130,7 @@ outage (503) shows only the address, while stats, distribution and positions
 still load. Navigating between wallets resets the name correctly (no stale
 name from the previous address). `bun format` and `bunx astro check` green.
 
-**Commit:** (pending human review)
+**Commit:** 9a03a0a
 
 ### 3. Presentation polish and full verification
 
