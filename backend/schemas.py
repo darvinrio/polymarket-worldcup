@@ -78,6 +78,13 @@ class WalletPnlRow(Struct):
     transfer_count_usd: float
 
 
+class WalletProfile(Struct):
+    """Public display names for a wallet from Polymarket Gamma."""
+
+    name: str | None
+    pseudonym: str | None
+
+
 class WalletPnlRanking(Struct):
     """Top and bottom traders by aggregate post-fee PnL."""
 

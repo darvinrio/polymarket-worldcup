@@ -12,6 +12,7 @@ import {
   fetchWalletPositionBuckets,
   fetchWalletPositionPie,
 } from "../lib/api/walletPosition";
+import { fetchWalletProfile } from "../lib/api/walletProfile";
 import { ChartCard } from "./charts/ChartCard";
 import { BucketHistogramChart } from "./charts/BucketHistogramChart";
 import { PieChart, pieSliceColor } from "./charts/PieChart";
@@ -29,11 +30,12 @@ import {
   type WalletPosition,
   type WalletSummary,
 } from "../types/api/walletDetail";
+import type { WalletProfile } from "../types/api/walletProfile";
 
 /**
- * Fetch state of the wallet page's three independent slices: the aggregate
- * summary row, the light distribution charts (buckets + pie), and the heavy
- * per-position list that hydrates last.
+ * Fetch state of the wallet page's four independent slices: the aggregate
+ * summary row, the light distribution charts (buckets + pie), the heavy
+ * per-position list that hydrates last, and the optional public profile.
  */
 type WalletState = {
   /** Summary slice: drives the cashflow summary card and missing state. */
@@ -56,6 +58,14 @@ type WalletState = {
     | { status: "loading" }
     | { status: "loaded"; positions: WalletPosition[] }
     | { status: "error"; message: string };
+  /**
+   * Profile slice: the trader's public Gamma name. Failures mean "no
+   * profile" (null) rather than an error, so the address stays the label.
+   * The loading state is tracked so the name line can reserve its height
+   * instead of shifting the card when the response lands.
+   */
+  profile:
+    { status: "loading" } | { status: "loaded"; profile: WalletProfile | null };
 };
 
 /** Shared card shell, matching ChartCard / TraderRankingTable. */
@@ -89,6 +99,21 @@ const EXTERNAL_LINKS: readonly {
     iconDark: etherscanDark,
   },
 ];
+
+/**
+ * Returns the first value that is non-null and non-blank after trimming.
+ *
+ * @param values - Candidate labels in display order.
+ * @returns The first usable label, or null when none is usable.
+ */
+function firstNonBlank(...values: (string | null)[]): string | null {
+  for (const value of values) {
+    if (value !== null && value.trim() !== "") {
+      return value.trim();
+    }
+  }
+  return null;
+}
 
 /** Props for the WalletDetail island. */
 export interface WalletDetailProps {
@@ -161,11 +186,18 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
     summary: { status: "loading" },
     distribution: { status: "loading" },
     positions: { status: "loading" },
+    profile: { status: "loading" },
   });
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The backend queries by lowercased address; the URL segment may be mixed case.
   const trader = wallet.toLowerCase();
+  // Display order: public name, then pseudonym, then the address itself.
+  const profile =
+    state.profile.status === "loaded" ? state.profile.profile : null;
+  const displayName =
+    firstNonBlank(profile?.name ?? null, profile?.pseudonym ?? null) ?? trader;
+  const profileLoading = state.profile.status === "loading";
 
   /**
    * Copies the full address to the clipboard and shows transient
@@ -206,6 +238,7 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
       summary: { status: "loading" },
       distribution: { status: "loading" },
       positions: { status: "loading" },
+      profile: { status: "loading" },
     });
     const message = (error: unknown, fallback: string): string =>
       error instanceof Error ? error.message : fallback;
@@ -283,6 +316,25 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
           }));
         }
       });
+    // Profile chain: independent of the PnL slices; any failure resolves to
+    // null, so a missing profile never affects the rest of the page.
+    fetchWalletProfile(trader, controller.signal)
+      .then((payload) => {
+        if (!cancelled) {
+          setState((prev) => ({
+            ...prev,
+            profile: { status: "loaded", profile: payload },
+          }));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setState((prev) => ({
+            ...prev,
+            profile: { status: "loaded", profile: null },
+          }));
+        }
+      });
     return () => {
       cancelled = true;
       controller.abort();
@@ -295,8 +347,20 @@ export function WalletDetail({ wallet }: WalletDetailProps): JSX.Element {
         <span className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
           Wallet address
         </span>
+        <p
+          className="truncate font-display text-2xl leading-tight font-bold tracking-tight text-ink"
+          aria-busy={profileLoading}
+        >
+          {/* Invisible copy of the address reserves the line height while the
+              profile loads, so the name appearing causes no layout shift. */}
+          <span className={profileLoading ? "invisible" : undefined}>
+            {displayName}
+          </span>
+        </p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="font-mono text-sm break-all text-ink">{trader}</span>
+          <span className="font-mono text-sm break-all text-ink-muted">
+            {trader}
+          </span>
           <div className="flex items-center gap-2">
             <button
               type="button"

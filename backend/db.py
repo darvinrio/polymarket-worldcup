@@ -1,6 +1,6 @@
 """Database connection setup for the backend."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 import duckdb
@@ -10,7 +10,7 @@ from config import DB_PATH
 
 
 @asynccontextmanager
-async def db_lifespan(app: Litestar) -> AsyncIterator[None]:
+async def db_lifespan(app: Litestar) -> AsyncGenerator[None]:
     """Open a read-only DuckDB connection for the app lifetime.
 
     Args:
