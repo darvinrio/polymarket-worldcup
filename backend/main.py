@@ -21,6 +21,7 @@ from controllers.wallet_controller import (
     get_wallet_position_buckets,
     get_wallet_position_pie,
     get_wallet_positions,
+    get_wallet_profile,
     get_wallet_summary,
 )
 from db import db_lifespan, provide_db
@@ -39,6 +40,7 @@ app = Litestar(
         get_overall_wallet_pnl_buckets,
         get_overall_wallet_pnl_pie,
         get_wallet_summary,
+        get_wallet_profile,
         get_wallet_positions,
         get_wallet_position_buckets,
         get_wallet_position_pie,

@@ -1,15 +1,29 @@
-"""Wallet page endpoints: aggregate summary and per-position PnL for a trader."""
+"""Wallet page endpoints: profile, summary and per-position PnL for a trader."""
+
+import re
 
 import duckdb
 from litestar import get
-from litestar.exceptions import NotFoundException
+from litestar.exceptions import (
+    ClientException,
+    NotFoundException,
+    ServiceUnavailableException,
+)
 
 from schemas import (
     WalletPnlRow,
     WalletPositionBucket,
     WalletPositionPie,
     WalletPositionRow,
+    WalletProfile,
 )
+from services.polymarket_profile import (
+    ProfileNotFoundError,
+    ProfileUnavailableError,
+    fetch_wallet_profile,
+)
+
+WALLET_ADDRESS_PATTERN = re.compile(r"^0x[a-fA-F0-9]{40}$")
 
 WALLET_USER_QUERY = """
 SELECT
@@ -100,6 +114,36 @@ FROM fct__wallet__position_pnl_pie
 WHERE trader = ?
 ORDER BY position_count DESC
 """
+
+
+@get("/wallet/{wallet:str}/profile")
+async def get_wallet_profile(wallet: str) -> WalletProfile:
+    """Return a wallet's public display names from Polymarket Gamma.
+
+    Args:
+        wallet: Hex wallet address to look up.
+
+    Returns:
+        The wallet's public name and pseudonym, with blank values as
+        ``None``.
+
+    Raises:
+        ClientException: If the wallet address is malformed.
+        NotFoundException: If Gamma has no public profile for the wallet.
+        ServiceUnavailableException: If Gamma cannot be reached.
+    """
+    if WALLET_ADDRESS_PATTERN.fullmatch(wallet) is None:
+        raise ClientException(detail="invalid wallet address")
+    try:
+        return await fetch_wallet_profile(wallet)
+    except ProfileNotFoundError as exc:
+        raise NotFoundException(
+            detail=f"no public profile for wallet {wallet}"
+        ) from exc
+    except ProfileUnavailableError as exc:
+        raise ServiceUnavailableException(
+            detail="public profile service unavailable"
+        ) from exc
 
 
 @get("/wallet/{wallet:str}", sync_to_thread=False)

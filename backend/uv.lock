@@ -643,6 +643,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "duckdb" },
+    { name = "httpx" },
     { name = "litestar", extra = ["standard"] },
     { name = "loguru" },
     { name = "msgspec" },
@@ -657,6 +658,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "duckdb", specifier = ">=1.5.5" },
+    { name = "httpx", specifier = ">=0.29.0" },
     { name = "litestar", extras = ["standard"], specifier = ">=2.24.0" },
     { name = "loguru", specifier = ">=0.7.3" },
     { name = "msgspec", specifier = ">=0.21.1" },
